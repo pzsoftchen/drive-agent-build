@@ -683,6 +683,30 @@ gates:
     expect(text).toContain('dab-check.mjs --strict');
   });
 
+  it('reports change configuration without executing git diff', async () => {
+    const project = await initialized();
+    await completePractice(project);
+    const calls: string[] = [];
+    const spyRunner: CommandRunner = async (command, args) => {
+      calls.push([command, ...args].join(' '));
+      return { stdout: '2.1.325 (Claude Code)\n', stderr: '', exitCode: 0 };
+    };
+
+    const result = await detectProject(detectOptions(project, spyRunner));
+
+    expect(result.exitCode).toBe(0);
+    expect(result.checklist).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        group: 'Verification',
+        label: 'change',
+        status: 'ok',
+        detail: 'advisory; tests,docs; base origin/main',
+      }),
+    ]));
+    expect(calls.some((call) => call.startsWith('git '))).toBe(false);
+    expect(calls.some((call) => call.includes('diff'))).toBe(false);
+  });
+
   it('reports wired CI without a non-strict warning', async () => {
     const project = await initialized();
     await completePractice(project);

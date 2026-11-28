@@ -191,6 +191,24 @@ gates:
     mode: check
 `;
 
+const CHANGE_CONFIG = `${NODE_CONFIG}  change:
+    mode: advisory
+    checks:
+      - tests
+      - docs
+      - notes
+    base: origin/trunk
+`;
+
+const MINIMAL_CHANGE_CONFIG = `${NODE_CONFIG}  change:
+    mode: check
+`;
+
+const INVALID_CHANGE_CONFIG = `${NODE_CONFIG}  change:
+    mode: advisory
+    checks: []
+`;
+
 async function wireCi(path = CI_PATH): Promise<void> {
   await write(
     path,
@@ -256,6 +274,85 @@ describe('inspectVerification', () => {
     ]);
     expect(rows(result, 'CI')).toEqual([
       expect.objectContaining({ status: 'ok', detail: CI_PATH }),
+    ]);
+    expect(strictWouldFail(result)).toBe(false);
+  });
+
+  it('reports change as SKIP when the authored config has none', async () => {
+    await scaffold(nodeScan(), NODE_CONFIG);
+    await wireCi();
+
+    const result = await inspect(nodeScan());
+
+    expect(rows(result, 'change')).toEqual([
+      expect.objectContaining({ status: 'ok', detail: 'SKIP: change gate off' }),
+    ]);
+    expect(result.diagnostics).toEqual([]);
+    expect(strictWouldFail(result)).toBe(false);
+  });
+
+  it('reports the change mode, checks and base', async () => {
+    await scaffold(nodeScan(), CHANGE_CONFIG);
+    await wireCi();
+
+    const configured = await inspect(nodeScan());
+
+    expect(rows(configured, 'change')).toEqual([
+      expect.objectContaining({
+        status: 'ok',
+        detail: 'advisory; tests,docs,notes; base origin/trunk',
+      }),
+    ]);
+    expect(configured.diagnostics).toEqual([]);
+    expect(strictWouldFail(configured)).toBe(false);
+
+    // A minimal authored section surfaces the schema defaults instead of an
+    // unresolved config, matching what the runner's snapshot receives.
+    await write(GATE_CONFIG_PATH, MINIMAL_CHANGE_CONFIG);
+    const defaults = await inspect(nodeScan());
+
+    expect(rows(defaults, 'change')).toEqual([
+      expect.objectContaining({
+        status: 'ok',
+        detail: 'check; tests,docs; base origin/main',
+      }),
+    ]);
+  });
+
+  it('reports an invalid change config as config-invalid', async () => {
+    await scaffold(nodeScan(), NODE_CONFIG);
+    await wireCi();
+    await write(GATE_CONFIG_PATH, INVALID_CHANGE_CONFIG);
+
+    const result = await inspect(nodeScan());
+
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'verification.config-invalid',
+      severity: 'error',
+      file: GATE_CONFIG_PATH,
+    }));
+    expect(rows(result, GATE_CONFIG_PATH)).toEqual([
+      expect.objectContaining({ status: 'error' }),
+    ]);
+    // Without a parsed config there is no authoritative change state, so
+    // detect must not claim the change gate is off.
+    expect(rows(result, 'change')).toEqual([]);
+    expect(strictWouldFail(result)).toBe(true);
+  });
+
+  it('keeps an old config and snapshot without change compatible', async () => {
+    await scaffold(nodeScan(), NODE_CONFIG);
+    expect(await read(GATE_SNAPSHOT_PATH)).not.toContain('"change"');
+    await wireCi();
+
+    const result = await inspect(nodeScan());
+
+    expect(result.diagnostics).toEqual([]);
+    expect(rows(result, GATE_SNAPSHOT_PATH)).toEqual([
+      expect.objectContaining({ status: 'ok' }),
+    ]);
+    expect(rows(result, 'change')).toEqual([
+      expect.objectContaining({ status: 'ok', detail: 'SKIP: change gate off' }),
     ]);
     expect(strictWouldFail(result)).toBe(false);
   });
