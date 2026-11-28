@@ -117,7 +117,8 @@ Global scope 使用同样的结构，编写位置是 `~/.agents/`，target root 
 - runner 先执行固定 `source` gate（`dab detect --strict`），再执行每个已配置的 code 和 docs 命令，不短路。缺少 DAB 二进制是 `ERROR`；未解析命令、无效快照或缺失快照是 `CONFIG`；两者都以 `2` 退出。required 失败退出 `1`；`--strict` 还会提升 check 和 advisory warning。
 - Init 和 normalize 创建缺失的 config、runner 和快照。Normalize 更新未修改的较旧 runner 和过期快照；被修改、无版本和较新的生成文件会保留并产生 warning。无效 authored 配置会阻止所有写入。
 - scanner 在不执行构建工具的情况下检测 Node、Python、Go、Rust、Java Maven、Java Gradle、Android、iOS SwiftPM 和 iOS Xcode。优先使用 wrapper，Android 抑制重复的 Java Gradle 命令，SwiftPM 优先于 Xcode 证据，只有 Xcode 的项目保持 `needs-config`，直到配置显式 `project` 或 `workspace`、shared `scheme` 和 `destination`，或 Fastlane 命令。
-- `dab detect` 在 project-only 的 `Verification` 组中检查同一批文件。缺失或过期产物会让 `--strict` 失败；格式错误配置、路径冲突和被删除的 scanner 必需 `test`/`typecheck` 命令是 error；被修改、无版本和较新产物、`commands-empty` 以及 `ci-missing` 保持非 strict。
+- 可选的 `change` 维度比较已提交、已暂存和未暂存 diff 与 base ref。它先应用 ignore 规则，再把路径分类为 tests、docs、notes 或 code，并报告一条聚合结果。没有 `change` 的配置是 off，生成的 starter 是 advisory，`required` 是显式 opt-in。未跟踪文件不进入 diff。
+- `dab detect` 在 project-only 的 `Verification` 组中检查同一批文件。缺失或过期产物会让 `--strict` 失败；格式错误配置、路径冲突和被删除的 scanner 必需 `test`/`typecheck` 命令是 error；被修改、无版本和较新产物、`commands-empty` 以及 `ci-missing` 保持非 strict。`change` 行只报告解析后的配置；detect 从不运行 `git diff`。
 - CI 不生成。项目在自己的 provider 中调用 `node scripts/dab-check.mjs --strict`；缺少 CI 接线是非 strict 的 detect warning。
 
 ## 核心循环
@@ -223,7 +224,7 @@ generated:
 - `src/init/practice.ts` 拥有 authored scaffold planner 和 pack registry；`practice-docs.ts` 和 `practice-authoring.ts` 渲染 documentation 和 authoring packs，`docs-language.ts` 解析 `docs.language`。
 - `src/core/skill-marker.ts` 解析、插入和移除受管 skill marker，并对移除 marker 后的 body 做哈希。
 - `src/init/skill-templates.ts` 从包内 `skills/` 目录加载 canonical 模板；`src/init/managed-skills.ts` 分类已安装 authoring skills，并应用受管创建、更新和迁移。
-- `src/model/gates.ts` 校验 authored 门禁 schema；`src/core/gate-config.ts` 加载 `.agents/gates.yaml`；`src/core/gate-artifacts.ts` 规范化并哈希快照。
+- `src/model/gates.ts` 校验 authored 门禁 schema（包含可选 `change`）；`src/core/gate-config.ts` 加载 `.agents/gates.yaml`；`src/core/change-gate.ts` 解析 change 默认值、分类路径并采集 diff；`src/core/gate-artifacts.ts` 规范化并哈希快照。
 - `src/init/gate-templates.ts` 渲染 scanner starter；`src/init/gate-artifacts.ts` 规划和应用生成文件；`src/init/gate-runner-template.ts` 渲染稳定 runner；`src/detect/verification.ts` 检查 Verification 组。
 - `skills/` 保存随包发布的 canonical authoring-skill 模板。
 - `src/docs/` 运行双语文档门禁。

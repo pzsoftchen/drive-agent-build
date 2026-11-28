@@ -1,5 +1,7 @@
 # G9 同变更门禁实现计划
 
+状态：已实现，待发布。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 在 G1 的 gate runner 中加入可选的 `change` 维度，按 git diff 检查 code 变更是否伴随 tests/docs/notes，并保持 advisory-first、无新命令、旧配置兼容。
@@ -75,7 +77,7 @@ change?: AuthoredGateChangeConfig;
   ```
   Paths/ignore are omitted and resolved from defaults. If `scan.sourceDirs` is non-empty, the starter may include those source directories under `paths.code`; manually authored change configs without paths use the static defaults.
 
-- [ ] **Step 1: Write failing schema/starter tests**
+- [x] **Step 1: Write failing schema/starter tests**
 
 ```ts
 it('accepts a config without change', ...);
@@ -87,21 +89,21 @@ it('starter includes advisory tests/docs change', ...);
 it('starter does not overwrite an existing change config', ...); // through normalize/starter boundary where applicable
 ```
 
-- [ ] **Step 2: Run focused tests to verify RED**
+- [x] **Step 2: Run focused tests to verify RED**
 
 Run: `pnpm vitest run test/model/gates.test.ts test/init/gate-templates.test.ts`
 Expected: FAIL because `change` schema/starter do not exist.
 
-- [ ] **Step 3: Implement schema and starter**
+- [x] **Step 3: Implement schema and starter**
 
 Add `change` to the strict `GateConfigSchema`; do not change `version: 1`. Update `GateConfig` types and `renderGateStarter`. Keep YAML deterministic.
 
-- [ ] **Step 4: Run focused tests and typecheck**
+- [x] **Step 4: Run focused tests and typecheck**
 
 Run: `pnpm vitest run test/model/gates.test.ts test/init/gate-templates.test.ts && pnpm typecheck`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/model/gates.ts src/init/gate-templates.ts test/model/gates.test.ts test/init/gate-templates.test.ts
@@ -190,7 +192,7 @@ export async function collectChangePaths(input: {
   - satisfied → `pass`.
 - The core helper does not apply mode severity; the runner converts WARN to FAIL/WARN by mode.
 
-- [ ] **Step 1: Write failing classification tests**
+- [x] **Step 1: Write failing classification tests**
 
 ```ts
 it('classifies test paths before code', ...);
@@ -202,7 +204,7 @@ it('skips checks when no code changed', ...);
 it('uses configured path overrides and ignore', ...);
 ```
 
-- [ ] **Step 2: Write failing diff tests**
+- [x] **Step 2: Write failing diff tests**
 
 Use a temp git repo and real commits:
 - base commit + feature branch with code/test/docs changes;
@@ -214,16 +216,16 @@ Use a temp git repo and real commits:
 Run: `pnpm vitest run test/core/change-gate.test.ts`
 Expected: FAIL because module does not exist.
 
-- [ ] **Step 3: Implement core change gate**
+- [x] **Step 3: Implement core change gate**
 
 Implement defaults, glob classification, diff collection with `runCommand`, and evaluation. Fail loud with a string error; do not throw for expected git/config failures.
 
-- [ ] **Step 4: Run focused tests and typecheck**
+- [x] **Step 4: Run focused tests and typecheck**
 
 Run: `pnpm vitest run test/core/change-gate.test.ts && pnpm typecheck`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/core/change-gate.ts test/core/change-gate.test.ts
@@ -264,14 +266,14 @@ git commit -m "feat: add change path classification and diff collection"
   - JSON adds `change`.
 - `applyGateArtifacts` unchanged except snapshot content/hash; managed update still preserves modified/newer.
 
-- [ ] **Step 1: Write failing snapshot tests**
+- [x] **Step 1: Write failing snapshot tests**
 
 - canonical change defaults and hash stability;
 - change paths/ignore override;
 - old snapshot without change parses;
 - invalid change snapshot rejected.
 
-- [ ] **Step 2: Write failing runner tests**
+- [x] **Step 2: Write failing runner tests**
 
 Execute generated runner in temp git repos with fake DAB/commands:
 - code-only → WARN;
@@ -284,21 +286,21 @@ Execute generated runner in temp git repos with fake DAB/commands:
 - old snapshot no change → SKIP;
 - JSON includes change.
 
-- [ ] **Step 3: Run tests to verify RED**
+- [x] **Step 3: Run tests to verify RED**
 
 Run: `pnpm vitest run test/core/gate-artifacts.test.ts test/init/gate-runner.test.ts test/init/gate-artifacts.test.ts`
 Expected: FAIL because change is not in snapshot/runner.
 
-- [ ] **Step 4: Implement snapshot/runner change support**
+- [x] **Step 4: Implement snapshot/runner change support**
 
 Update canonicalization, hash, parser, runner body and tests. Keep runner self-contained; do not embed project commands. Use the shared fixture cases to keep core and runner classification aligned.
 
-- [ ] **Step 5: Run focused tests and full typecheck**
+- [x] **Step 5: Run focused tests and full typecheck**
 
 Run: `pnpm vitest run test/core/gate-artifacts.test.ts test/init/gate-runner.test.ts test/init/gate-artifacts.test.ts && pnpm test && pnpm typecheck`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/core/gate-artifacts.ts src/init/gate-runner-template.ts test/core/gate-artifacts.test.ts test/init/gate-runner.test.ts test/init/gate-artifacts.test.ts
@@ -324,7 +326,7 @@ git commit -m "feat: run change gate in the project runner"
 - Normalize does not add `change` to existing config; starter does.
 - Old `.agents/gates.yaml` and `scripts/dab-gates.json` remain valid.
 
-- [ ] **Step 1: Write failing detect tests**
+- [x] **Step 1: Write failing detect tests**
 
 ```ts
 it('reports change as SKIP when absent', ...);
@@ -334,21 +336,21 @@ it('does not execute git diff during detect', ...);
 it('keeps old snapshots/configs compatible', ...);
 ```
 
-- [ ] **Step 2: Run tests to verify RED**
+- [x] **Step 2: Run tests to verify RED**
 
 Run: `pnpm vitest run test/detect/verification.test.ts test/commands/detect.test.ts test/commands/normalize.test.ts`
 Expected: FAIL because the change row is absent.
 
-- [ ] **Step 3: Implement detect config row and compatibility**
+- [x] **Step 3: Implement detect config row and compatibility**
 
 Add `change` entry after command entries, before CI. Do not add a new diagnostic for missing change; it is explicitly optional. Keep one row per path/group.
 
-- [ ] **Step 4: Run focused tests, full suite, typecheck**
+- [x] **Step 4: Run focused tests, full suite, typecheck**
 
 Run: `pnpm vitest run test/detect/verification.test.ts test/commands/detect.test.ts test/commands/normalize.test.ts && pnpm test && pnpm typecheck`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/detect/verification.ts test/detect/verification.test.ts test/commands/detect.test.ts test/commands/normalize.test.ts
@@ -372,7 +374,7 @@ git commit -m "feat: report change gate configuration in detect"
 - Modify: `docs/superpowers/plans/2026-11-28-g9-change-gate.md` after execution
 - Modify: `docs/superpowers/plans/README.md`, `docs/superpowers/README.md`, gap register G9 status
 
-- [ ] **Step 1: Document the change gate**
+- [x] **Step 1: Document the change gate**
 
 Document:
 
@@ -385,17 +387,17 @@ Document:
 - no new command, no auto CI;
 - old config/snapshot compatibility.
 
-- [ ] **Step 2: Add Agent Note**
+- [x] **Step 2: Add Agent Note**
 
 Create the note triplet covering problem, decision, alternatives (hard gate, PR checklist only, new command, GitHub-only, AST), consequences (advisory first, required opt-in, base failure, local/CI diff scope), verification and G1 relationship.
 
-- [ ] **Step 3: Dogfood and status**
+- [x] **Step 3: Dogfood and status**
 
 - Add `change` to DAB's `.agents/gates.yaml` as `mode: advisory`, `checks: [tests, docs]`, `base: origin/main`. Do not set `required`; the final G9 change includes tests and docs, so `node scripts/dab-check.mjs --strict` should pass, while future code-only changes surface a WARN.
 - Run `pnpm build && node dist/cli.js normalize` to refresh runner/snapshot and `dab.yaml`.
 - Mark design approved with plan link; plan implemented only after final gates; update plans/specs/gap indexes.
 
-- [ ] **Step 4: Run end-to-end gates**
+- [x] **Step 4: Run end-to-end gates**
 
 ```bash
 pnpm test
@@ -417,7 +419,7 @@ Fixture smoke:
 - missing base → `CONFIG` / exit `2`;
 - old snapshot without change → `SKIP`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add AGENTS.md README.md README.zh.md README.i18n.yaml docs .agents scripts dab.yaml

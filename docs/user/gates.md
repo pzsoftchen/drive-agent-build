@@ -81,6 +81,31 @@ node scripts/dab-check.mjs --json
 
 Every gate status is one of `PASS`, `FAIL`, `WARN`, `SKIP`, `CONFIG` or `ERROR`. `CONFIG` covers a `command: null` entry and an invalid or missing snapshot; a missing DAB binary is `ERROR`. Both exit `2`, and `CONFIG` exits `2` regardless of the entry mode. Use `mode: off` to waive a command explicitly.
 
+## Change gate
+
+The `change` gate is an optional fourth dimension. It compares changed paths with a git base and reports when code changes are not accompanied by the configured tests, docs or notes.
+
+```yaml
+  change:
+    mode: advisory
+    checks: [tests, docs]
+    base: origin/main
+```
+
+- `change` is optional. A config without it is off, and an old snapshot without it is also off. DAB's generated starter writes an advisory `change` section, but no existing config is rewritten.
+- `mode` is required when `change` is present. `off` is the only explicit waiver; `check` and `advisory` remain warnings, and `required` fails with exit `1`.
+- `checks` defaults to `[tests, docs]`; `notes` is opt-in. At least one check is required unless `mode` is `off`.
+- `base` defaults to `origin/main`. `DAB_CHANGE_BASE` overrides it for local or CI experiments. A base that cannot resolve is `CONFIG` and exit `2`, never a pass.
+- `paths` overrides one or more default groups. `ignore` replaces the default ignore list entirely and is applied before classification.
+- Classification order is ignore, tests, docs, notes, code, other. Test paths win over code, so `src/foo.test.ts` is a test; `.agents/notes/**` is a note, not source.
+- Checks run only when at least one `code` path changed. A docs-only, tests-only or generated-only change reports one aggregated `PASS` with `no code changes`; it does not print a row per check.
+- When code changed, each configured check passes if its group has a path, and the gate reports one `WARN` (under `required` it becomes `FAIL`) listing the missing groups.
+- The diff is the union of committed paths since `merge-base(base, HEAD)`, staged paths and unstaged paths, deduplicated and sorted. Rename and copy entries use the new path; deletions are excluded. Working-tree modifications are included so a local run sees what CI will see.
+- Untracked files are excluded: an added file must be staged or committed before the gate can see it. This is a deliberate limit of the three read-only diffs.
+- The runner never fetches. In GitHub Actions, use `actions/checkout` with `fetch-depth: 0` so the base ref exists; other providers set `DAB_CHANGE_BASE` or `change.base`.
+- `dab detect` does not run `git diff`; it only reports the configured mode, checks and base. The runner is the only place the diff executes.
+- No `dab` command is added. The change gate runs inside `scripts/dab-check.mjs`, and DAB still generates no CI file.
+
 ## Detect integration
 
 `dab detect` adds a project-only `Verification` group that checks the config, runner, snapshot, command wiring and CI reference without executing project commands. `dab detect --strict` is the fixed `source` gate.
@@ -91,6 +116,7 @@ Every gate status is one of `PASS`, `FAIL`, `WARN`, `SKIP`, `CONFIG` or `ERROR`.
 - An unresolved command is `verification.command-needs-config`, a warning that fails `--strict`; the runner reports `CONFIG`.
 - Modified, unversioned and newer runner or snapshot files are preserved and stay non-strict: `verification.runner-modified`, `runner-unversioned`, `runner-newer`, `snapshot-modified`, `snapshot-unversioned` and `snapshot-newer`.
 - A missing CI reference is `verification.ci-missing`, non-strict. No commands at all is `verification.commands-empty`, non-strict.
+- The `Verification` group adds one `change` row. A config without `change` reports `SKIP: change gate off` and stays non-strict; a valid config reports `mode`, checks and base. An invalid `change` section is `verification.config-invalid`. Detect never executes `git diff`.
 - `verification.artifact-path` is an error when a managed gate path is not a regular file or would escape the project; `verification.artifact-concurrent-change` is a normalize-time warning when a file changed between planning and writing.
 - `verification.starter-invalid` means scanner defaults produced an invalid starter; report it as a DAB bug.
 
@@ -165,3 +191,4 @@ gate:
 - [Claude Code integration](claude-code.md)
 - [Architecture](../architecture.md)
 - [G1 Gate design](../superpowers/specs/2026-11-25-g1-gate-design.md)
+- [G9 Change gate design](../superpowers/specs/2026-11-27-g9-change-gate-design.md)

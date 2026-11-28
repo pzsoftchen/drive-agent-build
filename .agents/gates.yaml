@@ -15,3 +15,9 @@ gates:
         mode: advisory
   docs:
     mode: check
+  change:
+    mode: advisory
+    checks:
+      - tests
+      - docs
+    base: origin/main

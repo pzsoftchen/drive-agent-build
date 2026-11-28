@@ -1,0 +1,39 @@
+version: 1
+source: .agents/notes/implemented/architecture/2026-11-28-g9-change-gate.md
+translation: .agents/notes/implemented/architecture/2026-11-28-g9-change-gate.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - index: 1
+    level: 1
+    source: da26da58e101b3bc8946a20489f23c883c2b8c8038a80e3eede35f9d1c9b35f0
+    translation: a43bb582cfde0e517f8f9daeab67d4dc3db191642a8c783dc43d1c92e82ab86c
+  - index: 2
+    level: 2
+    source: dbf378c718e628575e50bc17b57ddc14dc4a2a974f9f8fa499499553eaff003f
+    translation: c3816bab73ee65b7d979c3e6aa9ef62a3b7c04c22d47eefe97ebfda5c7e44772
+  - index: 3
+    level: 2
+    source: da701272b6f04e838b808a52d1efcbf1913ffdc2da19e2f12f256baa8eae2d08
+    translation: f5d0fe011da536c0c89abc87e9ef6b240baf918d65cde931a56c185a25f66562
+  - index: 4
+    level: 2
+    source: d1edb5c4029b030eca95fa53702092cfbe0128cba30688eda366bd5353a2332b
+    translation: 02fcdfe5ba1dde2138df35171e87100f0fa2aed326bb101522eb0e7711a827f7
+  - index: 5
+    level: 2
+    source: 63d599d459eddcfe6746e361e2dd0ff6ca65807e4bd8df56989a0e316de63f33
+    translation: ce125de5dc27d1c6a9cb85ae2368502a6fdcc1f59b15064954f2977abe2fd3e1
+  - index: 6
+    level: 2
+    source: 921c7bab1f590579e524946d11bfd91d8c76518f34dd322a34a061a0481586a2
+    translation: c29b0d05510686d255c7e899b6d17047524b4b51504fb3dc6c0bf1c130ea9663
+  - index: 7
+    level: 2
+    source: 3f9c2e4e48eba169dedbed27e3c8d3cc8ba2223784605059e04482f793b410aa
+    translation: 5ef72d4f4448913a7785e49cf280c11960c0871ef35a87fb9b1acadc7d1ce52a

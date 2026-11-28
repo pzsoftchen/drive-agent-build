@@ -2,6 +2,12 @@
 
 # 变更日志
 
+## Unreleased
+
+- 项目门禁新增可选的 `change` gate。它用 base ref 比较已提交、已暂存和未暂存路径，分类 `code`/`tests`/`docs`/`notes` 路径，并在 code 变更缺少配置的 tests 或 docs 时报告。没有 `change` 的配置视为 off；生成的 starter 为 advisory；`required` 需要显式选择。未跟踪文件不进入 diff，`DAB_CHANGE_BASE` 覆盖 base。
+- `dab detect` 只报告解析后的 `change` mode、checks 和 base，不运行 `git diff`；没有 `change` 的旧配置和旧快照保持有效。
+- DAB 现在用 tests 和 docs 检查 dogfood 一个 advisory `change` gate。
+
 ## 0.1.3 — 2026-11-27
 
 - 新增项目门禁：authored `.agents/gates.yaml`、生成的 `scripts/dab-check.mjs` 和 `scripts/dab-gates.json`，以及执行固定 `dab detect --strict` source gate 和已配置 code、docs 命令的 runner。门禁 mode 为 `required`、`check`、`advisory` 和 `off`；runner 退出码为 `0`、`1` 和 `2`。

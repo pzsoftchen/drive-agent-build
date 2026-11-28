@@ -81,6 +81,31 @@ node scripts/dab-check.mjs --json
 
 每个 gate 状态是 `PASS`、`FAIL`、`WARN`、`SKIP`、`CONFIG` 或 `ERROR` 之一。`CONFIG` 覆盖 `command: null` 条目和无效或缺失快照；缺少 DAB 二进制是 `ERROR`。两者都以 `2` 退出，且 `CONFIG` 无论条目 mode 如何都退出 `2`。使用 `mode: off` 显式豁免命令。
 
+## 同变更门禁
+
+`change` gate 是可选的第四个维度。它用 git base 比较变更路径，在 code 变更没有伴随配置的 tests、docs 或 notes 时报告。
+
+```yaml
+  change:
+    mode: advisory
+    checks: [tests, docs]
+    base: origin/main
+```
+
+- `change` 可选。没有它的配置视为 off，没有它的旧快照也视为 off。DAB 生成的 starter 写入 advisory `change` 段，但不会改写已有配置。
+- `mode` 在 `change` 存在时必填。`off` 是唯一显式豁免；`check` 和 `advisory` 保持 warning，`required` 以退出码 `1` 失败。
+- `checks` 默认 `[tests, docs]`；`notes` 需要显式加入。除非 `mode` 为 `off`，否则至少需要一个检查。
+- `base` 默认 `origin/main`。`DAB_CHANGE_BASE` 可在本地或 CI 实验中覆盖。无法解析的 base 是 `CONFIG` 和退出码 `2`，绝不是通过。
+- `paths` 覆盖一个或多个默认分组。`ignore` 完全替换默认 ignore 列表，并在分类前应用。
+- 分类顺序为 ignore、tests、docs、notes、code、other。测试路径优先于 code，因此 `src/foo.test.ts` 是 test；`.agents/notes/**` 是 note，不是 source。
+- 只有至少一个 `code` 路径变化时才评估检查。docs-only、tests-only 或 generated-only 变更报告一条聚合 `PASS`，detail 为 `no code changes`；不打印每个 check 一行。
+- code 变化时，每个配置的检查在该分组有路径时通过，gate 报告一条 `WARN`（`required` 下变为 `FAIL`），列出缺失的分组。
+- diff 是 `merge-base(base, HEAD)` 以来的已提交路径、已暂存路径和未暂存路径的并集，去重并排序。rename 和 copy 使用新路径；删除不计入。工作区修改会纳入，使本地运行看到 CI 将看到的变更。
+- 未跟踪文件不进入 diff：新增文件必须先暂存或提交，gate 才能看到它。这是三种只读 diff 的有意限制。
+- runner 从不 fetch。在 GitHub Actions 中使用 `actions/checkout` 并设置 `fetch-depth: 0`，保证 base ref 存在；其他 provider 设置 `DAB_CHANGE_BASE` 或 `change.base`。
+- `dab detect` 不运行 `git diff`；它只报告配置的 mode、checks 和 base。runner 是唯一执行 diff 的地方。
+- 不新增 `dab` 命令。同变更门禁在 `scripts/dab-check.mjs` 内运行，DAB 仍然不生成 CI 文件。
+
 ## Detect 集成
 
 `dab detect` 增加 project-only 的 `Verification` 组，检查 config、runner、快照、命令接线和 CI 引用，不执行项目命令。`dab detect --strict` 是固定的 `source` gate。
@@ -91,6 +116,7 @@ node scripts/dab-check.mjs --json
 - 未解析命令是 `verification.command-needs-config`，会让 `--strict` 失败的 warning；runner 报告 `CONFIG`。
 - 被修改、无版本和较新的 runner 或快照会保留并保持非 strict：`verification.runner-modified`、`runner-unversioned`、`runner-newer`、`snapshot-modified`、`snapshot-unversioned` 和 `snapshot-newer`。
 - 缺少 CI 引用是 `verification.ci-missing`，非 strict。完全没有命令是 `verification.commands-empty`，非 strict。
+- `Verification` 组增加一行 `change`。没有 `change` 的配置报告 `SKIP: change gate off` 并保持非 strict；有效配置报告 `mode`、checks 和 base。无效的 `change` 段是 `verification.config-invalid`。Detect 从不执行 `git diff`。
 - 受管门禁路径不是普通文件或会逃逸项目时，`verification.artifact-path` 是 error；planning 和写入之间文件被并发修改时，`verification.artifact-concurrent-change` 是 normalize 阶段的 warning。
 - `verification.starter-invalid` 表示 scanner 默认值生成了无效 starter；应作为 DAB bug 报告。
 
@@ -165,3 +191,4 @@ gate:
 - [Claude Code 集成](claude-code.zh.md)
 - [架构](../architecture.zh.md)
 - [G1 Gate 设计](../superpowers/specs/2026-11-25-g1-gate-design.md)
+- [G9 同变更门禁设计](../superpowers/specs/2026-11-27-g9-change-gate-design.md)

@@ -2,6 +2,12 @@ English | [中文](CHANGELOG.zh.md)
 
 # Changelog
 
+## Unreleased
+
+- Added an optional `change` gate to project gates. It compares committed, staged and unstaged paths with a base ref, classifies `code`/`tests`/`docs`/`notes` paths, and reports when code changes lack configured tests or docs. A config without `change` is off; the generated starter is advisory; `required` is opt-in. Untracked files are excluded, and `DAB_CHANGE_BASE` overrides the base.
+- `dab detect` reports the resolved `change` mode, checks and base without running `git diff`; old configs and snapshots without `change` remain valid.
+- DAB now dogfoods an advisory `change` gate with tests and docs checks.
+
 ## 0.1.3 — 2026-11-27
 
 - Added project gates: authored `.agents/gates.yaml`, generated `scripts/dab-check.mjs` and `scripts/dab-gates.json`, and a runner that executes the fixed `dab detect --strict` source gate plus configured code and docs commands. Gate modes are `required`, `check`, `advisory` and `off`; runner exit codes are `0`, `1` and `2`.

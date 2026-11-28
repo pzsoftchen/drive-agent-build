@@ -1,16 +1,22 @@
-// dab-gate-runner: 0.1.3 sha256=8ac4eb9b9032550fef987ffce155f769c776b508a7c5cc7428b47d7dc249fe51
+// dab-gate-runner: 0.1.3 sha256=fec6d10c31abf447d68a82d53efd05fc29827bb3e327a6d74b1e9780871a9e4b
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const COMMAND_NAMES = ['test', 'typecheck', 'lint', 'build'];
 const MODES = ['required', 'check', 'advisory', 'off'];
+const CHANGE_CHECKS = ['tests', 'docs', 'notes'];
+const CHANGE_PATH_GROUPS = ['code', 'tests', 'docs', 'notes'];
+const BACKSLASH = String.fromCharCode(92);
 const DAB_PACKAGE = '@saydone/dab';
 const SNAPSHOT_FILE = fileURLToPath(new URL('./dab-gates.json', import.meta.url));
 const PROJECT_ROOT = dirname(dirname(SNAPSHOT_FILE));
 const MAX_OUTPUT = 4000;
+// Commands keep a 4 KB tail for display, but a name-only diff can legitimately
+// list tens of thousands of paths in a monorepo, so git reads are not truncated.
+const MAX_GIT_OUTPUT = 64 * 1024 * 1024;
 const SAFE_TOKENS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.,:=+/@%-';
 const HEX = '0123456789abcdef';
 const WINDOWS_WRAPPERS = [
@@ -66,14 +72,86 @@ function canonicalGates(gates) {
   if (gates.docs.command !== undefined) {
     docs.command = gates.docs.command;
   }
-  return { source: { mode: 'required' }, code: { commands: commands }, docs: docs };
+  const canonical = { source: { mode: 'required' }, code: { commands: commands }, docs: docs };
+  if (gates.change !== undefined) {
+    canonical.change = {
+      mode: gates.change.mode,
+      checks: gates.change.checks.slice(),
+      base: gates.change.base,
+      paths: {
+        code: gates.change.paths.code.slice(),
+        tests: gates.change.paths.tests.slice(),
+        docs: gates.change.paths.docs.slice(),
+        notes: gates.change.paths.notes.slice(),
+      },
+      ignore: gates.change.ignore.slice(),
+    };
+  }
+  return canonical;
+}
+
+function isNonBlankString(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function isStringList(value, allowEmpty) {
+  if (!Array.isArray(value)) {
+    return false;
+  }
+  if (!allowEmpty && value.length === 0) {
+    return false;
+  }
+  for (const item of value) {
+    if (!isNonBlankString(item)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function changeProblem(change) {
+  if (!isRecord(change)) {
+    return 'gates.change must be an object';
+  }
+  if (!hasOnlyKeys(change, ['mode', 'checks', 'base', 'paths', 'ignore'])) {
+    return 'gates.change contains unknown keys';
+  }
+  if (!isMode(change.mode)) {
+    return 'gates.change.mode is invalid';
+  }
+  if (!Array.isArray(change.checks)) {
+    return 'gates.change.checks is invalid';
+  }
+  for (const check of change.checks) {
+    if (!CHANGE_CHECKS.includes(check)) {
+      return 'invalid change check: ' + check;
+    }
+  }
+  if (change.mode !== 'off' && change.checks.length === 0) {
+    return 'gates.change.checks must not be empty unless mode is off';
+  }
+  if (!isNonBlankString(change.base)) {
+    return 'gates.change.base is invalid';
+  }
+  if (!isRecord(change.paths) || !hasOnlyKeys(change.paths, CHANGE_PATH_GROUPS)) {
+    return 'gates.change.paths is invalid';
+  }
+  for (const group of CHANGE_PATH_GROUPS) {
+    if (!isStringList(change.paths[group], false)) {
+      return 'gates.change.paths.' + group + ' is invalid';
+    }
+  }
+  if (!isStringList(change.ignore, true)) {
+    return 'gates.change.ignore is invalid';
+  }
+  return undefined;
 }
 
 function gatesProblem(gates) {
   if (!isRecord(gates)) {
     return 'gates must be an object';
   }
-  if (!hasOnlyKeys(gates, ['source', 'code', 'docs'])) {
+  if (!hasOnlyKeys(gates, ['source', 'code', 'docs', 'change'])) {
     return 'gates has unknown keys';
   }
   if (!isRecord(gates.source) || !hasOnlyKeys(gates.source, ['mode']) || gates.source.mode !== 'required') {
@@ -111,6 +189,12 @@ function gatesProblem(gates) {
   }
   if (gates.docs.command !== undefined && (typeof gates.docs.command !== 'string' || gates.docs.command.length === 0)) {
     return 'gates.docs.command is invalid';
+  }
+  if (gates.change !== undefined) {
+    const problem = changeProblem(gates.change);
+    if (problem !== undefined) {
+      return problem;
+    }
   }
   return undefined;
 }
@@ -366,6 +450,202 @@ async function runGate(gate, name, command, mode, needs) {
   });
 }
 
+function toPosixPath(value) {
+  let path = value.split(BACKSLASH).join('/');
+  if (path.startsWith('./')) {
+    path = path.slice(2);
+  }
+  return path;
+}
+
+function matchesAny(path, patterns) {
+  for (const pattern of patterns) {
+    if (posix.matchesGlob(path, toPosixPath(pattern))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function classifyChangePaths(paths, change) {
+  const changes = { code: [], tests: [], docs: [], notes: [], ignored: [], other: [] };
+  for (const raw of paths) {
+    const path = toPosixPath(raw);
+    if (path.length === 0) {
+      continue;
+    }
+    if (matchesAny(path, change.ignore)) {
+      changes.ignored.push(path);
+    } else if (matchesAny(path, change.paths.tests)) {
+      changes.tests.push(path);
+    } else if (matchesAny(path, change.paths.docs)) {
+      changes.docs.push(path);
+    } else if (matchesAny(path, change.paths.notes)) {
+      changes.notes.push(path);
+    } else if (matchesAny(path, change.paths.code)) {
+      changes.code.push(path);
+    } else {
+      changes.other.push(path);
+    }
+  }
+  return changes;
+}
+
+function readGit(args) {
+  const outcome = spawnSync('git', args, {
+    cwd: PROJECT_ROOT,
+    encoding: 'utf8',
+    maxBuffer: MAX_GIT_OUTPUT,
+  });
+  if (outcome.error !== undefined && outcome.error !== null) {
+    return { error: errorMessage(outcome.error) };
+  }
+  if (outcome.status !== 0) {
+    const stderr = (outcome.stderr || '').replace(/\r/g, '').trim();
+    const stdout = (outcome.stdout || '').replace(/\r/g, '').trim();
+    return { error: stderr || stdout || ('git exited with code ' + outcome.status) };
+  }
+  return { stdout: outcome.stdout || '' };
+}
+
+function collectChangePaths(change) {
+  const override = process.env.DAB_CHANGE_BASE;
+  let base = change.base;
+  if (override !== undefined) {
+    const trimmed = override.trim();
+    if (trimmed.length === 0) {
+      return { paths: [], error: 'DAB_CHANGE_BASE is empty' };
+    }
+    base = trimmed;
+  }
+  const mergeBaseResult = readGit(['merge-base', base, 'HEAD']);
+  if (mergeBaseResult.error !== undefined) {
+    return {
+      paths: [],
+      error: "cannot resolve change base '" + base + "': " + mergeBaseResult.error,
+    };
+  }
+  const mergeBase = mergeBaseResult.stdout.replace(/\r/g, '').trim();
+  if (mergeBase.length === 0) {
+    return {
+      paths: [],
+      error: "cannot resolve change base '" + base + "': git merge-base produced no commit",
+    };
+  }
+  const diffs = [
+    {
+      label: 'committed changes',
+      args: [
+        '-c', 'core.quotePath=false',
+        'diff', '--name-only', '--diff-filter=ACMR', '--relative',
+        mergeBase + '...HEAD',
+      ],
+    },
+    {
+      label: 'staged changes',
+      args: [
+        '-c', 'core.quotePath=false',
+        'diff', '--cached', '--name-only', '--diff-filter=ACMR', '--relative',
+      ],
+    },
+    {
+      label: 'unstaged changes',
+      args: [
+        '-c', 'core.quotePath=false',
+        'diff', '--name-only', '--diff-filter=ACMR', '--relative',
+      ],
+    },
+  ];
+  const names = [];
+  for (const diff of diffs) {
+    const outcome = readGit(diff.args);
+    if (outcome.error !== undefined) {
+      return { paths: [], error: 'cannot read ' + diff.label + ': ' + outcome.error };
+    }
+    for (const line of outcome.stdout.split('\n')) {
+      const name = line.replace(/\r/g, '');
+      if (name.length > 0) {
+        names.push(name);
+      }
+    }
+  }
+  return { paths: Array.from(new Set(names)).sort() };
+}
+
+function runChangeGate(change) {
+  if (change === undefined) {
+    return result({
+      gate: 'change',
+      status: 'SKIP',
+      durationMs: 0,
+      message: 'change gate is not configured',
+    });
+  }
+  if (change.mode === 'off') {
+    return result({
+      gate: 'change',
+      mode: 'off',
+      status: 'SKIP',
+      durationMs: 0,
+      message: 'change gate is disabled by mode: off',
+    });
+  }
+  const started = Date.now();
+  const collected = collectChangePaths(change);
+  const durationMs = Date.now() - started;
+  if (collected.error !== undefined) {
+    return result({
+      gate: 'change',
+      mode: change.mode,
+      command: 'git diff',
+      status: 'CONFIG',
+      durationMs: durationMs,
+      message: 'cannot evaluate change gate: ' + collected.error,
+    });
+  }
+  const changes = classifyChangePaths(collected.paths, change);
+  if (changes.code.length === 0) {
+    return result({
+      gate: 'change',
+      mode: change.mode,
+      command: 'git diff',
+      status: 'PASS',
+      exitCode: 0,
+      durationMs: durationMs,
+      message: 'no code changes; change checks skipped',
+    });
+  }
+  const configured = [];
+  for (const check of CHANGE_CHECKS) {
+    if (change.checks.includes(check)) {
+      configured.push(check);
+    }
+  }
+  const missing = configured.filter(function (check) {
+    return changes[check].length === 0;
+  });
+  if (missing.length === 0) {
+    return result({
+      gate: 'change',
+      mode: change.mode,
+      command: 'git diff',
+      status: 'PASS',
+      exitCode: 0,
+      durationMs: durationMs,
+      message: 'code changes include configured ' + configured.join(', ') + ' changes',
+    });
+  }
+  return result({
+    gate: 'change',
+    mode: change.mode,
+    command: 'git diff',
+    status: change.mode === 'required' ? 'FAIL' : 'WARN',
+    exitCode: 0,
+    durationMs: durationMs,
+    message: 'missing ' + missing.join(', ') + ' changes for code changes',
+  });
+}
+
 async function runSourceGate() {
   const dab = resolveDab();
   if (dab === undefined) {
@@ -438,6 +718,10 @@ async function runConfiguredGates(gates, results) {
   } else {
     results.push(await runGate('docs', undefined, gates.docs.command, gates.docs.mode, undefined));
   }
+
+  // The change gate is the last dimension and never short-circuits the others.
+  // An absent section is an old snapshot and stays off.
+  results.push(runChangeGate(gates.change));
 }
 
 function resolveExitCode(results, strict) {

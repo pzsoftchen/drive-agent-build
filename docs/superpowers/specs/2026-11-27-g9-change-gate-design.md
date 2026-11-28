@@ -1,6 +1,6 @@
 # G9 同变更门禁设计
 
-状态：已批准；实现计划：[2026-11-28-g9-change-gate.md](../plans/2026-11-28-g9-change-gate.md)。本文档不包含实现代码。
+状态：已批准；实现计划：[2026-11-28-g9-change-gate.md](../plans/2026-11-28-g9-change-gate.md)（已实现，待发布）。本文档不包含实现代码。
 
 ## 1. 问题
 
@@ -19,7 +19,7 @@ G1 已经给消费项目一个稳定的执行入口：
 ## 2. 目标
 
 1. 在现有 gate runner 中增加可配置的 `change` 维度，不新增 `dab` 命令。
-2. 默认使用 **advisory**：先让问题可见，不制造大量误报 hard block。
+2. starter 默认使用 **advisory**，未配置 `change` 等价于 off：先让问题可见，不制造大量误报 hard block。
 3. 项目可以把 `change` 升级为 `required`，把同变更要求变成真正的门禁。
 4. 对 code/tests/docs/notes 做路径级分类，不做 AST 或语义推断。
 5. 本地和 CI 使用同一个 `scripts/dab-check.mjs`，不绑定 GitHub。
@@ -51,9 +51,9 @@ G1 已经给消费项目一个稳定的执行入口：
 | `source` | `dab detect --strict` | required |
 | `code` | test/typecheck/lint/build | 按命令 |
 | `docs` | generated docs / project docs command | check |
-| `change` | code/tests/docs/notes 的 diff 关联 | advisory |
+| `change` | code/tests/docs/notes 的 diff 关联 | 可选；未配置为 off，starter 为 advisory |
 
-`change` 使用与现有 gate 相同的模式：
+`change` 段存在时 `mode` 必填；没有 `change` 段等价于 off，不存在隐式 advisory 默认值。`change` 使用与现有 gate 相同的模式：
 
 - `required`：不满足 configured checks 时失败，exit `1`；
 - `check`：warning，`--strict` 时失败；
@@ -90,17 +90,17 @@ gates:
 
 | 字段 | 默认 | 说明 |
 |---|---|---|
-| `mode` | `advisory` | `required` / `check` / `advisory` / `off` |
+| `mode` | 无默认；`change` 存在时必填 | `required` / `check` / `advisory` / `off` |
 | `checks` | `[tests, docs]` | `tests` / `docs` / `notes`，至少一项（`off` 时允许空） |
 | `base` | `origin/main` | git base ref；`DAB_CHANGE_BASE` 环境变量优先 |
-| `paths.code` | scanner 推导 + 常见源码目录 | code 路径 glob |
+| `paths.code` | 静态保守列表（`src/**` 等） | code 路径 glob |
 | `paths.tests` | 常见测试路径 | tests 路径 glob |
 | `paths.docs` | `docs/**`、README/CHANGELOG/AGENTS | docs 路径 glob |
 | `paths.notes` | `.agents/notes/**` | notes 路径 glob |
 | `ignore` | generated/依赖/锁文件 | 不参与分类的路径 |
 
 - `checks` 的顺序固定为 `tests`、`docs`、`notes`，输出稳定。
-- `paths` 省略时使用默认；显式配置覆盖默认。
+- `paths` 省略时使用默认；显式配置覆盖默认。默认 `code` 路径是静态保守列表，不从 scanner source dirs 推导；非常规布局需显式覆盖 `paths.code`。
 - `ignore` 优先于所有分类；`.claude/**`、`dist/**`、`build/**`、`node_modules/**`、`scripts/dab-check.mjs`、`scripts/dab-gates.json`、`.agents/skills/dab-*/**`、锁文件默认忽略。
 - 未知字段、空路径、无效模式是 schema error，阻止 normalize。
 
@@ -116,7 +116,7 @@ gates:
 
 测试路径优先于 code，避免 `src/foo.test.ts` 被同时算作 code 和 tests。docs/notes 优先于 code，避免 `.agents/notes/...` 被误算为代码。
 
-默认 path 规则由 scanner 的 source dirs 与常见语言目录推导；无法推导时使用保守列表：
+默认 path 规则使用静态保守列表，不从 scanner 的 source dirs 推导：
 
 - code：`src/**`、`app/**`、`lib/**`、`packages/**`、`cmd/**`、`server/**`；
 - tests：`test/**`、`tests/**`、`__tests__/**`、`**/*.test.*`、`**/*.spec.*`、`src/test/**`、`app/src/test/**`、`androidTest/**`；
@@ -148,12 +148,13 @@ runner 只使用只读 git 命令：
 
 - CI 使用 branch diff；本地未提交修改也会被纳入，避免“本地通过、CI 失败”的假象。
 - rename/copy 使用新路径；删除文件不计入新增 code/docs/tests，避免把删除误判为新增内容。
+- **未跟踪文件不进入 diff**：新增文件必须先 `git add`（staged 或 committed），runner 才能看到并分类。这是三个只读 diff 的有意限制。
 - 没有 git 仓库或 base 不可解析时，`change` 为 `CONFIG`；项目可以用 `mode: off` 明确关闭。
 - 不执行 fetch、不访问网络、不写 git 状态。
 
 ## 8. 检查规则
 
-只有存在 `code` 变更时才评估耦合；docs-only、tests-only、generated-only 变更直接 `PASS`/`SKIP`。
+只有存在 `code` 变更时才评估耦合；docs-only、tests-only、generated-only 变更输出一条聚合 `PASS`，不产生逐 check 的 SKIP 行。
 
 | 检查 | 条件 | 不满足 |
 |---|---|---|
@@ -163,9 +164,9 @@ runner 只使用只读 git 命令：
 
 - 一个 code 变更可以同时满足 tests/docs/notes。
 - `checks` 未列出的维度不评估。
-- 没有 code 变更时，所有 checks 输出 `SKIP (no code changes)`。
+- 没有 code 变更时，输出一条聚合 `PASS (no code changes; change checks skipped)`，不为每个 configured check 输出 SKIP 行。
 - `mode: off` 输出一行 `SKIP (change gate off)`，不执行 git diff。
-- 不满足的检查输出可操作的 detail：缺少 tests/docs/notes；不是“代码有问题”。
+- 不满足时只输出一条 `WARN`/`FAIL`，detail 列出缺失的 tests/docs/notes；不是每个 check 一行，也不是“代码有问题”。
 
 ## 9. Runner 集成
 
@@ -224,7 +225,7 @@ JSON 增加一项：
 `dab detect` 不执行 git diff，只检查配置接线：
 
 - `Verification` 组增加 `change` 行：
-  - 缺失 `change`：`SKIP` / `change OFF`，非 strict；
+  - 缺失 `change`：`[OK] change (SKIP: change gate off)`，非 strict；
   - 配置有效：`[OK] change (advisory; tests,docs; base origin/main)`；
   - 配置无效：`verification.config-invalid` error；
 - `dab detect` 不运行 `git diff`，避免把本地未提交状态误报为项目健康问题。
@@ -256,7 +257,8 @@ JSON 增加一项：
   - required 是项目选择；
   - docs-only / generated-only 不触发 code 耦合；
   - missing base 是 CONFIG；
-  - `DAB_CHANGE_BASE` 用法。
+  - `DAB_CHANGE_BASE` 用法；
+  - untracked 文件不进入 diff，新增文件需先 staged/committed。
 - `change` 不替代 PR checklist；两者可以同时存在。
 - 不自动修改 `.agents/gates.yaml`；已有项目保持无 `change` 也有效。
 
@@ -287,6 +289,7 @@ JSON 增加一项：
 - 路径分类误判：显式 `paths`/`ignore` 覆盖；只影响 warning。
 - base ref 不可用：明确 `CONFIG`，不假通过。
 - 本地未提交变更与 CI 结果不同：runner 同时纳入 staged/unstaged，CI 用 branch diff；文档说明差异。
+- untracked 文件不进入 diff：新增文件未 staged/committed 时 change 看不到；文档明确要求先 `git add`。
 - 大 monorepo 的路径数量：只处理路径名，不读取内容；设置合理 ignore。
 - 用户把 advisory 误认为 hard gate：文档和输出明确标注 `WARN`/`advisory`。
 - 未来多栈/多包路径：通过 `paths` 覆盖，不引入 profile。
@@ -295,8 +298,8 @@ JSON 增加一项：
 
 ### 配置
 
-- `change` 可选；缺失时合法；
-- `mode`/`checks`/`paths`/`ignore` 校验；
+- `change` 可选；缺失时合法等价于 off；
+- `change` 存在时 `mode` 必填；`mode`/`checks`/`paths`/`ignore` 校验；
 - `mode: off` 允许空 checks；
 - 未知字段 fail；
 - starter 包含 advisory tests/docs；既有配置不被改写。
@@ -307,13 +310,13 @@ JSON 增加一项：
 - test 路径优先于 code；
 - ignore 优先；
 - 删除/rename 的处理；
-- 默认路径和 scanner source dirs。
+- 默认静态路径；untracked 文件不进入 diff。
 
 ### Diff / runner
 
 - branch diff、staged、unstaged 并集；
 - base 不存在 → CONFIG/exit 2；
-- no code changes → SKIP；
+- no code changes → 一条聚合 PASS，无逐 check SKIP；
 - tests/docs/notes 缺失 → WARN；
 - required → FAIL/exit 1；
 - `--strict` 提升 advisory/check；
@@ -323,7 +326,7 @@ JSON 增加一项：
 ### detect / normalize
 
 - detect 显示 change 配置行，不运行 diff；
-- 缺失 change 为非 strict SKIP；
+- 缺失 change 为非 strict `SKIP: change gate off`；
 - invalid change error；
 - normalize 保留既有配置，starter 只写一次；
 - 旧 snapshot 无 change 时 runner 视为 off；
