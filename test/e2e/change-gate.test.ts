@@ -125,7 +125,9 @@ function runRunner(env: Record<string, string> = {}): Promise<RunResult> {
   });
 }
 
-describe('change gate end to end', () => {
+// The end-to-end cases run init, normalize and a spawned runner in a real git
+// repository, so they need more than the global unit-test budget when loaded.
+describe('change gate end to end', { timeout: 60_000 }, () => {
   it('covers advisory, pass, required, missing base and old snapshot states', async () => {
     await initProject();
     await write('.agents/gates.yaml', changeConfig('advisory'));
@@ -174,5 +176,52 @@ describe('change gate end to end', () => {
     expect(oldSnapshot.code).toBe(0);
     expect(oldSnapshot.stdout).toContain('GATE change SKIP');
     expect(oldSnapshot.stdout).toContain('change gate is not configured');
+  });
+
+  it('classifies nested code, tests and docs at any depth', async () => {
+    await initProject();
+    await write('.agents/gates.yaml', changeConfig('advisory', ['tests', 'docs']));
+    await normalize();
+
+    await git('init', '-b', 'main');
+    await git('config', 'user.name', 'DAB Test');
+    await git('config', 'user.email', 'dab-test@example.com');
+    await git('config', 'commit.gpgsign', 'false');
+    await commitAll('base');
+    await git('checkout', '-b', 'feature');
+
+    await write('packages/foo/src/index.ts', 'export const value = 1;\n');
+    await write('packages/foo/test/setup.ts', 'setup();\n');
+    await write('packages/foo/docs/guide.md', '# Guide\n');
+    await write('packages/foo/dist/out.js', 'compiled\n');
+    await commitAll('nested code with tests and docs');
+
+    const result = await runRunner();
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change PASS');
+    expect(result.stdout).toContain('code changes include configured tests, docs changes');
+  });
+
+  it('treats nested generated-only changes as no code change', async () => {
+    await initProject();
+    await write('.agents/gates.yaml', changeConfig('advisory'));
+    await normalize();
+
+    await git('init', '-b', 'main');
+    await git('config', 'user.name', 'DAB Test');
+    await git('config', 'user.email', 'dab-test@example.com');
+    await git('config', 'commit.gpgsign', 'false');
+    await commitAll('base');
+    await git('checkout', '-b', 'feature');
+
+    await write('packages/foo/dist/out.js', 'compiled\n');
+    await write('packages/foo/build/out.js', 'compiled\n');
+    await write('apps/api/node_modules/pkg/index.js', 'dependency\n');
+    await commitAll('nested generated only');
+
+    const result = await runRunner();
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change PASS');
+    expect(result.stdout).toContain('no code changes');
   });
 });

@@ -184,6 +184,51 @@ describe('classifyChangePaths', () => {
     expect(changes.other).toEqual([]);
   });
 
+  it('classifies nested docs, tests and generated paths at any depth', () => {
+    const changes = classifyChangePaths(
+      [
+        'packages/foo/README.md',
+        'packages/foo/CHANGELOG.md',
+        'packages/foo/CONTRIBUTING.md',
+        'packages/foo/AGENTS.md',
+        'packages/foo/docs/guide.md',
+        'src/docs/architecture.md',
+        'packages/foo/test/setup.ts',
+        'packages/foo/tests/app.ts',
+        'packages/foo/__tests__/app.ts',
+        'app/src/androidTest/kotlin/FooTest.kt',
+        'packages/foo/src/app.spec.ts',
+        'packages/foo/dist/out.js',
+        'packages/foo/build/out.js',
+        'packages/a/node_modules/pkg/index.js',
+      ],
+      config(),
+    );
+
+    expect(changes.docs).toEqual([
+      'packages/foo/README.md',
+      'packages/foo/CHANGELOG.md',
+      'packages/foo/CONTRIBUTING.md',
+      'packages/foo/AGENTS.md',
+      'packages/foo/docs/guide.md',
+      'src/docs/architecture.md',
+    ]);
+    expect(changes.tests).toEqual([
+      'packages/foo/test/setup.ts',
+      'packages/foo/tests/app.ts',
+      'packages/foo/__tests__/app.ts',
+      'app/src/androidTest/kotlin/FooTest.kt',
+      'packages/foo/src/app.spec.ts',
+    ]);
+    expect(changes.ignored).toEqual([
+      'packages/foo/dist/out.js',
+      'packages/foo/build/out.js',
+      'packages/a/node_modules/pkg/index.js',
+    ]);
+    expect(changes.code).toEqual([]);
+    expect(changes.other).toEqual([]);
+  });
+
   it('counts docs-only changes without code', () => {
     const changes = classifyChangePaths(
       ['docs/guide.md', 'README.md', 'README.zh.md', 'CHANGELOG.md', 'AGENTS.md', 'CONTRIBUTING.md'],
@@ -345,7 +390,9 @@ describe('shared change gate fixture matrix', () => {
   }
 });
 
-describe('collectChangePaths', () => {
+// These cases run real git commands in temporary repositories, so they can
+// exceed the global unit-test budget on a loaded CI host.
+describe('collectChangePaths', { timeout: 60_000 }, () => {
   it('collects committed, staged and unstaged paths', async () => {
     const root = await makeFeatureRepo();
     const config = resolveGateChangeConfig({ mode: 'advisory', base: 'main' });
@@ -460,6 +507,17 @@ describe('collectChangePaths', () => {
     expect(result.error).toContain('does-not-exist');
   });
 
+  it('treats an option-like base as a revision, not a merge-base option', async () => {
+    const root = await makeFeatureRepo();
+    const config = resolveGateChangeConfig({ mode: 'advisory', base: '--octopus' });
+
+    const result = await collectChangePaths({ root, config });
+
+    expect(result.paths).toEqual([]);
+    expect(result.error).toBeDefined();
+    expect(result.error).toContain('--octopus');
+  });
+
   it('returns an error outside a git repository', async () => {
     const root = await tempDir();
     const config = resolveGateChangeConfig({ mode: 'advisory', base: 'main' });
@@ -510,7 +568,7 @@ describe('collectChangePaths', () => {
 
     expect(result).toEqual({ paths: ['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/z.ts'] });
     expect(calls).toEqual([
-      { args: ['merge-base', 'main', 'HEAD'], cwd: root },
+      { args: ['merge-base', '--', 'main', 'HEAD'], cwd: root },
       {
         args: [
           '-c', 'core.quotePath=false',

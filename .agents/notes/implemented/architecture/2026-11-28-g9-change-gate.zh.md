@@ -12,7 +12,7 @@ G1 给项目提供了稳定的门禁 runner，但 runner 看不到一次变更�
 
 - G9 扩展 G1 而不是替代它：复用同一份 authored `.agents/gates.yaml`、稳定的 `scripts/dab-check.mjs`、生成快照、detect `Verification` 组和受管更新规则。它不新增 `dab` 命令，也不生成 CI 文件。
 - `change` 是可选的第四个门禁维度。缺少 `change` 等价于 off。该段存在时 `mode` 必填，`checks` 默认 `[tests, docs]`，`base` 默认 `origin/main`，`notes` 需要显式加入。生成的 starter 写入 advisory 段，但 normalize 永不改写已有配置。
-- 路径分组默认使用保守的静态 glob：`code` 覆盖 `src/**`、`app/**`、`lib/**`、`packages/**`、`cmd/**` 和 `server/**`；`tests` 覆盖常见测试目录以及 `*.test.*` 和 `*.spec.*`；`docs` 覆盖 `docs/**`、README、CHANGELOG、AGENTS.md 和 CONTRIBUTING；`notes` 覆盖 `.agents/notes/**`。显式分组按字段覆盖，显式 `ignore` 完全替换默认 ignore 列表。实现不使用 scanner source dirs，因此非常规布局必须配置 `paths.code`。
+- 路径分组默认使用保守的静态 glob：`code` 覆盖 `src/**`、`app/**`、`lib/**`、`packages/**`、`cmd/**` 和 `server/**`；`tests` 使用任意深度的 `**/test/**`、`**/tests/**`、`**/__tests__/**` 和 `**/androidTest/**`，加上 `**/*.test.*` 和 `**/*.spec.*`；`docs` 使用 `**/docs/**`、`**/README*`、`**/CHANGELOG*`、`**/AGENTS.md` 和 `**/CONTRIBUTING*`；`notes` 覆盖 `.agents/notes/**`；默认 ignore 覆盖任意深度的 `**/dist/**`、`**/build/**` 和 `**/node_modules/**`，同时保持 `.claude/**`、生成的 gate 文件、受管 skills 和 lockfile 为根锚定。因此嵌套 monorepo、Android `androidTest` 和 `src/docs` 路径不会被误分类为 code。显式分组按字段覆盖，显式 `ignore` 完全替换默认 ignore 列表；替换列表必须非空，因此 `ignore: []` 会被拒绝。实现不使用 scanner source dirs，因此非常规布局必须配置 `paths.code`。
 - 分类依次应用 ignore、tests、docs、notes、code 和 other。tests 优先于 code，因此 `src/foo.test.ts` 是 test。notes 优先于宽泛的 code glob，因此 `.agents/notes/**` 不是 source。
 - runner 用 `git diff --name-only --diff-filter=ACMR --relative <merge-base>...HEAD` 采集已提交路径，并采集已暂存和未暂存路径，然后去重排序。删除不计入，rename 使用新路径。Git 只读：不 fetch、不访问网络、不写工作区。
 - 未跟踪文件不进入 diff。新增文件必须先暂存或提交，gate 才能分类它；这是三种只读 diff 的有意限制，并记录在用户文档中。
@@ -40,14 +40,15 @@ G1 给项目提供了稳定的门禁 runner，但 runner 看不到一次变更�
 - 缺失或不可读的 base 是响亮的 `CONFIG` 和退出 `2`，绝不是静默通过。CI 必须获取足够历史或覆盖 base。
 - 本地运行包含已暂存和未暂存变更，因此脏工作区可能在提交前 warning。CI 只看到相对 base 的已提交分支变更。
 - 未跟踪文件在暂存或提交前不可见。用户必须先 `git add` 新文件，再期待 gate 分类它。
-- 默认 code 路径是静态的，而不是 scanner 推导的。使用 `backend/`、`apps/` 或其他布局的项目需要扩展 `paths.code`；误分类只影响 warning，且 `ignore` 始终优先。
+- 默认 code 路径是静态的，而不是 scanner 推导的。使用 `backend/`、`apps/` 或其他布局的项目需要扩展 `paths.code`；否则其源码变更会被归类为 `other`，并可能以 `no code changes` 假 PASS。误分类不只是 warning：被错误匹配的 docs、tests 或生成路径会变成 code，可能让 `required` gate 假 FAIL；而 `.agents/notes/**` 优先级和 `ignore` 始终生效。默认 tests、docs 和 ignore glob 都是任意深度，因此嵌套的 `packages/foo/docs`、`packages/foo/test`、`packages/foo/dist`、`app/src/androidTest` 和 `src/docs` 保持在其目标分组。
+- glob 不匹配 dotfile 或隐藏路径段，且即使设置 `core.quotePath=false`，Git 仍可能对特殊文件名使用 C 风格引用；除非显式配置，这两种情况都会落入 `other`。
 - 旧配置和旧快照保持有效，因此采用是 add-only。被修改、无版本和较新的生成产物仍按原规则保留，因此过期的 runner 必须先 normalize 才能运行同变更维度。
 - DAB 用 tests 和 docs 检查 dogfood 一个 advisory change gate。G9 分支能通过，是因为 Task 1-4 加了 tests，Task 5 加了 docs。
 - G1 仍是执行基础：source 保持固定第一 gate，同变更维度是附加的。G9 不改变发布版本、tag 或 CI 生成。
 
 ## 验证
 
-- `pnpm test`：74 个测试文件、1053 个测试通过，包含 `test/e2e/change-gate.test.ts`。
+- `pnpm test`：74 个测试文件、1072 个测试通过，包含 `test/e2e/change-gate.test.ts`。同变更 runner 和 e2e 套件显式声明 60s 超时，因为它们会初始化真实 git 仓库；这让它们在负载较高的 CI 主机上保持稳定，且不改变被测行为。
 - `pnpm typecheck`：无错误。
 - `pnpm doc-sync`：配对、链接、排版、预算和 Agent 决策记录检查通过。
 - `pnpm build`：TypeScript 编译通过。

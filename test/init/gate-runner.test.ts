@@ -132,12 +132,16 @@ function runRunner(
   env: Record<string, string> = {},
 ): Promise<RunResult> {
   return new Promise((resolve) => {
+    const childEnv: NodeJS.ProcessEnv = { ...process.env, DAB_LOG: dabLog };
+    // Keep ambient DAB_CHANGE_BASE out of every runner test; scenarios opt in.
+    delete childEnv.DAB_CHANGE_BASE;
+    Object.assign(childEnv, env);
     const child = spawn(
       process.execPath,
       [join(root, GATE_RUNNER_PATH), ...args],
       {
         cwd: root,
-        env: { ...process.env, DAB_LOG: dabLog, ...env },
+        env: childEnv,
       },
     );
     let stdout = '';
@@ -506,7 +510,10 @@ describe('generated gate runner', () => {
   });
 });
 
-describe('generated gate runner change gate', () => {
+// Every case initializes a git repository and commits real paths, so it is
+// I/O-bound rather than CPU-bound. Give the suite a CI-safe timeout instead of
+// relying on the global 10s budget that fits the pure unit suites.
+describe('generated gate runner change gate', { timeout: 60_000 }, () => {
   for (const fixture of CHANGE_GATE_FIXTURE_CASES) {
     it(`matches shared classification for ${fixture.name}`, async () => {
       await installChange(fixture.change);
@@ -605,6 +612,11 @@ describe('generated gate runner change gate', () => {
     expect(result.code).toBe(1);
     expect(result.stdout).toContain('GATE change FAIL');
     expect(result.stdout).toContain('missing tests, docs changes for code changes');
+    const changeLine = result.stdout
+      .split('\n')
+      .find((line) => line.startsWith('GATE change FAIL'));
+    expect(changeLine).toBeDefined();
+    expect(changeLine).not.toContain(' exit ');
 
     const json = await runRunner(['--json'], { DAB_BIN: dab });
     expect(jsonChange(json.stdout)).toMatchObject({
@@ -683,6 +695,39 @@ describe('generated gate runner change gate', () => {
     expect(await logLines()).toEqual(['source detect --strict', 'test']);
   });
 
+  it('treats an option-like base as CONFIG instead of a merge-base option', async () => {
+    await installChange({ mode: 'advisory', base: '--octopus', checks: ['tests'] });
+    await initGitRepo();
+    await commitChanges(['src/app.ts']);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(2);
+    expect(result.stdout).toContain('GATE change CONFIG');
+    expect(result.stdout).toContain('--octopus');
+  });
+
+  it('rejects a tampered change snapshot', async () => {
+    await install(config(
+      { test: { command: logCommand('test'), mode: 'required' } },
+      { mode: 'check' },
+      { mode: 'advisory', base: 'main', checks: ['tests'] },
+    ));
+    await patchSnapshot((snapshot) => {
+      const gates = snapshot.gates as { change: { base: string } };
+      gates.change.base = 'tampered';
+    });
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(2);
+    expect(result.stdout).toContain('CONFIG');
+    expect(result.stdout).toContain('hash');
+    expect(await logLines()).toEqual(['source detect --strict']);
+  });
+
   it('lets DAB_CHANGE_BASE override a missing configured base', async () => {
     await installChange({ mode: 'advisory', base: 'missing-base', checks: ['tests'] });
     await initGitRepo();
@@ -729,6 +774,33 @@ describe('generated gate runner change gate', () => {
     const result = await runRunner(['--json'], { DAB_BIN: dab });
 
     expect(jsonChange(result.stdout)).toEqual({
+      id: 'change',
+      status: 'warn',
+      required: false,
+      command: 'git diff',
+      exitCode: 0,
+      durationMs: expect.any(Number),
+    });
+  });
+
+  it('omits the synthetic change exit code from human output but keeps JSON stable', async () => {
+    await codeOnlyScenario({ mode: 'advisory', base: 'main' });
+    const dab = await fakeDab(0);
+
+    const human = await runRunner([], { DAB_BIN: dab });
+
+    const changeLine = human.stdout
+      .split('\n')
+      .find((line) => line.startsWith('GATE change WARN'));
+    expect(changeLine).toBeDefined();
+    expect(changeLine).not.toContain(' exit ');
+    const codeLine = human.stdout
+      .split('\n')
+      .find((line) => line.startsWith('GATE code.test PASS'));
+    expect(codeLine).toContain(' exit 0 ');
+
+    const json = await runRunner(['--json'], { DAB_BIN: dab });
+    expect(jsonChange(json.stdout)).toEqual({
       id: 'change',
       status: 'warn',
       required: false,

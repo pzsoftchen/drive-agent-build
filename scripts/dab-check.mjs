@@ -1,4 +1,4 @@
-// dab-gate-runner: 0.1.3 sha256=fec6d10c31abf447d68a82d53efd05fc29827bb3e327a6d74b1e9780871a9e4b
+// dab-gate-runner: 0.1.3 sha256=8c60f98f794e5d546ede3a383bd32ae66240dfc57a26361c44300d8a38cfa4b5
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -518,7 +518,9 @@ function collectChangePaths(change) {
     }
     base = trimmed;
   }
-  const mergeBaseResult = readGit(['merge-base', base, 'HEAD']);
+  // Keep an option-like base a revision: without '--', git parses it as an
+  // option and can return a merge base, turning a bad config into a false PASS.
+  const mergeBaseResult = readGit(['merge-base', '--', base, 'HEAD']);
   if (mergeBaseResult.error !== undefined) {
     return {
       paths: [],
@@ -765,7 +767,9 @@ function printResult(item) {
   if (item.command !== undefined) {
     line += ' (' + item.command + ')';
   }
-  if (item.exitCode !== undefined) {
+  // The change gate's WARN/FAIL is synthetic, not a command exit; showing
+  // 'exit 0' would contradict the status. JSON keeps exitCode for stability.
+  if (item.exitCode !== undefined && item.gate !== 'change') {
     line += ' exit ' + item.exitCode;
   }
   line += ' ' + item.durationMs + 'ms';

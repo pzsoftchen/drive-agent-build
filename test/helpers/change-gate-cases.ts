@@ -165,6 +165,112 @@ export const CHANGE_GATE_FIXTURE_CASES: readonly ChangeGateFixtureCase[] = [
     },
   },
   {
+    name: 'nested code only still misses tests and docs',
+    changed: ['packages/foo/src/index.ts'],
+    change: { mode: 'advisory', base: 'main' },
+    expected: {
+      ...NO_CHANGES,
+      code: ['packages/foo/src/index.ts'],
+      missing: ['tests', 'docs'],
+    },
+  },
+  {
+    name: 'nested code with nested tests and docs passes',
+    changed: [
+      'packages/foo/src/index.ts',
+      'packages/foo/test/setup.ts',
+      'packages/foo/docs/guide.md',
+    ],
+    change: { mode: 'advisory', base: 'main' },
+    expected: {
+      ...NO_CHANGES,
+      code: ['packages/foo/src/index.ts'],
+      tests: ['packages/foo/test/setup.ts'],
+      docs: ['packages/foo/docs/guide.md'],
+    },
+  },
+  {
+    name: 'nested docs-only is not a code change',
+    changed: [
+      'packages/foo/README.md',
+      'packages/foo/CHANGELOG.md',
+      'packages/foo/CONTRIBUTING.md',
+      'packages/foo/AGENTS.md',
+      'packages/foo/docs/guide.md',
+      'src/docs/architecture.md',
+    ],
+    change: { mode: 'advisory', base: 'main' },
+    expected: {
+      ...NO_CHANGES,
+      docs: [
+        'packages/foo/README.md',
+        'packages/foo/CHANGELOG.md',
+        'packages/foo/CONTRIBUTING.md',
+        'packages/foo/AGENTS.md',
+        'packages/foo/docs/guide.md',
+        'src/docs/architecture.md',
+      ],
+    },
+  },
+  {
+    name: 'nested generated paths are ignored',
+    changed: [
+      'packages/foo/dist/out.js',
+      'packages/foo/build/out.js',
+      'apps/api/node_modules/pkg/index.js',
+    ],
+    change: { mode: 'advisory', base: 'main' },
+    expected: {
+      ...NO_CHANGES,
+      ignored: [
+        'packages/foo/dist/out.js',
+        'packages/foo/build/out.js',
+        'apps/api/node_modules/pkg/index.js',
+      ],
+    },
+  },
+  {
+    name: 'nested test directories win over code globs',
+    changed: [
+      'app/src/androidTest/kotlin/FooTest.kt',
+      'packages/foo/tests/app.ts',
+      'packages/foo/__tests__/app.ts',
+      'packages/foo/src/app.spec.ts',
+    ],
+    change: { mode: 'advisory', base: 'main' },
+    expected: {
+      ...NO_CHANGES,
+      tests: [
+        'app/src/androidTest/kotlin/FooTest.kt',
+        'packages/foo/tests/app.ts',
+        'packages/foo/__tests__/app.ts',
+        'packages/foo/src/app.spec.ts',
+      ],
+    },
+  },
+  {
+    name: 'custom tests paths keep the default ignore list',
+    changed: [
+      'spec/app.spec.ts',
+      'packages/foo/test/setup.ts',
+      'dist/out.js',
+      'docs/guide.md',
+    ],
+    change: {
+      mode: 'advisory',
+      base: 'main',
+      checks: ['tests'],
+      paths: { tests: ['spec/**'] },
+    },
+    expected: {
+      ...NO_CHANGES,
+      code: ['packages/foo/test/setup.ts'],
+      tests: ['spec/app.spec.ts'],
+      docs: ['docs/guide.md'],
+      ignored: ['dist/out.js'],
+    },
+  },
+  {
     name: 'unicode code paths stay classified',
     changed: ['src/变更.ts'],
     change: { mode: 'advisory', base: 'main' },

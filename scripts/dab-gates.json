@@ -2,7 +2,7 @@
   "version": 1,
   "generated": {
     "dabVersion": "0.1.3",
-    "sha256": "df1bb821b90e2ba1a58230de3ee0fdb80dd666f6feee7cc9142e3899dc49ad5d"
+    "sha256": "27137a41ab502bd07596683264ef1174658695182e0ebcf025f2d2216d689d8f"
   },
   "gates": {
     "source": {
@@ -44,21 +44,19 @@
           "server/**"
         ],
         "tests": [
-          "test/**",
-          "tests/**",
-          "__tests__/**",
+          "**/test/**",
+          "**/tests/**",
+          "**/__tests__/**",
+          "**/androidTest/**",
           "**/*.test.*",
-          "**/*.spec.*",
-          "src/test/**",
-          "app/src/test/**",
-          "androidTest/**"
+          "**/*.spec.*"
         ],
         "docs": [
-          "docs/**",
-          "README*",
-          "CHANGELOG*",
-          "AGENTS.md",
-          "CONTRIBUTING*"
+          "**/docs/**",
+          "**/README*",
+          "**/CHANGELOG*",
+          "**/AGENTS.md",
+          "**/CONTRIBUTING*"
         ],
         "notes": [
           ".agents/notes/**"
@@ -66,9 +64,9 @@
       },
       "ignore": [
         ".claude/**",
-        "dist/**",
-        "build/**",
-        "node_modules/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/node_modules/**",
         "scripts/dab-check.mjs",
         "scripts/dab-gates.json",
         ".agents/skills/dab-*/**",

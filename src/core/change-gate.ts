@@ -10,15 +10,15 @@ import {
 export const DEFAULT_CHANGE_PATHS = {
   code: ['src/**', 'app/**', 'lib/**', 'packages/**', 'cmd/**', 'server/**'],
   tests: [
-    'test/**', 'tests/**', '__tests__/**', '**/*.test.*', '**/*.spec.*',
-    'src/test/**', 'app/src/test/**', 'androidTest/**',
+    '**/test/**', '**/tests/**', '**/__tests__/**', '**/androidTest/**',
+    '**/*.test.*', '**/*.spec.*',
   ],
-  docs: ['docs/**', 'README*', 'CHANGELOG*', 'AGENTS.md', 'CONTRIBUTING*'],
+  docs: ['**/docs/**', '**/README*', '**/CHANGELOG*', '**/AGENTS.md', '**/CONTRIBUTING*'],
   notes: ['.agents/notes/**'],
 } as const;
 
 export const DEFAULT_CHANGE_IGNORE = [
-  '.claude/**', 'dist/**', 'build/**', 'node_modules/**',
+  '.claude/**', '**/dist/**', '**/build/**', '**/node_modules/**',
   'scripts/dab-check.mjs', 'scripts/dab-gates.json',
   '.agents/skills/dab-*/**', 'dab.yaml', 'pnpm-lock.yaml',
   'package-lock.json', 'yarn.lock', 'bun.lockb',
@@ -205,7 +205,9 @@ export async function collectChangePaths(input: {
     base = trimmed;
   }
 
-  const mergeBaseResult = await readGit(runner, input.root, ['merge-base', base, 'HEAD']);
+  // `--` makes an option-like configured base a revision that fails loudly as
+  // CONFIG instead of being parsed as a merge-base option and silently passing.
+  const mergeBaseResult = await readGit(runner, input.root, ['merge-base', '--', base, 'HEAD']);
   if (mergeBaseResult.error !== undefined) {
     return {
       paths: [],

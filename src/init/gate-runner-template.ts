@@ -529,7 +529,9 @@ function collectChangePaths(change) {
     }
     base = trimmed;
   }
-  const mergeBaseResult = readGit(['merge-base', base, 'HEAD']);
+  // Keep an option-like base a revision: without '--', git parses it as an
+  // option and can return a merge base, turning a bad config into a false PASS.
+  const mergeBaseResult = readGit(['merge-base', '--', base, 'HEAD']);
   if (mergeBaseResult.error !== undefined) {
     return {
       paths: [],
@@ -776,7 +778,9 @@ function printResult(item) {
   if (item.command !== undefined) {
     line += ' (' + item.command + ')';
   }
-  if (item.exitCode !== undefined) {
+  // The change gate's WARN/FAIL is synthetic, not a command exit; showing
+  // 'exit 0' would contradict the status. JSON keeps exitCode for stability.
+  if (item.exitCode !== undefined && item.gate !== 'change') {
     line += ' exit ' + item.exitCode;
   }
   line += ' ' + item.durationMs + 'ms';
