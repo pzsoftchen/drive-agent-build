@@ -70,7 +70,7 @@ targets:
 ## 项目门禁
 
 - `dab init` 和 `dab normalize` 生成 project-only 的 `.agents/gates.yaml`、`scripts/dab-check.mjs` 和 `scripts/dab-gates.json`。Claude Code 不读取这些文件；它们是项目本地和 CI 的门禁入口。
-- runner 先调用 `dab detect --strict` 作为固定 `source` gate，再执行项目的 code 和 docs 命令。`dab detect` 在 project-only 的 `Verification` 组中报告同一批文件。
+- runner 先调用 `dab detect --strict` 作为固定 `source` gate，再执行项目的 code 和 docs 命令，最后执行可选的 `change` gate。`dab detect` 在 project-only 的 `Verification` 组中报告同一批文件。
 - Xcode 项目在配置 shared scheme 和 destination 或 Fastlane 命令之前保持 `command: null` 和 `needs` 说明。runner 报告 `CONFIG`，永不报告假通过。
 - CI 接线需要手动完成，例如 `node scripts/dab-check.mjs --strict`。DAB 不写入 `.github/workflows/` 或任何其他 CI 文件。
 - 完整模型见[项目门禁](gates.zh.md)。

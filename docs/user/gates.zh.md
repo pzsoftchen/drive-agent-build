@@ -72,7 +72,7 @@ node scripts/dab-check.mjs --strict
 node scripts/dab-check.mjs --json
 ```
 
-- runner 先执行 `source`，再执行每个已配置的 code 和 docs 命令。失败后不会短路。
+- runner 先执行 `source`，再执行每个已配置的 code 和 docs 命令，最后执行可选的 `change` gate。失败后不会短路。
 - 人类输出为每个 gate 打印一行 `GATE <id> <STATUS>`，最后打印 `GATE RESULT PASS|FAIL exit <code>`。
 - `--json` 输出 `{ schemaVersion, gates, ok }`。每个 gate 包含 `id`、`status`、`required`、`command`、`exitCode` 和 `durationMs`；命令输出只在人类模式下流式显示，不包含在 JSON 中。
 - `0`：所有 required gate 通过；check 和 advisory gate 可以有 warning。
@@ -97,10 +97,11 @@ node scripts/dab-check.mjs --json
 - `checks` 默认 `[tests, docs]`；`notes` 需要显式加入。除非 `mode` 为 `off`，否则至少需要一个检查。
 - `base` 默认 `origin/main`。`DAB_CHANGE_BASE` 可在本地或 CI 实验中覆盖。无法解析的 base 是 `CONFIG` 和退出码 `2`，绝不是通过。
 - `paths` 覆盖一个或多个默认分组。`ignore` 完全替换默认 ignore 列表，并在分类前应用。
+- 默认 `code` 分组是 `src/**`、`app/**`、`lib/**`、`packages/**`、`cmd/**` 和 `server/**`。布局在 `backend/`、`apps/` 或其他目录下的项目必须加入 `paths.code`；否则其源码变更会被归类为 `other`，并可能报告 `PASS`，detail 为 `no code changes`。
 - 分类顺序为 ignore、tests、docs、notes、code、other。测试路径优先于 code，因此 `src/foo.test.ts` 是 test；`.agents/notes/**` 是 note，不是 source。
 - 只有至少一个 `code` 路径变化时才评估检查。docs-only、tests-only 或 generated-only 变更报告一条聚合 `PASS`，detail 为 `no code changes`；不打印每个 check 一行。
 - code 变化时，每个配置的检查在该分组有路径时通过，gate 报告一条 `WARN`（`required` 下变为 `FAIL`），列出缺失的分组。
-- diff 是 `merge-base(base, HEAD)` 以来的已提交路径、已暂存路径和未暂存路径的并集，去重并排序。rename 和 copy 使用新路径；删除不计入。工作区修改会纳入，使本地运行看到 CI 将看到的变更。
+- diff 是 `merge-base(base, HEAD)` 以来的已提交路径、已暂存路径和未暂存路径的并集，去重并排序。rename 和 copy 使用新路径；删除不计入。本地运行纳入已提交、已暂存和未暂存变更，避免本地假通过；CI 只看到相对 base 的已提交分支变更。
 - 未跟踪文件不进入 diff：新增文件必须先暂存或提交，gate 才能看到它。这是三种只读 diff 的有意限制。
 - runner 从不 fetch。在 GitHub Actions 中使用 `actions/checkout` 并设置 `fetch-depth: 0`，保证 base ref 存在；其他 provider 设置 `DAB_CHANGE_BASE` 或 `change.base`。
 - `dab detect` 不运行 `git diff`；它只报告配置的 mode、checks 和 base。runner 是唯一执行 diff 的地方。
@@ -172,6 +173,9 @@ Xcode test 和 build 命令必须显式配置。不要依赖猜测的 scheme、c
 DAB 不生成 CI 文件。手动把同一个 runner 加入 CI provider，保证本地和 CI 行为一致：
 
 ```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
 - run: node scripts/dab-check.mjs --strict
 ```
 

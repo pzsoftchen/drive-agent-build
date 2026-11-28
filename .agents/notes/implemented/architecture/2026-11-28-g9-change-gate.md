@@ -54,7 +54,7 @@ G1 gave a project a stable gate runner, but the runner could not see what a chan
 - `node scripts/dab-check.mjs --strict`: exit `0`; source, tests, typecheck and build pass, docs reports `SKIP`, and change reports `PASS` because the branch includes tests and docs.
 - `node dist/cli.js detect --strict`: exit `0`; the change row reports `advisory; tests,docs; base origin/main`.
 - `node dist/cli.js normalize --dry-run`: no pending writes.
-- The e2e test runs `dab init`, normalize and the generated runner in a real git repository: code-only advisory is `WARN`, code with a test is `PASS`, required without a test is `FAIL` with exit `1`, a missing base is `CONFIG` with exit `2`, and an old snapshot without `change` is `SKIP`.
+- The e2e test calls the `initializeProject` and `normalizeProject` implementation functions, then runs the generated runner in a real git repository (not the compiled CLI): code-only advisory is `WARN`, code with a test is `PASS`, required without a test is `FAIL` with exit `1`, a missing base is `CONFIG` with exit `2`, and a snapshot without `change` is `SKIP`.
 - `git diff --check`: clean.
 
 ## Related

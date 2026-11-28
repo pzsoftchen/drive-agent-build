@@ -72,7 +72,7 @@ node scripts/dab-check.mjs --strict
 node scripts/dab-check.mjs --json
 ```
 
-- The runner executes `source` first, then every configured code and docs command. It does not short-circuit after a failure.
+- The runner executes `source` first, then every configured code and docs command, then the optional `change` gate. It does not short-circuit after a failure.
 - Human output prints one `GATE <id> <STATUS>` line per gate and a final `GATE RESULT PASS|FAIL exit <code>` line.
 - `--json` prints `{ schemaVersion, gates, ok }`. Each gate has `id`, `status`, `required`, `command`, `exitCode` and `durationMs`; command output is streamed only in human mode and is not included in JSON.
 - `0`: every required gate passed; check and advisory gates may warn.
@@ -97,10 +97,11 @@ The `change` gate is an optional fourth dimension. It compares changed paths wit
 - `checks` defaults to `[tests, docs]`; `notes` is opt-in. At least one check is required unless `mode` is `off`.
 - `base` defaults to `origin/main`. `DAB_CHANGE_BASE` overrides it for local or CI experiments. A base that cannot resolve is `CONFIG` and exit `2`, never a pass.
 - `paths` overrides one or more default groups. `ignore` replaces the default ignore list entirely and is applied before classification.
+- The default `code` group is `src/**`, `app/**`, `lib/**`, `packages/**`, `cmd/**` and `server/**`. A project laid out under `backend/`, `apps/` or another directory must add `paths.code`; otherwise its source changes are classified as `other` and can report `PASS` with `no code changes`.
 - Classification order is ignore, tests, docs, notes, code, other. Test paths win over code, so `src/foo.test.ts` is a test; `.agents/notes/**` is a note, not source.
 - Checks run only when at least one `code` path changed. A docs-only, tests-only or generated-only change reports one aggregated `PASS` with `no code changes`; it does not print a row per check.
 - When code changed, each configured check passes if its group has a path, and the gate reports one `WARN` (under `required` it becomes `FAIL`) listing the missing groups.
-- The diff is the union of committed paths since `merge-base(base, HEAD)`, staged paths and unstaged paths, deduplicated and sorted. Rename and copy entries use the new path; deletions are excluded. Working-tree modifications are included so a local run sees what CI will see.
+- The diff is the union of committed paths since `merge-base(base, HEAD)`, staged paths and unstaged paths, deduplicated and sorted. Rename and copy entries use the new path; deletions are excluded. Local runs include committed, staged and unstaged changes to avoid a false local pass; CI sees committed branch changes relative to the base.
 - Untracked files are excluded: an added file must be staged or committed before the gate can see it. This is a deliberate limit of the three read-only diffs.
 - The runner never fetches. In GitHub Actions, use `actions/checkout` with `fetch-depth: 0` so the base ref exists; other providers set `DAB_CHANGE_BASE` or `change.base`.
 - `dab detect` does not run `git diff`; it only reports the configured mode, checks and base. The runner is the only place the diff executes.
@@ -172,6 +173,9 @@ If the project uses Fastlane, write a normal command instead:
 DAB does not generate CI files. Add the same runner to the CI provider manually so local and CI behavior match:
 
 ```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
 - run: node scripts/dab-check.mjs --strict
 ```
 

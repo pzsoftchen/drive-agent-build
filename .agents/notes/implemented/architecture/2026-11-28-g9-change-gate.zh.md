@@ -54,7 +54,7 @@ G1 给项目提供了稳定的门禁 runner，但 runner 看不到一次变更�
 - `node scripts/dab-check.mjs --strict`：退出 `0`；source、tests、typecheck 和 build 通过，docs 报告 `SKIP`，change 报告 `PASS`，因为分支同时包含 tests 和 docs。
 - `node dist/cli.js detect --strict`：退出 `0`；change 行报告 `advisory; tests,docs; base origin/main`。
 - `node dist/cli.js normalize --dry-run`：没有待写入内容。
-- E2E 测试在真实 git 仓库中运行 `dab init`、normalize 和生成的 runner：code-only advisory 为 `WARN`，code 加 test 为 `PASS`，required 缺少 test 为 `FAIL` 并退出 `1`，缺失 base 为 `CONFIG` 并退出 `2`，没有 `change` 的旧快照为 `SKIP`。
+- E2E 测试调用 `initializeProject` 和 `normalizeProject` 实现函数，再在真实 git 仓库中运行生成的 runner（不是编译后的 CLI）：code-only advisory 为 `WARN`，code 加 test 为 `PASS`，required 缺少 test 为 `FAIL` 并退出 `1`，缺失 base 为 `CONFIG` 并退出 `2`，没有 `change` 的快照为 `SKIP`。
 - `git diff --check`：干净。
 
 ## 相关

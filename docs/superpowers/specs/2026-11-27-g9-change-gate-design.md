@@ -99,9 +99,9 @@ gates:
 | `paths.notes` | `.agents/notes/**` | notes 路径 glob |
 | `ignore` | generated/依赖/锁文件 | 不参与分类的路径 |
 
-- `checks` 的顺序固定为 `tests`、`docs`、`notes`，输出稳定。
+- 评估顺序固定为规范化的 `tests`→`docs`→`notes`；`detect` 可能显示 authored `checks` 顺序，因为 resolver 保留 authored 顺序，评估时才规范化。
 - `paths` 省略时使用默认；显式配置覆盖默认。默认 `code` 路径是静态保守列表，不从 scanner source dirs 推导；非常规布局需显式覆盖 `paths.code`。
-- `ignore` 优先于所有分类；`.claude/**`、`dist/**`、`build/**`、`node_modules/**`、`scripts/dab-check.mjs`、`scripts/dab-gates.json`、`.agents/skills/dab-*/**`、锁文件默认忽略。
+- `ignore` 优先于所有分类；`.claude/**`、`dist/**`、`build/**`、`node_modules/**`、`scripts/dab-check.mjs`、`scripts/dab-gates.json`、`.agents/skills/dab-*/**`、`dab.yaml`、锁文件默认忽略。
 - 未知字段、空路径、无效模式是 schema error，阻止 normalize。
 
 ### 6.2 路径分类
