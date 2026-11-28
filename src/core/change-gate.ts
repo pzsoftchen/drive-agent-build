@@ -1,9 +1,10 @@
 import { posix } from 'node:path';
 import { runCommand, type CommandRunner } from './command.ts';
-import type {
-  AuthoredGateChangeConfig,
-  GateChangeCheck,
-  GateMode,
+import {
+  GATE_CHANGE_CHECKS,
+  type AuthoredGateChangeConfig,
+  type GateChangeCheck,
+  type GateMode,
 } from '../model/gates.ts';
 
 export const DEFAULT_CHANGE_PATHS = {
@@ -130,7 +131,10 @@ export function evaluateChange(
   config: ResolvedGateChangeConfig,
 ): ChangeFinding[] {
   const hasCode = changes.code.length > 0;
-  return config.checks.map((check) => {
+  const configured = new Set(config.checks);
+  const checks = GATE_CHANGE_CHECKS.filter((check) => configured.has(check));
+
+  return checks.map((check) => {
     if (!hasCode) {
       return { check, status: 'skip', message: 'no code changes to evaluate' };
     }
@@ -176,9 +180,11 @@ function parseNameOnly(stdout: string): string[] {
 }
 
 /**
- * Collect committed, staged and unstaged changed paths. Read-only git only:
- * no fetch, no network and no working-tree writes. Expected git failures are
- * returned as a string error instead of throwing.
+ * Collect committed, staged and unstaged changed paths relative to `root`.
+ * Read-only git only: no fetch, no network and no working-tree writes.
+ * Expected git failures are returned as a string error instead of throwing.
+ * `DAB_CHANGE_BASE` from the explicit env (or `process.env` by default)
+ * overrides `config.base`.
  */
 export async function collectChangePaths(input: {
   root: string;
@@ -188,7 +194,8 @@ export async function collectChangePaths(input: {
 }): Promise<{ paths: string[]; error?: string }> {
   const runner = input.runner ?? runCommand;
 
-  const override = input.env?.DAB_CHANGE_BASE;
+  const env = input.env ?? process.env;
+  const override = env.DAB_CHANGE_BASE;
   let base = input.config.base;
   if (override !== undefined) {
     const trimmed = override.trim();
@@ -216,15 +223,25 @@ export async function collectChangePaths(input: {
   const diffs: Array<{ label: string; args: string[] }> = [
     {
       label: 'committed changes',
-      args: ['diff', '--name-only', '--diff-filter=ACMR', `${mergeBase}...HEAD`],
+      args: [
+        '-c', 'core.quotePath=false',
+        'diff', '--name-only', '--diff-filter=ACMR', '--relative',
+        `${mergeBase}...HEAD`,
+      ],
     },
     {
       label: 'staged changes',
-      args: ['diff', '--cached', '--name-only', '--diff-filter=ACMR'],
+      args: [
+        '-c', 'core.quotePath=false',
+        'diff', '--cached', '--name-only', '--diff-filter=ACMR', '--relative',
+      ],
     },
     {
       label: 'unstaged changes',
-      args: ['diff', '--name-only', '--diff-filter=ACMR'],
+      args: [
+        '-c', 'core.quotePath=false',
+        'diff', '--name-only', '--diff-filter=ACMR', '--relative',
+      ],
     },
   ];
 

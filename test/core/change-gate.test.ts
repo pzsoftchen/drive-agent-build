@@ -48,6 +48,8 @@ async function initRepo(root: string): Promise<void> {
   await git(root, 'config', 'user.name', 'DAB Test');
   await git(root, 'config', 'user.email', 'dab-test@example.com');
   await git(root, 'config', 'commit.gpgsign', 'false');
+  // Force quoting so the tests prove `-c core.quotePath=false` overrides it.
+  await git(root, 'config', 'core.quotePath', 'true');
 }
 
 /**
@@ -65,6 +67,7 @@ async function makeFeatureRepo(): Promise<string> {
   await write(root, 'src/app.ts');
   await write(root, 'test/app.test.ts');
   await write(root, 'docs/app.md');
+  await write(root, 'docs/变更.md');
   await git(root, 'rm', 'src/deleted.ts');
   await commit(root, 'feature');
 
@@ -76,6 +79,7 @@ async function makeFeatureRepo(): Promise<string> {
 
 const FEATURE_PATHS = [
   'docs/app.md',
+  'docs/变更.md',
   'src/app.ts',
   'src/base.ts',
   'src/staged.ts',
@@ -280,6 +284,19 @@ describe('evaluateChange', () => {
     expect(findings[0]).toMatchObject({ check: 'tests', status: 'warn' });
   });
 
+  it('evaluates checks in canonical order without duplicates', () => {
+    const config = resolveGateChangeConfig({
+      mode: 'advisory',
+      checks: ['notes', 'tests', 'notes', 'docs'],
+    });
+    const changes = classifyChangePaths(['src/app.ts'], config);
+
+    const findings = evaluateChange(changes, config);
+
+    expect(findings.map((finding) => finding.check)).toEqual(['tests', 'docs', 'notes']);
+    expect(findings.map((finding) => finding.status)).toEqual(['warn', 'warn', 'warn']);
+  });
+
   it('skips checks when no code changed', () => {
     const config = resolveGateChangeConfig({
       mode: 'advisory',
@@ -317,6 +334,85 @@ describe('collectChangePaths', () => {
 
     expect(result.error).toBeUndefined();
     expect(result.paths).toEqual(FEATURE_PATHS);
+  });
+
+  it('reads DAB_CHANGE_BASE from process.env by default', async () => {
+    const root = await makeFeatureRepo();
+    const config = resolveGateChangeConfig({ mode: 'advisory', base: 'refs/heads/missing' });
+    const previous = process.env.DAB_CHANGE_BASE;
+    process.env.DAB_CHANGE_BASE = 'main';
+
+    try {
+      const result = await collectChangePaths({ root, config });
+
+      expect(result.error).toBeUndefined();
+      expect(result.paths).toEqual(FEATURE_PATHS);
+    } finally {
+      if (previous === undefined) {
+        delete process.env.DAB_CHANGE_BASE;
+      } else {
+        process.env.DAB_CHANGE_BASE = previous;
+      }
+    }
+  });
+
+  it('collects paths relative to a nested project root', async () => {
+    const repo = await tempDir();
+    await initRepo(repo);
+    await write(repo, 'outside.txt');
+    await write(repo, 'project/src/base.ts');
+    await commit(repo, 'base');
+
+    await git(repo, 'checkout', '-b', 'feature');
+    await write(repo, 'outside.txt', 'changed\n');
+    await write(repo, 'project/src/app.ts');
+    await write(repo, 'project/test/app.test.ts');
+    await write(repo, 'project/docs/变更.md');
+    await commit(repo, 'feature');
+
+    const result = await collectChangePaths({
+      root: join(repo, 'project'),
+      config: resolveGateChangeConfig({ mode: 'advisory', base: 'main' }),
+    });
+
+    expect(result.error).toBeUndefined();
+    expect(result.paths).toEqual(['docs/变更.md', 'src/app.ts', 'test/app.test.ts']);
+  });
+
+  it('returns an error for a blank DAB_CHANGE_BASE without running git', async () => {
+    let called = false;
+    const runner: CommandRunner = async () => {
+      called = true;
+      return { stdout: '', stderr: '', exitCode: 0 };
+    };
+
+    const result = await collectChangePaths({
+      root: '/repo',
+      config: resolveGateChangeConfig({ mode: 'advisory', base: 'main' }),
+      env: { DAB_CHANGE_BASE: '   ' },
+      runner,
+    });
+
+    expect(result.paths).toEqual([]);
+    expect(result.error).toContain('DAB_CHANGE_BASE');
+    expect(called).toBe(false);
+  });
+
+  it('returns an error when merge-base prints no commit', async () => {
+    const runner: CommandRunner = async () => ({
+      stdout: '\n',
+      stderr: '',
+      exitCode: 0,
+    });
+
+    const result = await collectChangePaths({
+      root: '/repo',
+      config: resolveGateChangeConfig({ mode: 'advisory', base: 'main' }),
+      runner,
+    });
+
+    expect(result.paths).toEqual([]);
+    expect(result.error).toContain('merge-base');
   });
 
   it('returns an error for a missing base', async () => {
@@ -381,9 +477,28 @@ describe('collectChangePaths', () => {
     expect(result).toEqual({ paths: ['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/z.ts'] });
     expect(calls).toEqual([
       { args: ['merge-base', 'main', 'HEAD'], cwd: root },
-      { args: ['diff', '--name-only', '--diff-filter=ACMR', 'abc123...HEAD'], cwd: root },
-      { args: ['diff', '--cached', '--name-only', '--diff-filter=ACMR'], cwd: root },
-      { args: ['diff', '--name-only', '--diff-filter=ACMR'], cwd: root },
+      {
+        args: [
+          '-c', 'core.quotePath=false',
+          'diff', '--name-only', '--diff-filter=ACMR', '--relative',
+          'abc123...HEAD',
+        ],
+        cwd: root,
+      },
+      {
+        args: [
+          '-c', 'core.quotePath=false',
+          'diff', '--cached', '--name-only', '--diff-filter=ACMR', '--relative',
+        ],
+        cwd: root,
+      },
+      {
+        args: [
+          '-c', 'core.quotePath=false',
+          'diff', '--name-only', '--diff-filter=ACMR', '--relative',
+        ],
+        cwd: root,
+      },
     ]);
   });
 
