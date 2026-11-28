@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { GateConfigSchema, type GateConfig } from '../../src/model/gates.ts';
 import { renderGateStarter, selectGateStack } from '../../src/init/gate-templates.ts';
+import { planGateArtifacts } from '../../src/init/gate-artifacts.ts';
 import { scanProject, type ScanResult } from '../../src/init/scanner.ts';
 import { makeTempDir } from '../helpers/tmp.ts';
 
@@ -257,6 +258,65 @@ describe('renderGateStarter', () => {
     expect(Object.keys(parseStarter(renderGateStarter(scan)).gates.code.commands))
       .toEqual(['test', 'typecheck', 'lint', 'build']);
     expect(renderGateStarter(scan)).toBe(renderGateStarter(scan));
+  });
+
+  it('includes an advisory tests/docs change gate', async () => {
+    const starter = renderGateStarter(await nodeFixture());
+    const config = parseStarter(starter);
+
+    expect(starter).toContain('change:');
+    expect(config.gates.change).toEqual({
+      mode: 'advisory',
+      checks: ['tests', 'docs'],
+      base: 'origin/main',
+    });
+    expect(config.gates.change?.paths).toBeUndefined();
+    expect(config.gates.change?.ignore).toBeUndefined();
+  });
+
+  it('includes the advisory change starter for an empty project', async () => {
+    const config = parseStarter(renderGateStarter(await emptyFixture()));
+
+    expect(config.gates.change).toEqual({
+      mode: 'advisory',
+      checks: ['tests', 'docs'],
+      base: 'origin/main',
+    });
+  });
+
+  it('does not overwrite an existing authored change config', async () => {
+    const root = await makeTempDir('dab-gate-template-');
+    dirs.push(root);
+    await mkdir(join(root, 'src'), { recursive: true });
+    const scan = await scanProject(root);
+    const existing = [
+      'version: 1',
+      'gates:',
+      '  source:',
+      '    mode: required',
+      '  code:',
+      '    commands: {}',
+      '  docs:',
+      '    mode: check',
+      '  change:',
+      '    mode: required',
+      '    checks: [notes]',
+      '    base: main',
+      '',
+    ].join('\n');
+    await mkdir(join(root, '.agents'), { recursive: true });
+    await writeFile(join(root, '.agents', 'gates.yaml'), existing);
+
+    const planned = await planGateArtifacts({ root, scan, version: '0.1.3' });
+
+    expect(planned.files['.agents/gates.yaml']).toBeUndefined();
+    expect(planned.actions.find((action) => action.path === '.agents/gates.yaml'))
+      .toMatchObject({ kind: 'skip' });
+    expect(planned.config?.gates.change).toEqual({
+      mode: 'required',
+      checks: ['notes'],
+      base: 'main',
+    });
   });
 
   it('produces YAML accepted by GateConfigSchema for every detected stack', async () => {

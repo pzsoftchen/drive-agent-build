@@ -25,6 +25,13 @@ function withTestCommand(command: Record<string, unknown>): Record<string, unkno
   return config;
 }
 
+function withChange(change: Record<string, unknown>): Record<string, unknown> {
+  const config = validConfig();
+  const gates = config.gates as Record<string, Record<string, unknown>>;
+  gates.change = change;
+  return config;
+}
+
 function issues(value: unknown): Array<{ path: PropertyKey[]; message: string }> {
   const result = GateConfigSchema.safeParse(value);
   if (result.success) {
@@ -234,5 +241,94 @@ describe('GateConfigSchema', () => {
       mode: 'required',
     });
     expect(GateConfigSchema.safeParse(config).success).toBe(true);
+  });
+
+  it('accepts a config without change', () => {
+    const parsed = GateConfigSchema.parse(validConfig());
+
+    expect(parsed.gates.change).toBeUndefined();
+  });
+
+  it('accepts change with default checks and base', () => {
+    const parsed = GateConfigSchema.parse(withChange({ mode: 'advisory' }));
+
+    expect(parsed.gates.change).toEqual({
+      mode: 'advisory',
+      checks: ['tests', 'docs'],
+      base: 'origin/main',
+    });
+  });
+
+  it('accepts explicit change checks, base, paths and ignore', () => {
+    const parsed = GateConfigSchema.parse(withChange({
+      mode: 'required',
+      checks: ['notes'],
+      base: 'main',
+      paths: { code: ['src/**'], tests: ['test/**'] },
+      ignore: ['dist/**'],
+    }));
+
+    expect(parsed.gates.change).toEqual({
+      mode: 'required',
+      checks: ['notes'],
+      base: 'main',
+      paths: { code: ['src/**'], tests: ['test/**'] },
+      ignore: ['dist/**'],
+    });
+  });
+
+  it('rejects empty checks when change is not off', () => {
+    for (const mode of ['required', 'check', 'advisory']) {
+      const config = withChange({ mode, checks: [] });
+      expect(GateConfigSchema.safeParse(config).success).toBe(false);
+      expect(issuePaths(config)).toContain('gates.change.checks');
+    }
+    expect(messages(withChange({ mode: 'advisory', checks: [] })))
+      .toContain('at least one change check');
+  });
+
+  it('allows empty checks when change is off', () => {
+    const parsed = GateConfigSchema.parse(withChange({ mode: 'off', checks: [] }));
+
+    expect(parsed.gates.change).toEqual({
+      mode: 'off',
+      checks: [],
+      base: 'origin/main',
+    });
+  });
+
+  it('rejects unknown change keys and blank base', () => {
+    expect(GateConfigSchema.safeParse(withChange({
+      mode: 'advisory',
+      extra: true,
+    })).success).toBe(false);
+
+    const blankBase = withChange({ mode: 'advisory', base: '   ' });
+    expect(GateConfigSchema.safeParse(blankBase).success).toBe(false);
+    expect(issuePaths(blankBase)).toContain('gates.change.base');
+  });
+
+  it('rejects unknown change modes and checks', () => {
+    expect(GateConfigSchema.safeParse(withChange({ mode: 'blocking' })).success)
+      .toBe(false);
+    expect(GateConfigSchema.safeParse(withChange({
+      mode: 'advisory',
+      checks: ['coverage'],
+    })).success).toBe(false);
+  });
+
+  it('rejects empty change path and ignore arrays', () => {
+    const emptyPaths = withChange({ mode: 'advisory', paths: { code: [] } });
+    expect(GateConfigSchema.safeParse(emptyPaths).success).toBe(false);
+    expect(issuePaths(emptyPaths)).toContain('gates.change.paths.code');
+
+    const emptyIgnore = withChange({ mode: 'advisory', ignore: [] });
+    expect(GateConfigSchema.safeParse(emptyIgnore).success).toBe(false);
+    expect(issuePaths(emptyIgnore)).toContain('gates.change.ignore');
+
+    expect(GateConfigSchema.safeParse(withChange({
+      mode: 'advisory',
+      paths: { other: ['src/**'] },
+    })).success).toBe(false);
   });
 });
