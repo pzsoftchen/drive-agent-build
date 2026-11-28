@@ -296,7 +296,9 @@ describe('inspectVerification', () => {
   });
 
   it('reports runner and snapshot states when only the config is missing', async () => {
-    await scaffold(nodeScan(), NODE_CONFIG);
+    // Generate from the starter so the runner and snapshot match what
+    // normalize would write once the missing config returns.
+    await scaffold(nodeScan());
     await wireCi();
     await rm(join(root, GATE_CONFIG_PATH));
 

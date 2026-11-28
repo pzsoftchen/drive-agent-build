@@ -12,6 +12,10 @@ import {
   resolveGateChangeConfig,
 } from '../../src/core/change-gate.ts';
 import type { CommandRunner } from '../../src/core/command.ts';
+import {
+  CHANGE_GATE_FIXTURE_CASES,
+  expectedChangeStatus,
+} from '../helpers/change-gate-cases.ts';
 import { makeTempDir } from '../helpers/tmp.ts';
 
 const exec = promisify(execFile);
@@ -309,6 +313,36 @@ describe('evaluateChange', () => {
     expect(findings.map((finding) => finding.status)).toEqual(['skip', 'skip', 'skip']);
     expect(findings.every((finding) => finding.message.includes('no code'))).toBe(true);
   });
+});
+
+describe('shared change gate fixture matrix', () => {
+  for (const fixture of CHANGE_GATE_FIXTURE_CASES) {
+    it(`matches core semantics for ${fixture.name}`, () => {
+      const config = resolveGateChangeConfig(fixture.change);
+      const changes = classifyChangePaths(fixture.changed, config);
+
+      expect(changes).toEqual({
+        code: fixture.expected.code,
+        tests: fixture.expected.tests,
+        docs: fixture.expected.docs,
+        notes: fixture.expected.notes,
+        ignored: fixture.expected.ignored,
+        other: fixture.expected.other,
+      });
+
+      const findings = evaluateChange(changes, config);
+
+      expect(findings.filter((finding) => finding.status === 'warn')
+        .map((finding) => finding.check)).toEqual(fixture.expected.missing);
+      expect(findings.every((finding) => finding.status === 'skip'))
+        .toBe(changes.code.length === 0);
+      expect(expectedChangeStatus(fixture, 'required')).toBe(
+        fixture.expected.missing.length === 0 || changes.code.length === 0
+          ? 'PASS'
+          : 'FAIL',
+      );
+    });
+  }
 });
 
 describe('collectChangePaths', () => {
