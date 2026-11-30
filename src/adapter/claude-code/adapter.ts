@@ -8,6 +8,7 @@ import {
 } from '../../detect/checks.ts';
 import { getGeneratedTarget } from '../../model/project-manifest.ts';
 import { loadClaudeCodePolicy } from '../../model/policy.ts';
+import { isFactApplicable } from '../../model/providers.ts';
 import type {
   GeneratedTarget,
   Projection,
@@ -324,11 +325,17 @@ async function detect(input: TargetContext): Promise<TargetDetectOutcome> {
       status: options.instructions === 'disabled' ? 'not-applicable' : 'generated',
     },
     ...input.facts.agents.items.map((item): TargetFactStatus =>
-      projectedStatus('agent', item.name, projected)),
+      (isFactApplicable(item.providers, 'claude-code')
+        ? projectedStatus('agent', item.name, projected)
+        : { kind: 'agent', name: item.name, status: 'not-applicable' })),
     ...input.facts.skills.items.map((item): TargetFactStatus =>
-      projectedStatus('skill', item.name, projected)),
+      (isFactApplicable(item.providers, 'claude-code')
+        ? projectedStatus('skill', item.name, projected)
+        : { kind: 'skill', name: item.name, status: 'not-applicable' })),
     ...input.facts.rules.items.map((item): TargetFactStatus =>
-      projectedStatus('rule', item.name, projected)),
+      (isFactApplicable(item.providers, 'claude-code')
+        ? projectedStatus('rule', item.name, projected)
+        : { kind: 'rule', name: item.name, status: 'not-applicable' })),
     { kind: 'policy', name: 'project', status: 'mapped' },
     ...input.facts.hooks.items.map((item): TargetFactStatus =>
       ({ kind: 'hook', name: item.spec.id, status: 'mapped' })),

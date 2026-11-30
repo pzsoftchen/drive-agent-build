@@ -23,7 +23,7 @@ generated:
       instructions:
         path: .claude/CLAUDE.md
         mode: symlink
-        sha256: 916d7f63493c82b3e903b9f6aa7921243e43e7a8189fc1ce4ad5aeeae3d3902e
+        sha256: 808d632fe8bdd51e929f631579d7ea5bc53376b4db6d262724b62b87e9a50554
       projections:
         - kind: agent
           name: implementer
@@ -36,7 +36,7 @@ generated:
           source: .agents/agents/reviewer.md
           target: .claude/agents/reviewer.md
           link: symlink
-          sourceSha256: 8e41d07594a26536f27a1811e7d1b6ceb67388f2187ccf6ecd41a9a571ab88e8
+          sourceSha256: e3df521691e24c999f822e9825c08aa2b900ea4874f84739da72265351ebbef2
         - kind: skill
           name: dab-agents-writing
           source: .agents/skills/dab-agents-writing

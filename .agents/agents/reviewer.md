@@ -1,6 +1,7 @@
 ---
 name: reviewer
 description: Reviews DAB changes for correctness, tests and unauthorized scope.
+providers: [claude-code]
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit
 permissionMode: plan

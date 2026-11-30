@@ -168,6 +168,8 @@ generated:
 - 当前 adapter 基础层是过渡性的：共享命令仍包含 Claude 专属的预检查与路径假设，后续 target 必须把这些能力收进各自 adapter。
 - Common facts 位于 `.agents/`；provider 专属策略位于 `.agents/adapters/<provider>.yaml`；provider options 位于 target 的 `targets` 条目。
 - 公共事实发现只读取 `.agents/` 的 common facts 和 `.agents/policies/project.yaml`；每个 adapter 自己加载 `.agents/adapters/<provider>.yaml`。
+- Common fact 可以声明 `providers`；adapter 只投影 `providers` 列表包含自身 provider 的事实。
+- 使用 provider 专属 frontmatter 但没有声明 `providers: [claude-code]` 的事实会产生 `agent.provider-field` 或 `skill.provider-field` warning；`--strict` 会失败。
 - 每个 target 在 `generated.targets` 下按 provider 记录自己的 settings、instructions 和 projections。
 - 本阶段只有 `claude-code` 有 adapter。启用 `codex` 或 `dsh` target 会以 `target.unsupported` 失败，而不是跳过或写入部分配置。
 - Codex、DSH 和 global settings adoption/merge 属于后续计划系列，不在本阶段。
@@ -187,6 +189,7 @@ generated:
 
 - Adoption 在 source-root 解析前运行。未初始化或 partial scope 会获得缺失的最小 source：`AGENTS.md`、`dab.yaml`、项目策略和 Claude Code 策略，以及空的 agents、skills、rules 和 notes 目录。Hooks 和共享记忆不会被采用；已有的 hooks 和记忆文件保持原位，并保留现有的校验行为。它复用 `init` 的渲染函数，但不创建 profile agents 或 core skills；命名空间的 `dab-*` authoring skills 是例外。
 - Import 是受控迁移，不是 unmanaged 冲突：物理 `.claude/agents/*.md` 和 `.claude/skills/<dir>/SKILL.md` 条目会复制到 `.agents`，备份到 `.dab/backups/<timestamp>/`，并替换为逐项符号链接。不需要 `--fix`。
+- 当物理 `.claude/agents` 或 `.claude/skills` 条目对应的 authored 事实的 `providers` 不包含 `claude-code` 时，adoption 不会导入它；adoption 报告 `adoption.provider-scoped`，并保留条目供手动移除。
 - Import 期间，`.agents` 是事实源：现有 source 文件或 skill 目录永不被覆盖；内容不同的 `.claude` 会产生警告。首次 import 会复制整个 skill 目录（包括额外文件）；当 `.agents/skills/<name>` 已存在时，额外文件保留在备份中。
 - Import 保留 `.claude` 的 basename 或目录名。frontmatter `name` 是 fact id；不一致会警告，但不会重命名。
 - All-or-nothing 门禁覆盖 adoption 和 import：任何非法候选或不安全路径都会阻止所有 source 和 `.claude` 写入。后续 target 预检失败时，`.claude` 保持不变；幂等的 source 副本可能已经存在。
@@ -226,6 +229,7 @@ generated:
 - `src/core/skill-marker.ts` 解析、插入和移除受管 skill marker，并对移除 marker 后的 body 做哈希。
 - `src/init/skill-templates.ts` 从包内 `skills/` 目录加载 canonical 模板；`src/init/managed-skills.ts` 分类已安装 authoring skills，并应用受管创建、更新和迁移。
 - `src/model/gates.ts` 校验 authored 门禁 schema（包含可选 `change`）；`src/core/gate-config.ts` 加载 `.agents/gates.yaml`；`src/core/change-gate.ts` 解析 change 默认值、分类路径并采集 diff；`src/core/gate-artifacts.ts` 规范化并哈希快照。
+- `src/model/providers.ts` 根据 `providers` 列表判断事实是否适用于某个 target。
 - `src/init/gate-templates.ts` 渲染 scanner starter；`src/init/gate-artifacts.ts` 规划和应用生成文件；`src/init/gate-runner-template.ts` 渲染稳定 runner；`src/detect/verification.ts` 检查 Verification 组。
 - `skills/` 保存随包发布的 canonical authoring-skill 模板。
 - `src/docs/` 运行双语文档门禁。
@@ -245,6 +249,7 @@ generated:
 
 - Agent、skill 和 rule 文件会投影到 Claude Code，并可能先于 DAB 获得新的顶层字段。
 - DAB 校验它解释的每个字段，保留未知顶层字段，并以警告形式报告来源文件。
+- 没有声明 `providers: [claude-code]` 的事实如果使用已知的 provider 专属字段，会产生 provider-field warning；声明 `providers: [claude-code]`，或从公共事实中移除该字段。
 - 当未知顶层字段看起来像拼写错误时，警告会给出最接近的已知字段。scope 或权限相关 key 的拼写错误会改变实际生效行为，因此 CI 中应把这些警告视为错误。
 - `dab detect --strict` 把项目/配置类 warning 转为退出码 3，供 CI 强制执行该策略；缺少 Claude Code 等环境 warning 不计入。
 - DAB 自有结构（hooks、policies、manifests、memory entries）中的未知字段仍然是错误。

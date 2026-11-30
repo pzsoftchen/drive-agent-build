@@ -108,6 +108,9 @@ export async function discoverRules(
       file,
       name,
       paths,
+      ...(validated.data.providers === undefined
+        ? {}
+        : { providers: validated.data.providers }),
       body: parsed.body,
     });
   }

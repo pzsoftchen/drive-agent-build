@@ -404,6 +404,24 @@ Duplicate.
     expect(payload.error.code).toBe('usage.unknown-agent');
   });
 
+  it('rejects an agent scoped to another provider', async () => {
+    const project = await initialized();
+    await writeProjectFile(
+      project.root,
+      '.agents/agents/codex-only.md',
+      '---\nname: codex-only\ndescription: Codex only.\nproviders: [codex]\ntools: Read\n---\nCodex.\n',
+    );
+
+    await expect(explainPolicy({
+      cwd: project.root,
+      agent: 'codex-only',
+      runner: goodRunner,
+    })).rejects.toMatchObject({
+      code: 'agent.not-applicable',
+      exitCode: 2,
+    });
+  });
+
   it('rejects Windows with a versioned JSON error', async () => {
     const project = await initialized();
     const captureResult = capture();

@@ -291,11 +291,22 @@ export async function checkProjections(
         hint: `Stale projection: ${projection.source}`,
       });
     } else if (info.isSymbolicLink()) {
+      let sourceExists = false;
+      try {
+        sourceExists = (await lstatOrNull(join(root, projection.source))) !== null;
+      } catch {
+        sourceExists = false;
+      }
       diagnostics.push({
         code: 'projection.broken',
         severity: 'error',
-        message: 'managed projection source was removed',
+        message: sourceExists
+          ? 'managed projection is no longer expected for this target'
+          : 'managed projection source was removed',
         file: target,
+        ...(sourceExists
+          ? { hint: 'The source may be scoped to another provider. Run dab normalize to remove the projection.' }
+          : {}),
       });
     } else {
       diagnostics.push({

@@ -101,6 +101,7 @@ export function renderReviewerAgent(): string {
   return `---
 name: reviewer
 description: Reviews a change for correctness, missing tests and unauthorized scope.
+providers: [claude-code]
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit
 permissionMode: plan

@@ -84,6 +84,9 @@ export const ProjectionSchema = z
 
 export const TARGET_PROVIDERS = ['claude-code', 'codex', 'dsh'] as const;
 
+export const FactProvidersSchema = z.array(z.enum(TARGET_PROVIDERS)).min(1);
+export type FactProviders = z.infer<typeof FactProvidersSchema>;
+
 export const TargetConfigSchema = z
   .object({
     provider: z.enum(TARGET_PROVIDERS),
@@ -266,6 +269,7 @@ export const AgentFrontmatterSchema = z
   .object({
     name: z.string().min(1).max(256).regex(KEBAB_CASE),
     description: z.string().min(1),
+    providers: FactProvidersSchema.optional(),
     tools: z.union([z.string(), z.array(z.string())]).optional(),
     disallowedTools: z.union([z.string(), z.array(z.string())]).optional(),
     model: z.string().min(1).optional(),
@@ -290,6 +294,7 @@ export const SkillFrontmatterSchema = z
   .object({
     name: z.string().min(1).regex(KEBAB_CASE).optional(),
     description: z.string().min(1),
+    providers: FactProvidersSchema.optional(),
     when_to_use: z.string().optional(),
     'argument-hint': z.string().optional(),
     arguments: z.union([z.array(z.string()), z.string()]).optional(),
@@ -314,6 +319,7 @@ export const SkillFrontmatterSchema = z
 export const RuleFrontmatterSchema = z
   .object({
     paths: z.union([z.string().min(1), z.array(z.string().min(1))]).optional(),
+    providers: FactProvidersSchema.optional(),
   })
   .passthrough();
 

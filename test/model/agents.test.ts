@@ -31,7 +31,10 @@ describe('agent discovery', () => {
     await writeProjectFile(
       fixture.root,
       '.agents/agents/reviewer.md',
-      agent('reviewer', 'tools: Read, Grep, Glob\ndisallowedTools: [Write, Edit]\nmemory: user\n'),
+      agent(
+        'reviewer',
+        'providers: [claude-code]\ntools: Read, Grep, Glob\ndisallowedTools: [Write, Edit]\nmemory: user\n',
+      ),
     );
 
     const result = await discoverAgents(fixture.root, fixture.agents);
@@ -40,6 +43,7 @@ describe('agent discovery', () => {
     expect(result.items).toHaveLength(1);
     expect(result.items[0]).toMatchObject({
       name: 'reviewer',
+      providers: ['claude-code'],
       tools: ['Read', 'Grep', 'Glob'],
       disallowedTools: ['Write', 'Edit'],
       memory: 'user',

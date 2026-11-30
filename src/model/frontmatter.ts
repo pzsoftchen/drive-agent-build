@@ -105,6 +105,40 @@ export function unknownFrontmatterDiagnostic(
   };
 }
 
+const PROVIDER_FIELD_CODES = {
+  agent: DiagnosticCodes.agentProviderField,
+  skill: DiagnosticCodes.skillProviderField,
+  rule: DiagnosticCodes.ruleProviderField,
+} as const;
+
+export function providerFieldDiagnostic(
+  kind: keyof typeof PROVIDER_FIELD_CODES,
+  name: string,
+  providerFields: readonly string[],
+  data: Record<string, unknown>,
+  file: string,
+  provider: string,
+): Diagnostic | undefined {
+  const declared = data.providers;
+  if (Array.isArray(declared) && declared.length === 1 && declared[0] === provider) {
+    return undefined;
+  }
+  const present = providerFields
+    .filter((field) => data[field] !== undefined)
+    .sort(compareStrings);
+  if (present.length === 0) {
+    return undefined;
+  }
+  return {
+    code: PROVIDER_FIELD_CODES[kind],
+    severity: 'warning',
+    message: `${kind} ${name} uses provider-specific frontmatter field(s): ${present.join(', ')}`,
+    file,
+    line: 1,
+    hint: `Declare providers: [${provider}] only for this fact, or remove the field from the common fact.`,
+  };
+}
+
 export function parseFrontmatter(text: string, file: string): ParsedFrontmatter {
   const lines = text.split(/\r?\n/);
   if ((lines[0] ?? '').trim() !== '---') {

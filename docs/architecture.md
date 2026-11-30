@@ -168,6 +168,8 @@ generated:
 - The current adapter foundation is transitional: shared command code still contains Claude-specific prechecks and path assumptions that future targets must isolate.
 - Common facts live in `.agents/`; provider-specific policy lives in `.agents/adapters/<provider>.yaml`; provider options live in the target's `targets` entry.
 - Common fact discovery reads only `.agents/` common facts and `.agents/policies/project.yaml`; each adapter loads its own `.agents/adapters/<provider>.yaml`.
+- A common fact may declare `providers`; an adapter projects only facts whose `providers` list includes its provider.
+- A fact that uses provider-specific frontmatter without declaring `providers: [claude-code]` gets an `agent.provider-field` or `skill.provider-field` warning; `--strict` fails.
 - Each target records its own settings, instructions and projections under `generated.targets`, keyed by provider.
 - Only `claude-code` has an adapter in this phase. An enabled `codex` or `dsh` target fails with `target.unsupported` instead of being skipped or partially written.
 - Codex, DSH and global settings adoption/merge are later plan series, not part of this phase.
@@ -187,6 +189,7 @@ generated:
 
 - Adoption runs before source-root resolution. An uninitialized or partial scope gets the missing minimal source: `AGENTS.md`, `dab.yaml`, the project policy and the Claude Code policy, plus empty agents, skills, rules and notes directories. Hooks and shared memory are not adopted; existing hooks and memory files remain in place and keep their existing validation. Adoption reuses the `init` renderers but creates no profile agents or core skills; the namespaced `dab-*` authoring skills are the exception.
 - Import is a controlled migration, not an unmanaged conflict: physical `.claude/agents/*.md` and `.claude/skills/<dir>/SKILL.md` entries are copied into `.agents`, backed up under `.dab/backups/<timestamp>/`, and replaced with per-entry symlinks. `--fix` is not required.
+- A physical `.claude/agents` or `.claude/skills` entry is not imported when the authored fact's `providers` excludes `claude-code`; adoption reports `adoption.provider-scoped` and leaves the physical entry for manual removal.
 - During import, `.agents` is the source of truth: an existing source file or skill directory is never overwritten; differing `.claude` content produces a warning. A first import copies the whole skill directory, including extra files; when `.agents/skills/<name>` already exists, extra skill files stay in the backup.
 - Import preserves the `.claude` basename or directory name. The frontmatter `name` is the fact id; a mismatch warns but does not rename.
 - All-or-nothing gating covers adoption and import: any invalid candidate or unsafe path blocks every source and `.claude` write. After a later target preflight failure, `.claude` stays untouched; an idempotent source copy may already exist.
@@ -226,6 +229,7 @@ generated:
 - `src/core/skill-marker.ts` parses, inserts and removes the managed skill marker and hashes the marker-stripped body.
 - `src/init/skill-templates.ts` loads canonical templates from the packaged `skills/` directory; `src/init/managed-skills.ts` classifies installed authoring skills and applies managed creates, updates and migrations.
 - `src/model/gates.ts` validates the authored gate schema including optional `change`; `src/core/gate-config.ts` loads `.agents/gates.yaml`; `src/core/change-gate.ts` resolves change defaults, classifies paths and collects diffs; `src/core/gate-artifacts.ts` canonicalizes and hashes the snapshot.
+- `src/model/providers.ts` decides whether a fact applies to a target from its `providers` list.
 - `src/init/gate-templates.ts` renders the scanner starter; `src/init/gate-artifacts.ts` plans and applies generated files; `src/init/gate-runner-template.ts` renders the stable runner; `src/detect/verification.ts` inspects the Verification group.
 - `skills/` holds the canonical authoring-skill templates published with the package.
 - `src/docs/` runs the bilingual documentation gates.
@@ -245,6 +249,7 @@ generated:
 
 - Agent, skill and rule files are projected into Claude Code and can gain new top-level fields before DAB knows them.
 - DAB validates every field it interprets, keeps unknown top-level fields, and reports them as warnings with the source file.
+- A known provider-specific field in a fact that does not declare `providers: [claude-code]` produces a provider-field warning; declare `providers: [claude-code]` or remove the field from the common fact.
 - A warning suggests the closest known field when an unknown top-level field looks like a typo. Typos in scope or permission keys can change effective behavior, so treat these warnings as errors in CI.
 - `dab detect --strict` turns project and configuration warnings into exit code 3 so CI can enforce this policy; environment warnings such as a missing Claude Code binary are excluded.
 - Unknown fields in DAB-owned structures such as hooks, policies, manifests and memory entries remain errors.

@@ -24,6 +24,7 @@ import { checkAgentHooks } from '../detect/checks.ts';
 import { discoverAgents } from '../model/agents.ts';
 import { discoverHooks } from '../model/hooks.ts';
 import { loadClaudeCodePolicy, loadCommonPolicy } from '../model/policy.ts';
+import { isFactApplicable } from '../model/providers.ts';
 import {
   getEnabledTargets,
   getTarget,
@@ -235,6 +236,13 @@ export async function explainPolicy(options: PolicyExplainOptions): Promise<Poli
         `unknown agent: ${options.agent}`,
         'usage.unknown-agent',
         { hint: 'Run dab policy explain without --agent to inspect the project policy.' },
+      );
+    }
+    if (!isFactApplicable(agent.providers, target.provider)) {
+      throw new UsageError(
+        `agent ${agent.name} is not applicable to ${target.provider}`,
+        'agent.not-applicable',
+        { hint: `Add ${target.provider} to the agent's providers list or remove the providers list.` },
       );
     }
     diagnostics.push(...checkAgentHooks([agent], hooks.items));
