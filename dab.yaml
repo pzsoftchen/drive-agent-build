@@ -42,25 +42,25 @@ generated:
           source: .agents/skills/dab-agents-writing
           target: .claude/skills/dab-agents-writing
           link: symlink
-          sourceSha256: d10734807299fb4773ebcb587f43a15493c2a7c2335c6ba5914800f387d7f67a
+          sourceSha256: 1954ad5457f1a604139526682299454386a35a7285f44ef5cbcedaff14e5a8c1
         - kind: skill
           name: dab-architecture-writing
           source: .agents/skills/dab-architecture-writing
           target: .claude/skills/dab-architecture-writing
           link: symlink
-          sourceSha256: 7ff6b97910fca11031e4af633aee757d13d41155c2687a9c0b4ac40f03b0d2a0
+          sourceSha256: fd6c47c4e8b4e10622956c40cb65ec9c16be663639f2e8a1a018fa202bc1bf7a
         - kind: skill
           name: dab-decision-notes
           source: .agents/skills/dab-decision-notes
           target: .claude/skills/dab-decision-notes
           link: symlink
-          sourceSha256: 2ea7f0f36de07d386462cc46841ea2ec7a953fa7c8d94720782e131291a15f94
+          sourceSha256: 96556e9812a24477c09613ec492516a245dabe100206158dd0abfbc37721644f
         - kind: skill
           name: dab-doc-writing
           source: .agents/skills/dab-doc-writing
           target: .claude/skills/dab-doc-writing
           link: symlink
-          sourceSha256: fba55dea5810b1b078655bea34088ece8816b625c37b433b02a61b43f385814b
+          sourceSha256: 6cde54a8723365d61576d2b8d5cd691282181fd4c1f2512a3b514116aac9146e
         - kind: skill
           name: doc-sync
           source: .agents/skills/doc-sync

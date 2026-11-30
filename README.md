@@ -76,7 +76,7 @@ The evidence gates and release mapping are in [Roadmap](docs/roadmap.md).
 
 ## Current status
 
-The current release `0.1.3` includes the Claude Code governance foundation, the practice layer, project gates and bilingual release notes. The optional same-change gate is implemented and pre-release. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
+The current release `0.1.4` includes the Claude Code governance foundation, provider-scoped facts, the practice layer, project gates with the optional same-change gate, the root `AGENTS.md` authoring skill and bilingual release notes. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
 
 ## Quick start
 

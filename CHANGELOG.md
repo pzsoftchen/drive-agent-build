@@ -2,12 +2,15 @@ English | [中文](CHANGELOG.zh.md)
 
 # Changelog
 
-## Unreleased
+## 0.1.4 — 2026-11-30
 
+- Added provider-scoped facts. Agents, skills and rules accept an optional `providers` list; a fact without it is common, and a fact with it applies only to the listed targets. The Claude adapter now projects only applicable facts and reports excluded ones as `not-applicable`.
+- Provider-specific frontmatter without `providers: [claude-code]` is reported by `dab detect` and fails `--strict`. `dab policy explain` and adoption also respect provider scope; the reviewer agent declares `providers: [claude-code]` because it uses `permissionMode: plan`.
 - Added the managed `dab-agents-writing` authoring skill for root `AGENTS.md` project facts and real commands. Root command TODOs are now visible in the Instructions group with next `use dab-agents-writing`, and the skill removes commands the repository cannot prove instead of inventing them.
 - Added an optional `change` gate to project gates. It compares committed, staged and unstaged paths with a base ref, classifies `code`/`tests`/`docs`/`notes` paths, and reports when code changes lack configured tests or docs. A config without `change` is off; the generated starter is advisory; `required` is opt-in. Untracked files are excluded, and `DAB_CHANGE_BASE` overrides the base.
 - `dab detect` reports the resolved `change` mode, checks and base without running `git diff`; old configs and snapshots without `change` remain valid.
 - DAB now dogfoods an advisory `change` gate with tests and docs checks.
+- Documented the gate promotion path from `behavioral` to `check` and `required`, added guidance for turning recurring review corrections into checks, and expanded the v0.2 L3 evidence requirements with feature maps, evidence artifacts, verification depth, generation/verification cost split, revert rate and follow-up fixes.
 
 ## 0.1.3 — 2026-11-27
 

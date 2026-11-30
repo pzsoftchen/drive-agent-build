@@ -2,12 +2,15 @@
 
 # 变更日志
 
-## Unreleased
+## 0.1.4 — 2026-11-30
 
+- 新增 provider-scoped facts。Agent、skill 和 rule 支持可选的 `providers` 列表；未声明时为 common fact，声明后只适用于列出的 target。Claude adapter 现在只投影适用事实，并把被排除的事实报告为 `not-applicable`。
+- Provider 专属 frontmatter 未声明 `providers: [claude-code]` 时，`dab detect` 会报告并且 `--strict` 失败。`dab policy explain` 和 adoption 也会遵守 provider scope；reviewer agent 声明 `providers: [claude-code]`，因为它使用 `permissionMode: plan`。
 - 新增受管 `dab-agents-writing` authoring skill，用于根 `AGENTS.md` 的项目事实和真实命令。根命令 TODO 现在会出现在 Instructions 组，next 为 `use dab-agents-writing`；skill 会删除仓库无法证明的命令，而不是发明命令。
 - 项目门禁新增可选的 `change` gate。它用 base ref 比较已提交、已暂存和未暂存路径，分类 `code`/`tests`/`docs`/`notes` 路径，并在 code 变更缺少配置的 tests 或 docs 时报告。没有 `change` 的配置视为 off；生成的 starter 为 advisory；`required` 需要显式选择。未跟踪文件不进入 diff，`DAB_CHANGE_BASE` 覆盖 base。
 - `dab detect` 只报告解析后的 `change` mode、checks 和 base，不运行 `git diff`；没有 `change` 的旧配置和旧快照保持有效。
 - DAB 现在用 tests 和 docs 检查 dogfood 一个 advisory `change` gate。
+- 记录门禁从 `behavioral` 提升到 `check` 和 `required` 的路径，补充把重复 review 纠正转成检查的指引，并扩展 v0.2 L3 证据要求：feature map、evidence artifacts、verification depth、生成/验证成本拆分、revert rate 和 follow-up fixes。
 
 ## 0.1.3 — 2026-11-27
 

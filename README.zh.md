@@ -76,7 +76,7 @@ DAB 存在，是因为 Agent 能力和项目配置本身不会自动产生可靠
 
 ## 当前状态
 
-当前发布 `0.1.3` 包含 Claude Code 治理基础、实践层、项目门禁和双语发布日志。可选的同变更门禁已实现，待发布。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
+当前发布 `0.1.4` 包含 Claude Code 治理基础、provider-scoped facts、实践层、带可选同变更门禁的项目门禁、根 `AGENTS.md` authoring skill 和双语发布日志。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
 
 ## 快速开始
 
