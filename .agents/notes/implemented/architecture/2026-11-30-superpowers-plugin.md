@@ -18,7 +18,7 @@ Superpowers is the workflow plugin DAB recommends for planning, TDD, subagent wo
   - `claude plugin enable superpowers@claude-plugins-official`
 - Do not treat this warning as a `--strict` failure. A project may use a different workflow, and plugin state is machine-local.
 - If Claude Code is missing or incompatible, or `plugin list --json` fails or is unreadable, omit the row instead of claiming the plugin is missing.
-- Never install or enable a plugin from `dab`, `normalize` or detect. DAB does not call the network and does not store plugin state in the project.
+- Never install or enable a plugin from `dab`, `normalize` or detect. DAB does not call the network and does not store plugin state in the project; it only reads the command output.
 
 ## Alternatives considered
 

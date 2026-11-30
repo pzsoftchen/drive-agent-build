@@ -18,7 +18,7 @@ Superpowers 是 DAB 推荐用于 planning、TDD、subagent 和 review 的 workfl
   - `claude plugin enable superpowers@claude-plugins-official`
 - 不把该 warning 作为 `--strict` 失败条件。项目可以使用其他 workflow，插件状态也是机器本地的。
 - Claude Code 缺失或版本不兼容，或 `plugin list --json` 失败、不可读时，省略该行，而不是声称插件缺失。
-- 从不从 `dab`、`normalize` 或 detect 安装或启用插件。DAB 不访问网络，也不把插件状态保存进项目。
+- 从不从 `dab`、`normalize` 或 detect 安装或启用插件。DAB 不访问网络，也不把插件状态保存进项目；它只读取命令输出。
 
 ## 备选方案
 

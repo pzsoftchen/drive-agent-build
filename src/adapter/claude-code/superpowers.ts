@@ -18,6 +18,10 @@ function pluginName(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
+function isPluginEntry(value: unknown): value is PluginEntry {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 /**
  * Check the recommended Claude Code superpowers plugin through the public
  * plugin list command. Plugin state is machine-local, so an unavailable list
@@ -46,7 +50,7 @@ export async function checkSuperpowersPlugin(
     return [];
   }
 
-  const entries = parsed as PluginEntry[];
+  const entries = parsed.filter(isPluginEntry);
   const installed = entries.find((entry) => pluginName(entry.id) === SUPERPOWERS_PLUGIN_ID);
   if (installed === undefined) {
     return [{

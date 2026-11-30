@@ -74,7 +74,7 @@ targets:
   - missing: `claude plugin install superpowers@claude-plugins-official`
   - disabled: `claude plugin enable superpowers@claude-plugins-official`
 - The warning does not fail `--strict`; a project with a different workflow can ignore it.
-- DAB never installs plugins, never calls the network and never stores plugin state in the project. The plugin list command is read-only and machine-local; if it is unavailable, `dab detect` omits the row instead of claiming the plugin is missing.
+- DAB never installs plugins, never calls the network and never stores plugin state in the project. DAB only reads the command output; the plugin list is machine-local. If it is unavailable, `dab detect` omits the row instead of claiming the plugin is missing.
 
 ## Project gates
 

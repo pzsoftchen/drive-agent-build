@@ -72,4 +72,28 @@ describe('checkSuperpowersPlugin', () => {
 
     expect(diagnostics).toEqual([]);
   });
+
+  it('ignores non-object plugin entries without crashing', async () => {
+    const diagnostics = await checkSuperpowersPlugin(pluginRunner([
+      null,
+      'unexpected',
+      { id: SUPERPOWERS_PLUGIN_ID, version: '7.0.2', enabled: true },
+    ]));
+
+    expect(diagnostics).toEqual([
+      expect.objectContaining({ code: 'plugin.superpowers', severity: 'info' }),
+    ]);
+  });
+
+  it('uses the exact plugin list command and timeout', async () => {
+    const calls: Array<{ args: string[]; timeoutMs?: number }> = [];
+    const runner: CommandRunner = async (_cmd, args, opts) => {
+      calls.push({ args, timeoutMs: opts?.timeoutMs });
+      return { stdout: '[]', stderr: '', exitCode: 0 };
+    };
+
+    await checkSuperpowersPlugin(runner);
+
+    expect(calls).toEqual([{ args: ['plugin', 'list', '--json'], timeoutMs: 5_000 }]);
+  });
 });
