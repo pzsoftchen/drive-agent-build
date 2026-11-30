@@ -191,6 +191,7 @@ Full documentation: [docs](https://github.com/pzsoftchen/drive-agent-build/tree/
 - [Agent Note 0007](.agents/notes/implemented/architecture/2026-11-25-g1-gates.md)
 - [Agent Note 0008](.agents/notes/implemented/process/2026-11-27-bilingual-release-notes.md)
 - [Agent Note 0009](.agents/notes/implemented/architecture/2026-11-28-g9-change-gate.md)
+- [Agent Note 0010](.agents/notes/implemented/architecture/2026-11-30-agents-writing-skill.md)
 
 ## License
 

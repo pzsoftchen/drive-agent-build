@@ -40,6 +40,7 @@ import {
   checkInstructionEnvironment,
   checkMemory,
   checkSecrets,
+  INSTRUCTIONS_NON_STRICT_WARNING_CODES,
 } from '../detect/checks.ts';
 import {
   buildChecklist,
@@ -164,7 +165,11 @@ const CODE_GROUP_PREFIXES: ReadonlyArray<readonly [string, string]> = [
  * Codes that already have a dedicated checklist entry built by the phase
  * pipeline; mapping them again would duplicate the same problem.
  */
-const REPRESENTED_CODES = new Set(['agents-md.missing', 'config.source-root-nested']);
+const REPRESENTED_CODES = new Set([
+  'agents-md.missing',
+  'agents-md.todo',
+  'config.source-root-nested',
+]);
 
 function groupForFile(file: string): string | undefined {
   if (
@@ -343,8 +348,20 @@ async function inventoryEntries(
 ): Promise<ChecklistEntry[]> {
   const entries: ChecklistEntry[] = [];
   const instructions = relativePath(root, paths.instructions);
+  const instructionTodos = diagnostics
+    .filter((item) => item.file === instructions && item.code === 'agents-md.todo')
+    .map((item) => item.line)
+    .filter((line): line is number => line !== undefined);
   entries.push(await exists(root, instructions)
-    ? { group: 'Instructions', label: instructions, status: 'ok' }
+    ? instructionTodos.length > 0
+      ? {
+        group: 'Instructions',
+        label: instructions,
+        status: 'warn',
+        detail: `TODO markers at line ${instructionTodos.join(', ')}`,
+        next: 'use dab-agents-writing',
+      }
+      : { group: 'Instructions', label: instructions, status: 'ok' }
     : { group: 'Instructions', label: instructions, status: 'missing', next: 'dab init' });
 
   const memoryIndex = relativePath(root, join(paths.agents, 'memory/INDEX.md'));
@@ -422,6 +439,7 @@ function buildResult(input: {
       (item) => item.severity === 'warning'
         && !ENVIRONMENT_WARNING_CODES.has(item.code)
         && !PRACTICE_NON_STRICT_WARNING_CODES.has(item.code)
+        && !INSTRUCTIONS_NON_STRICT_WARNING_CODES.has(item.code)
         && !VERIFICATION_NON_STRICT_WARNING_CODES.has(item.code),
     );
   const exitCode = backendError

@@ -4,6 +4,7 @@ English | [中文](CHANGELOG.zh.md)
 
 ## Unreleased
 
+- Added the managed `dab-agents-writing` authoring skill for root `AGENTS.md` project facts and real commands. Root command TODOs are now visible in the Instructions group with next `use dab-agents-writing`, and the skill removes commands the repository cannot prove instead of inventing them.
 - Added an optional `change` gate to project gates. It compares committed, staged and unstaged paths with a base ref, classifies `code`/`tests`/`docs`/`notes` paths, and reports when code changes lack configured tests or docs. A config without `change` is off; the generated starter is advisory; `required` is opt-in. Untracked files are excluded, and `DAB_CHANGE_BASE` overrides the base.
 - `dab detect` reports the resolved `change` mode, checks and base without running `git diff`; old configs and snapshots without `change` remain valid.
 - DAB now dogfoods an advisory `change` gate with tests and docs checks.

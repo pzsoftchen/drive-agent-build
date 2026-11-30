@@ -70,7 +70,7 @@ Global layout:
 - The generated manifest is v2 and includes `scope`, `profile`, `docs.language`, `targets` and `instructions: symlink`. `--profile` accepts `generic` (default) or `feature`; `feature` is a compatibility alias with the same practice behavior, and an existing authored manifest is never overwritten.
 - `docs.language` controls the project documentation language: `auto` (default), `en` or `zh`. `auto` samples existing `docs/AGENTS.md`, `docs/architecture.md`, root `AGENTS.md`, `README.md`, the `package.json` description and then the locale; with no signal it uses `en`. Init reports `Language: <value> (source: <source>)` and JSON adds `language: { value, source }`.
 - Init writes two single-language files, `docs/AGENTS.md` and `docs/architecture.md`, with no `.zh.md` or `.i18n.yaml` pairs. `docs/AGENTS.md` is an AGENTS file and stays pairing-exempt. Existing documentation is never overwritten.
-- Init installs the `dab-doc-writing`, `dab-architecture-writing` and `dab-decision-notes` skills under `.agents/skills/`. An existing skill directory is preserved and reported as skipped. Each installed file carries a `<!-- dab-skill: <name>@<version> sha256=<hash> -->` marker. When only an importable `.claude/skills/dab-<name>` directory exists, init skips that authoring template, reports the entry as pending with `practice.skill-import-pending` and leaves the import to `dab normalize`. A non-directory entry cannot be imported: init skips the template, reports a warning pending with `practice.skill-import-conflict` and never writes or replaces the physical entry.
+- Init installs the `dab-doc-writing`, `dab-architecture-writing`, `dab-decision-notes` and `dab-agents-writing` skills under `.agents/skills/`. An existing skill directory is preserved and reported as skipped. Each installed file carries a `<!-- dab-skill: <name>@<version> sha256=<hash> -->` marker. When only an importable `.claude/skills/dab-<name>` directory exists, init skips that authoring template, reports the entry as pending with `practice.skill-import-pending` and leaves the import to `dab normalize`. A non-directory entry cannot be imported: init skips the template, reports a warning pending with `practice.skill-import-conflict` and never writes or replaces the physical entry.
 - The generic skeleton does not generate `.agents/rules/docs-bilingual.md`; existing authored rules are preserved. When the rule exists, missing documentation targets are policy-skipped with `practice.docs-bilingual-policy`; existing docs are preserved as skipped. Init still installs authoring skills and target output when otherwise safe.
 - JSON output reports `root` (source root) and `scopeRoot` (path base); `created`, `skipped` and nested normalize paths are relative to `scopeRoot`.
 - `--dry-run` previews authored writes and pending conflicts without writing. `--ai` asks Claude Code for a proposal and writes only after confirmation; proposals render through the same authored scaffold planner as the built-in profile, and `--ai` cannot be combined with `--dry-run`.
@@ -151,7 +151,7 @@ dab detect [--strict] [--json]
 
 Runs read-only. It resolves the scope and adoption phase before any manifest is required, so an uninitialized or partial scope returns a checklist instead of a source-root error. It then verifies scope, enabled target adapters, Claude Code version, ancestor instruction files, the instructions artifact, projections, settings, policy, optional hooks and memory when present, secrets, documentation practice, AGENTS.md size and links.
 
-The human output prints `dab detect` first, then `Scope`, `Root` and `Profile`, groups entries as Instructions, Documentation, Agents, Skills, Verification, Rules, Policy, Hooks, Memory, Notes, Generated target and Safety, then prints `score: <ok>/<total> (<percent>%)` and one `next:` line per distinct next action. The example below is captured from a new generic project after `dab init` and `dab detect`, with the root replaced by `/path/to/project`. Paths, versions and the score depend on the project and the installed DAB version. Hooks and Memory appear only when the project has optional `.agents/hooks/` or `.agents/memory/` files, so a new project shows neither group.
+The human output prints `dab detect` first, then `Scope`, `Root` and `Profile`, groups entries as Instructions, Documentation, Agents, Skills, Verification, Rules, Policy, Hooks, Memory, Notes, Generated target and Safety, then prints `score: <ok>/<total> (<percent>%)` and one `next:` line per distinct next action. The Instructions group reports root `AGENTS.md` command/TODO markers as a non-strict warning with next `use dab-agents-writing`. The example below is captured from a new generic project after `dab init` and `dab detect`, with the root replaced by `/path/to/project`. Paths, versions and the score depend on the project and the installed DAB version. Hooks and Memory appear only when the project has optional `.agents/hooks/` or `.agents/memory/` files, so a new project shows neither group.
 
 ```text
 dab detect
@@ -175,6 +175,7 @@ Skills
   [OK] dab-doc-writing (version 0.1.3)
   [OK] dab-architecture-writing (version 0.1.3)
   [OK] dab-decision-notes (version 0.1.3)
+  [OK] dab-agents-writing (version 0.1.3)
   [OK] doc-sync
   [OK] feature-delivery
 
@@ -200,7 +201,7 @@ Notes
 Generated target
   [OK] .claude/settings.json
 
-score: 19/22 (86%)
+score: 20/23 (87%)
 next: use dab-doc-writing
 next: use dab-architecture-writing
 ```
@@ -221,7 +222,7 @@ next: use dab-architecture-writing
 - `phase` is `initialized` when `dab.yaml` parses and `.agents/` exists, `partial` when only one marker exists or the manifest is invalid, and `uninitialized` when neither exists.
 - `Profile` comes from a valid manifest; an uninitialized scope, or a partial scope without a valid manifest, shows `not initialized`.
 - The `Documentation` group appears in every project phase and is omitted in global scope. Preflight (uninitialized and partial scopes) checks presence, policy skips, language and path state only; content checks run on initialized scopes. Missing docs without the bilingual rule are `[MISSING]` with `dab normalize`; with the rule they are `[WARN]` policy skips with a delete-the-rule next action. On initialized scopes, broken internal links are `[ERROR]`; line-start `TODO:` or `TODO(owner):` markers and empty architecture sections are `[WARN]` with a `use dab-doc-writing` or `use dab-architecture-writing` next action. Each entry detail includes `Language: <value> (source: <source>)`. A partial scope with an invalid manifest still shows the group but suppresses the `dab normalize` next action.
-- The `Skills` group reports `dab-doc-writing`, `dab-architecture-writing` and `dab-decision-notes`. A missing skill is `[MISSING]` with `dab normalize`; a path conflict is `[ERROR]`; an existing invalid `SKILL.md` is reported from source discovery instead of as preserved. Preflight (uninitialized and partial scopes) reports presence, policy skips, language and path state only. On initialized scopes, a current marker is `[OK]`; an unmodified older version is `[WARN]` with `dab normalize` and a `practice.skill-stale` warning; a legacy marker is `[WARN]` and migratable when its body matches the template; a newer or uncomparable version, a body that no longer matches its marker hash, a missing marker and a marker naming another skill are `[WARN]` and preserved; a path or read error is `[ERROR]`.
+- The `Skills` group reports `dab-doc-writing`, `dab-architecture-writing`, `dab-decision-notes` and `dab-agents-writing`. A missing skill is `[MISSING]` with `dab normalize`; a path conflict is `[ERROR]`; an existing invalid `SKILL.md` is reported from source discovery instead of as preserved. Preflight (uninitialized and partial scopes) reports presence, policy skips, language and path state only. On initialized scopes, a current marker is `[OK]`; an unmodified older version is `[WARN]` with `dab normalize` and a `practice.skill-stale` warning; a legacy marker is `[WARN]` and migratable when its body matches the template; a newer or uncomparable version, a body that no longer matches its marker hash, a missing marker and a marker naming another skill are `[WARN]` and preserved; a path or read error is `[ERROR]`.
 - The `Verification` group is project-only. It checks `.agents/gates.yaml`, `scripts/dab-check.mjs`, `scripts/dab-gates.json`, command wiring and a CI reference without executing project commands. Missing config, runner or snapshot and stale unmodified artifacts fail `--strict`; invalid config and `verification.command-missing` are errors; modified, unversioned and newer artifacts, `verification.commands-empty` and `verification.ci-missing` stay non-strict. A `change` row reports the configured mode, checks and base, or `SKIP` when absent; detect never runs `git diff`.
 - `--strict` fails on missing practice files, TODO markers, empty architecture sections, stale skill markers, gate artifact warnings and other practice warnings. `practice.docs-bilingual-policy`, `practice.skill-newer`, `practice.skill-modified`, `practice.skill-legacy`, `practice.skill-marker-mismatch` and `practice.skill-unversioned` stay informational because they describe project policy or preserved authored content.
 - Uninitialized and partial scopes always exit `2` and never write; `--strict` does not change this.
@@ -353,13 +354,13 @@ Project scope adds `practices`; global scope omits the field:
     "directories": [
       ".agents/skills/dab-doc-writing",
       ".agents/skills/dab-architecture-writing",
-      ".agents/skills/dab-decision-notes"
+      ".agents/skills/dab-decision-notes", ".agents/skills/dab-agents-writing"
     ],
     "skills": {
       "created": [
         ".agents/skills/dab-doc-writing/SKILL.md",
         ".agents/skills/dab-architecture-writing/SKILL.md",
-        ".agents/skills/dab-decision-notes/SKILL.md"
+        ".agents/skills/dab-decision-notes/SKILL.md", ".agents/skills/dab-agents-writing/SKILL.md"
       ],
       "skipped": [],
       "updated": [],

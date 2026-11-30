@@ -102,6 +102,7 @@ const PRACTICE_SKILL_FILES = [
   '.agents/skills/dab-doc-writing/SKILL.md',
   '.agents/skills/dab-architecture-writing/SKILL.md',
   '.agents/skills/dab-decision-notes/SKILL.md',
+  '.agents/skills/dab-agents-writing/SKILL.md',
 ] as const;
 
 afterEach(async () => {

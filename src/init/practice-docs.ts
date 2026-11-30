@@ -209,6 +209,7 @@ TODO: Add project-specific slop patterns.
 TODO: Add the project documentation gate command.
 - Use the \`dab-doc-writing\` skill for writing, restructuring and review workflows.
 - Use the \`dab-architecture-writing\` skill to fill the architecture skeleton with evidence.
+- Use the \`dab-agents-writing\` skill to initialize root \`AGENTS.md\` project facts and real commands.
 - Fill every project-specific TODO before handing documentation off for review.
 `;
 }
@@ -270,6 +271,7 @@ TODO: 补充项目特定的 slop 模式。
 TODO: 补充项目文档门禁命令。
 - 使用 \`dab-doc-writing\` skill 进行写作、重构和审阅。
 - 使用 \`dab-architecture-writing\` skill 用证据填写架构骨架。
+- 使用 \`dab-agents-writing\` skill 初始化根 \`AGENTS.md\` 的项目事实和真实命令。
 - 交付评审前补齐所有项目特定的 TODO。
 `;
 }

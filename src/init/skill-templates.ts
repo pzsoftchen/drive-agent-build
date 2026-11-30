@@ -14,6 +14,7 @@ export const AUTHORING_SKILL_NAMES = [
   'dab-doc-writing',
   'dab-architecture-writing',
   'dab-decision-notes',
+  'dab-agents-writing',
 ] as const;
 
 export type AuthoringSkillName = (typeof AUTHORING_SKILL_NAMES)[number];

@@ -214,8 +214,8 @@ describe('normalizeProject', () => {
       path: '.claude/CLAUDE.md',
       mode: 'symlink',
     });
-    // doc-sync plus the three authoring skills, one agent and one rule.
-    expect(generated?.projections).toHaveLength(6);
+    // doc-sync plus the four authoring skills, one agent and one rule.
+    expect(generated?.projections).toHaveLength(7);
 
     const gitignore = await readFile(join(project.root, '.gitignore'), 'utf8');
     expect(gitignore).toContain('# >>> dab managed >>>');
@@ -777,7 +777,7 @@ Unsafe.
         '.agents/skills/dab-decision-notes',
       ]),
     );
-    expect(payload.practices?.skills.created).toHaveLength(3);
+    expect(payload.practices?.skills.created).toHaveLength(4);
     expect(payload.practices?.skills.skipped).toEqual([]);
     expect(payload.practices?.diagnostics).toEqual([]);
   });
@@ -865,7 +865,7 @@ describe('normalize managed skill reporting', () => {
     };
     expect(payload.schemaVersion).toBe(1);
     expect(payload.practices?.skills.updated).toEqual([file]);
-    expect(payload.practices?.skills.created).toHaveLength(2);
+    expect(payload.practices?.skills.created).toHaveLength(3);
     expect(payload.practices?.skills.migrated).toEqual([]);
     expect(payload.practices?.skills.modified).toEqual([]);
     expect(payload.practices?.skills.newer).toEqual([]);
