@@ -94,14 +94,14 @@ gates:
 | `checks` | `[tests, docs]` | `tests` / `docs` / `notes`，至少一项（`off` 时允许空） |
 | `base` | `origin/main` | git base ref；`DAB_CHANGE_BASE` 环境变量优先 |
 | `paths.code` | 静态保守列表（`src/**` 等） | code 路径 glob |
-| `paths.tests` | 常见测试路径 | tests 路径 glob |
-| `paths.docs` | `docs/**`、README/CHANGELOG/AGENTS | docs 路径 glob |
+| `paths.tests` | any-depth 测试 glob（`**/test/**` 等） | tests 路径 glob |
+| `paths.docs` | any-depth 文档 glob（`**/docs/**`、`**/README*` 等） | docs 路径 glob |
 | `paths.notes` | `.agents/notes/**` | notes 路径 glob |
-| `ignore` | generated/依赖/锁文件 | 不参与分类的路径 |
+| `ignore` | any-depth generated/依赖 glob + root 专属受管文件 | 不参与分类的路径 |
 
 - 评估顺序固定为规范化的 `tests`→`docs`→`notes`；`detect` 可能显示 authored `checks` 顺序，因为 resolver 保留 authored 顺序，评估时才规范化。
 - `paths` 省略时使用默认；显式配置覆盖默认。默认 `code` 路径是静态保守列表，不从 scanner source dirs 推导；非常规布局需显式覆盖 `paths.code`。
-- `ignore` 优先于所有分类；`.claude/**`、`dist/**`、`build/**`、`node_modules/**`、`scripts/dab-check.mjs`、`scripts/dab-gates.json`、`.agents/skills/dab-*/**`、`dab.yaml`、锁文件默认忽略。
+- `ignore` 优先于所有分类；`**/dist/**`、`**/build/**`、`**/node_modules/**` 是 any-depth 默认忽略，`.claude/**`、`scripts/dab-check.mjs`、`scripts/dab-gates.json`、`.agents/skills/dab-*/**`、`dab.yaml`、锁文件是 root 专属默认忽略。
 - 未知字段、空路径、无效模式是 schema error，阻止 normalize。
 
 ### 6.2 路径分类
@@ -119,9 +119,12 @@ gates:
 默认 path 规则使用静态保守列表，不从 scanner 的 source dirs 推导：
 
 - code：`src/**`、`app/**`、`lib/**`、`packages/**`、`cmd/**`、`server/**`；
-- tests：`test/**`、`tests/**`、`__tests__/**`、`**/*.test.*`、`**/*.spec.*`、`src/test/**`、`app/src/test/**`、`androidTest/**`；
-- docs：`docs/**`、`README*`、`CHANGELOG*`、`AGENTS.md`、`CONTRIBUTING*`；
-- notes：`.agents/notes/**`。
+- tests：`**/test/**`、`**/tests/**`、`**/__tests__/**`、`**/*.test.*`、`**/*.spec.*`、`**/androidTest/**`；
+- docs：`**/docs/**`、`**/README*`、`**/CHANGELOG*`、`**/AGENTS.md`、`**/CONTRIBUTING*`；
+- notes：`.agents/notes/**`；
+- ignore：`**/dist/**`、`**/build/**`、`**/node_modules/**`，以及 root 专属的 `.claude/**`、生成 gate 文件、受管 skills、`dab.yaml` 和锁文件。
+
+any-depth tests/docs/ignore 保证 `packages/foo/test/...`、`packages/foo/docs/...`、`packages/foo/dist/...`、`app/src/androidTest/...` 和 `src/docs/...` 不会被外层 code glob 误分类；根目录路径仍匹配。
 
 glob 使用 Node 内置匹配能力或项目内已测试的最小匹配器；不引入新的运行时依赖。
 
