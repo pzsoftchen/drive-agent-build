@@ -21,3 +21,14 @@ gates:
       - tests
       - docs
     base: origin/main
+    paths:
+      code:
+        - src/**
+        - app/**
+        - lib/**
+        - packages/**
+        - cmd/**
+        - server/**
+        - .github/**
+        - "**/package.json"
+        - .agents/gates.yaml

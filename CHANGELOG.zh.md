@@ -2,6 +2,13 @@
 
 # 变更日志
 
+## 0.1.5 — 2026-11-30
+
+- 加固可选的 `change` gate。未分类路径现在会让 `required` 失败，并在 `check`/`advisory` 下产生 warning；本地 diff 纳入未跟踪文件；git 路径使用 NUL 分隔；治理文件不再默认 ignore。运行 `dab normalize` 更新未修改的较旧 runner；被修改、较新和无版本的 runner 保留旧行为。
+- DAB 自己的 CI 现在用本地构建的 binary 运行 `node scripts/dab-check.mjs --strict`。项目仍自行负责 CI 接线；DAB 不生成 CI 文件。
+- 仍可把 `change.mode` 设为 `off` 或移除 CI runner；`paths.code` 不是 branch protection 或外部审计边界。
+- 没有 schema 变更，也没有新增 `dab` 命令。
+
 ## 0.1.4 — 2026-11-30
 
 - 新增 provider-scoped facts。Agent、skill 和 rule 支持可选的 `providers` 列表；未声明时为 common fact，声明后只适用于列出的 target。Claude adapter 现在只投影适用事实，并把被排除的事实报告为 `not-applicable`。

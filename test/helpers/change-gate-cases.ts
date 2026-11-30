@@ -284,13 +284,16 @@ export const CHANGE_GATE_FIXTURE_CASES: readonly ChangeGateFixtureCase[] = [
 
 /**
  * Aggregate status the runner reports for a fixture, after applying mode
- * severity. No code change or no missing check is PASS; a required miss fails.
+ * severity. Unclassified paths are a warning/failure even without code
+ * changes; a required miss fails.
  */
 export function expectedChangeStatus(
   fixture: ChangeGateFixtureCase,
   mode: GateMode = fixture.change.mode,
 ): 'PASS' | 'WARN' | 'FAIL' {
-  if (fixture.expected.code.length === 0 || fixture.expected.missing.length === 0) {
+  const hasProblem = fixture.expected.other.length > 0
+    || (fixture.expected.code.length > 0 && fixture.expected.missing.length > 0);
+  if (!hasProblem) {
     return 'PASS';
   }
   return mode === 'required' ? 'FAIL' : 'WARN';

@@ -45,7 +45,7 @@ export interface ChangePathSet {
 }
 
 export interface ChangeFinding {
-  check: GateChangeCheck;
+  check: GateChangeCheck | 'other';
   status: 'pass' | 'warn' | 'skip';
   message: string;
 }
@@ -74,7 +74,16 @@ export function resolveGateChangeConfig(
 }
 
 function toPosixPath(value: string): string {
-  return value.replaceAll('\\', '/').replace(/^\.\//, '');
+  const path = process.platform === 'win32' ? value.replaceAll('\\', '/') : value;
+  return path.replace(/^\.\//, '');
+}
+
+function describeUnclassified(paths: readonly string[]): string {
+  const shown = paths.slice(0, 5).map((path) => JSON.stringify(path));
+  const suffix = paths.length > shown.length
+    ? ` and ${paths.length - shown.length} more`
+    : '';
+  return `${shown.join(', ')}${suffix}`;
 }
 
 function matchesAny(path: string, patterns: readonly string[]): boolean {
@@ -133,8 +142,7 @@ export function evaluateChange(
   const hasCode = changes.code.length > 0;
   const configured = new Set(config.checks);
   const checks = GATE_CHANGE_CHECKS.filter((check) => configured.has(check));
-
-  return checks.map((check) => {
+  const findings: ChangeFinding[] = checks.map((check) => {
     if (!hasCode) {
       return { check, status: 'skip', message: 'no code changes to evaluate' };
     }
@@ -143,6 +151,15 @@ export function evaluateChange(
     }
     return { check, status: 'warn', message: `missing ${check} changes for code changes` };
   });
+
+  if (config.mode !== 'off' && changes.other.length > 0) {
+    findings.push({
+      check: 'other',
+      status: 'warn',
+      message: `unclassified changes: ${describeUnclassified(changes.other)}; add them to change.paths or change.ignore`,
+    });
+  }
+  return findings;
 }
 
 interface GitReadResult {
@@ -172,11 +189,8 @@ async function readGit(
   }
 }
 
-function parseNameOnly(stdout: string): string[] {
-  return stdout
-    .split('\n')
-    .map((line) => line.replace(/\r$/, ''))
-    .filter((line) => line.length > 0);
+function parseNulPaths(stdout: string): string[] {
+  return stdout.split('\0').filter((path) => path.length > 0);
 }
 
 /**
@@ -226,24 +240,25 @@ export async function collectChangePaths(input: {
     {
       label: 'committed changes',
       args: [
-        '-c', 'core.quotePath=false',
-        'diff', '--name-only', '--diff-filter=ACMR', '--relative',
+        'diff', '--name-only', '-z', '--diff-filter=ACMR', '--relative',
         `${mergeBase}...HEAD`,
       ],
     },
     {
       label: 'staged changes',
       args: [
-        '-c', 'core.quotePath=false',
-        'diff', '--cached', '--name-only', '--diff-filter=ACMR', '--relative',
+        'diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR', '--relative',
       ],
     },
     {
       label: 'unstaged changes',
       args: [
-        '-c', 'core.quotePath=false',
-        'diff', '--name-only', '--diff-filter=ACMR', '--relative',
+        'diff', '--name-only', '-z', '--diff-filter=ACMR', '--relative',
       ],
+    },
+    {
+      label: 'untracked changes',
+      args: ['ls-files', '--others', '--exclude-standard', '-z'],
     },
   ];
 
@@ -256,7 +271,7 @@ export async function collectChangePaths(input: {
         error: `cannot read ${diff.label}: ${result.error}`,
       };
     }
-    names.push(...parseNameOnly(result.stdout));
+    names.push(...parseNulPaths(result.stdout));
   }
 
   return { paths: [...new Set(names)].sort() };

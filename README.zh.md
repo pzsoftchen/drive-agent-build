@@ -76,7 +76,7 @@ DAB 存在，是因为 Agent 能力和项目配置本身不会自动产生可靠
 
 ## 当前状态
 
-当前发布 `0.1.4` 包含 Claude Code 治理基础、provider-scoped facts、实践层、带可选同变更门禁的项目门禁、根 `AGENTS.md` authoring skill 和双语发布日志。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
+当前发布 `0.1.5` 包含 Claude Code 治理基础、provider-scoped facts、实践层、带加固同变更门禁的项目门禁、根 `AGENTS.md` authoring skill 和双语发布日志。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
 
 ## 快速开始
 
@@ -145,7 +145,7 @@ node scripts/dab-check.mjs --json
 
 - `.agents/gates.yaml` 是 authored、project-only；`scripts/dab-check.mjs` 和 `scripts/dab-gates.json` 是生成文件。runner 读取快照，不内嵌项目命令。
 - 固定 `source` gate 运行 `dab detect --strict`。`code` gate 按配置运行项目 test、typecheck、lint 和 build 命令。`docs` gate 需要 `mode`；只有 `docs.command` 可选。Mode 为 `required`、`check`、`advisory` 和 `off`。
-- 可选的 `change` gate 用 git base 比较已提交、已暂存和未暂存路径，在 code 变更缺少配置的 tests 或 docs 时产生 warning。没有 `change` 的配置视为 off；生成的 starter 使用 `mode: advisory`；`mode: required` 是显式的硬门禁。`DAB_CHANGE_BASE` 覆盖 base，未跟踪文件不进入 diff。
+- 可选的 `change` gate 用 git base 比较已提交、已暂存、未暂存和未跟踪路径，在 code 变更缺少配置的 tests 或 docs 时产生 warning。没有 `change` 的配置视为 off；生成的 starter 使用 `mode: advisory`；`mode: required` 是显式的硬门禁。`DAB_CHANGE_BASE` 覆盖 base。未分类路径会让 `required` 失败，并在 `check`/`advisory` 下产生 warning。
 - 退出码 `0` 表示 required gate 通过，`1` 表示 required 失败或 strict warning，`2` 表示配置、快照或 runner 错误。未解析命令是 `CONFIG`，永不视为通过；`mode: off` 是显式豁免。
 - scanner 在不执行构建工具的情况下检测 Node、Python、Go、Rust、Java Maven、Java Gradle、Android、iOS SwiftPM 和 iOS Xcode。Xcode 需要显式的 `project` 或 `workspace`、shared `scheme` 和 `destination`，或 Fastlane 命令；否则 runner 报告 `CONFIG`。
 - `dab detect` 增加 project-only 的 `Verification` 组。缺失或过期产物会让 `--strict` 失败；被修改、无版本和较新的生成文件、空命令集以及缺少 CI 接线保持非 strict。
@@ -193,6 +193,7 @@ node scripts/dab-check.mjs --json
 - [Agent 决策记录 0009](.agents/notes/implemented/architecture/2026-11-28-g9-change-gate.zh.md)
 - [Agent 决策记录 0010](.agents/notes/implemented/architecture/2026-11-30-agents-writing-skill.zh.md)
 - [Agent 决策记录 0011](.agents/notes/implemented/architecture/2026-11-30-provider-scoped-facts.zh.md)
+- [Agent 决策记录 0012](.agents/notes/implemented/architecture/2026-11-30-g9-hardening.zh.md)
 
 ## 许可证
 

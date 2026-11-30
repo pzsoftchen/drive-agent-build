@@ -1,6 +1,6 @@
 # G9 同变更门禁实现计划
 
-状态：已实现，待发布。
+状态：已实现，随 0.1.4 发布。
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

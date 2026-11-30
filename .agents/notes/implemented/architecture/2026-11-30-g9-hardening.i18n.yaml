@@ -1,0 +1,39 @@
+version: 1
+source: .agents/notes/implemented/architecture/2026-11-30-g9-hardening.md
+translation: .agents/notes/implemented/architecture/2026-11-30-g9-hardening.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - index: 1
+    level: 1
+    source: 4043fd74cccdd6b4f5d36ab9a7885173e20ecfbff19f1787bc68854b5e59a29f
+    translation: 65cfa094cafa5ed14dc366a64df673474629acd2b17079fc710013e98c7c5ef3
+  - index: 2
+    level: 2
+    source: b4ccb87a55707ed24b1e9ee7e08fb751afc52899fcc75892af88b51a9ab8913a
+    translation: be1f1d3e15a043a1492a684568d6c919e482c671536dc74fdf625e7c38ed8749
+  - index: 3
+    level: 2
+    source: 33fc775de5b6abfad8b680a873fdd8790dfe9bf8ef2c00f0b4d12bdc0f3b4c79
+    translation: d9222b29e9f0c1dff658126e6e5dcb8916d91be9a3b5e7ff3a31ab0adff375d3
+  - index: 4
+    level: 2
+    source: 062921f9fb1dd3e9a60e888dd820f6f5f5816c83be0a030c59de31779eb3f866
+    translation: d34536f799157447ddf77512bc90a99c29dba391632fd535bed96222d091224a
+  - index: 5
+    level: 2
+    source: cb8a398949f90f3d6203c51ee2cc5795181174b5d8dc7f58b4e10ea71a820654
+    translation: ccb9f4c19d5209f76641df4941325f040952a0dfe1bec2022993b16de33ed91a
+  - index: 6
+    level: 2
+    source: 3b0bcc740c38caa693f7f7810d6b44b66968a566e8dcb10730b8ce942ab0cf10
+    translation: f07dd07e3e02be57917b7a0568928632686a53358552bd911b71c68ad87a25ea
+  - index: 7
+    level: 2
+    source: 2bd5d2b696d1627460094c4aea428a7e03872679525c776f7e9f4449e85b802c
+    translation: c61fde2c398c9f15bcb27a3b3baaa3f13f9bfc6a730d4bcc3124bfdabcc72d0a

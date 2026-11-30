@@ -38,7 +38,7 @@ pnpm test
 
 `.claude/` 是生成目录并已加入 gitignore。修改 `.agents/` 后运行 `node dist/cli.js normalize`。先用 `--dry-run` 检查计划，只对已审阅的冲突使用 `--fix`。
 
-`.agents/gates.yaml` 是 authored 并提交。`scripts/dab-check.mjs` 和 `scripts/dab-gates.json` 是生成文件并提交，使 CI 和其他 checkout 无需 normalize 就获得同一个 runner。Normalize 更新未修改的较旧 runner 或过期快照，并保留被修改、无版本和较新的文件且产生 warning。Dogfood 配置以 `mode: advisory` 运行可选的同变更维度，检查 tests 和 docs。runner 用 base ref 比较已提交、已暂存和未暂存路径；未跟踪文件在暂存前不进入 diff。DAB 不生成 CI 文件；请手动把 `node scripts/dab-check.mjs --strict` 接入 provider。
+`.agents/gates.yaml` 是 authored 并提交。`scripts/dab-check.mjs` 和 `scripts/dab-gates.json` 是生成文件并提交，使 CI 和其他 checkout 无需 normalize 就获得同一个 runner。Normalize 更新未修改的较旧 runner 或过期快照，并保留被修改、无版本和较新的文件且产生 warning。Dogfood 配置以 `mode: advisory` 运行可选的同变更维度，检查 tests 和 docs。runner 用 base ref 比较已提交、已暂存、未暂存和未跟踪路径；未跟踪文件在本地无需暂存即可见。DAB 不生成 CI 文件；请手动把 `node scripts/dab-check.mjs --strict` 接入 provider。
 
 ## 测试
 

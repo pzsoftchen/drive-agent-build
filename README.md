@@ -76,7 +76,7 @@ The evidence gates and release mapping are in [Roadmap](docs/roadmap.md).
 
 ## Current status
 
-The current release `0.1.4` includes the Claude Code governance foundation, provider-scoped facts, the practice layer, project gates with the optional same-change gate, the root `AGENTS.md` authoring skill and bilingual release notes. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
+The current release `0.1.5` includes the Claude Code governance foundation, provider-scoped facts, the practice layer, project gates with the hardened same-change gate, the root `AGENTS.md` authoring skill and bilingual release notes. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
 
 ## Quick start
 
@@ -145,7 +145,7 @@ node scripts/dab-check.mjs --json
 
 - `.agents/gates.yaml` is authored and project-only; `scripts/dab-check.mjs` and `scripts/dab-gates.json` are generated. The runner reads the snapshot and embeds no project commands.
 - The fixed `source` gate runs `dab detect --strict`. The `code` gate runs project test, typecheck, lint and build commands as configured. The `docs` gate requires a `mode`; only `docs.command` is optional. Modes are `required`, `check`, `advisory` and `off`.
-- An optional `change` gate compares committed, staged and unstaged paths against a git base and warns when code changes lack configured tests or docs. A config without `change` is off; the generated starter uses `mode: advisory`; `mode: required` is an explicit hard gate. `DAB_CHANGE_BASE` overrides the base, and untracked files are not part of the diff.
+- An optional `change` gate compares committed, staged, unstaged and untracked paths against a git base and warns when code changes lack configured tests or docs. A config without `change` is off; the generated starter uses `mode: advisory`; `mode: required` is an explicit hard gate. `DAB_CHANGE_BASE` overrides the base. Unclassified paths fail `required` and warn under `check`/`advisory`.
 - Exit `0` means required gates passed, `1` a required failure or strict warning, and `2` a configuration, snapshot or runner error. An unresolved command is `CONFIG`, never a pass; `mode: off` is the explicit waiver.
 - The scanner detects Node, Python, Go, Rust, Java Maven, Java Gradle, Android, iOS SwiftPM and iOS Xcode without running build tools. Xcode requires an explicit `project` or `workspace`, a shared `scheme` and `destination`, or a Fastlane command; otherwise the runner reports `CONFIG`.
 - `dab detect` adds a project-only `Verification` group. Missing or stale artifacts fail `--strict`; modified, unversioned and newer generated files, an empty command set and missing CI wiring stay non-strict.
@@ -193,6 +193,7 @@ Full documentation: [docs](https://github.com/pzsoftchen/drive-agent-build/tree/
 - [Agent Note 0009](.agents/notes/implemented/architecture/2026-11-28-g9-change-gate.md)
 - [Agent Note 0010](.agents/notes/implemented/architecture/2026-11-30-agents-writing-skill.md)
 - [Agent Note 0011](.agents/notes/implemented/architecture/2026-11-30-provider-scoped-facts.md)
+- [Agent Note 0012](.agents/notes/implemented/architecture/2026-11-30-g9-hardening.md)
 
 ## License
 

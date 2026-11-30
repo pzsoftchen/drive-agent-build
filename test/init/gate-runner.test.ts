@@ -33,6 +33,9 @@ let dabLog: string;
 beforeEach(async () => {
   root = await makeTempDir('dab-gate-runner-');
   dabLog = join(root, 'dab.log');
+  // Runner fixtures create these files while git is active; keep them out of
+  // change collection without masking the untracked paths each test intends.
+  await write('.gitignore', 'dab.log\nfake-dab.sh\n');
 });
 
 afterEach(async () => {
@@ -187,7 +190,7 @@ async function initGitRepo(): Promise<void> {
   await git('config', 'user.name', 'DAB Test');
   await git('config', 'user.email', 'dab-test@example.com');
   await git('config', 'commit.gpgsign', 'false');
-  // Force quoting so the runner must pass `-c core.quotePath=false`.
+  // Force quoting so the runner must use NUL parsing regardless of this setting.
   await git('config', 'core.quotePath', 'true');
   await git('add', '-A');
   await git('commit', '-m', 'base');
@@ -665,6 +668,169 @@ describe('generated gate runner change gate', { timeout: 60_000 }, () => {
     });
     const human = await runRunner([], { DAB_BIN: dab });
     expect(human.stdout).toContain('GATE change SKIP');
+  });
+
+  it('fails required when only an unclassified backend path changes', async () => {
+    await installChange({ mode: 'required', base: 'main', checks: ['tests'] });
+    await initGitRepo();
+    await commitChanges(['backend/worker.ts']);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('GATE change FAIL');
+    expect(result.stdout).toContain('unclassified changes');
+    expect(result.stdout).toContain('backend/worker.ts');
+  });
+
+  it('warns advisory for an unclassified path', async () => {
+    await installChange({ mode: 'advisory', base: 'main', checks: ['tests'] });
+    await initGitRepo();
+    await commitChanges(['backend/worker.ts']);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change WARN');
+    expect(result.stdout).toContain('unclassified changes');
+  });
+
+  it('fails check with --strict for an unclassified path', async () => {
+    await installChange({ mode: 'check', base: 'main', checks: ['tests'] });
+    await initGitRepo();
+    await commitChanges(['backend/worker.ts']);
+    const dab = await fakeDab(0);
+
+    const relaxed = await runRunner([], { DAB_BIN: dab });
+    expect(relaxed.code).toBe(0);
+    expect(relaxed.stdout).toContain('GATE change WARN');
+
+    const strict = await runRunner(['--strict'], { DAB_BIN: dab });
+    expect(strict.code).toBe(1);
+  });
+
+  it('fails required when code changes and another config path is unclassified', async () => {
+    await installChange({ mode: 'required', base: 'main', checks: ['tests'] });
+    await initGitRepo();
+    await commitChanges(['src/app.ts', 'backend/worker.ts']);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('GATE change FAIL');
+    expect(result.stdout).toContain('missing tests changes');
+    expect(result.stdout).toContain('unclassified changes');
+  });
+
+  it('passes when the unclassified path is explicitly ignored', async () => {
+    await installChange({
+      mode: 'advisory',
+      base: 'main',
+      checks: ['tests'],
+      ignore: ['backend/**'],
+    });
+    await initGitRepo();
+    await commitChanges(['backend/worker.ts']);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change PASS');
+    expect(result.stdout).toContain('no code changes');
+  });
+
+  it('treats .github, package.json and .agents/gates.yaml as other by default', async () => {
+    await installChange({ mode: 'advisory', base: 'main', checks: ['tests'] });
+    await initGitRepo();
+    await commitChanges([
+      '.github/workflows/ci.yml',
+      'package.json',
+      '.agents/gates.yaml',
+    ]);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change WARN');
+    expect(result.stdout).toContain('unclassified changes');
+    expect(result.stdout).toContain('.github/workflows/ci.yml');
+    expect(result.stdout).toContain('package.json');
+    expect(result.stdout).toContain('.agents/gates.yaml');
+  });
+
+  it('passes governance paths when the config puts them in paths.code', async () => {
+    await installChange({
+      mode: 'advisory',
+      base: 'main',
+      checks: ['tests'],
+      paths: {
+        code: [
+          'src/**', 'app/**', 'lib/**', 'packages/**', 'cmd/**', 'server/**',
+          '.github/**', '**/package.json', '.agents/gates.yaml',
+        ],
+      },
+    });
+    await initGitRepo();
+    await commitChanges([
+      '.github/workflows/ci.yml',
+      'package.json',
+      '.agents/gates.yaml',
+      'test/app.test.ts',
+    ]);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change PASS');
+    expect(result.stdout).not.toContain('unclassified changes');
+  });
+
+  it('fails required for an untracked code file', async () => {
+    await installChange({ mode: 'required', base: 'main', checks: ['tests'] });
+    await initGitRepo();
+    await write('src/app.ts', 'untracked\n');
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('GATE change FAIL');
+    expect(result.stdout).toContain('missing tests changes');
+  });
+
+  it('passes required when an untracked test accompanies code', async () => {
+    await installChange({ mode: 'required', base: 'main', checks: ['tests'] });
+    await initGitRepo();
+    await write('src/app.ts', 'untracked\n');
+    await write('test/app.test.ts', 'untracked\n');
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change PASS');
+  });
+
+  it('escapes newline and control characters in unclassified path output', async () => {
+    await installChange({ mode: 'advisory', base: 'main', checks: ['tests'] });
+    await initGitRepo();
+    await commitChanges(['backend/line\nbreak.ts', 'backend/ctrl\u0001.ts']);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change WARN');
+    expect(result.stdout).toContain('backend/line\\nbreak.ts');
+    expect(result.stdout).toContain('backend/ctrl\\u0001.ts');
+    expect(result.stdout.split('\n').filter((line) => line.startsWith('GATE change')))
+      .toHaveLength(1);
   });
 
   it('skips an old snapshot with no change section', async () => {

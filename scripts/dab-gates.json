@@ -1,8 +1,8 @@
 {
   "version": 1,
   "generated": {
-    "dabVersion": "0.1.4",
-    "sha256": "27137a41ab502bd07596683264ef1174658695182e0ebcf025f2d2216d689d8f"
+    "dabVersion": "0.1.5",
+    "sha256": "c352bb0506be8d3146b3a85498ff9992949c20a44d653eb80d9cbcff6964cc11"
   },
   "gates": {
     "source": {
@@ -41,7 +41,10 @@
           "lib/**",
           "packages/**",
           "cmd/**",
-          "server/**"
+          "server/**",
+          ".github/**",
+          "**/package.json",
+          ".agents/gates.yaml"
         ],
         "tests": [
           "**/test/**",
