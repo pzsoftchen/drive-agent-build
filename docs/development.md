@@ -32,6 +32,7 @@ pnpm test
 5. Update English and Chinese docs and the `.i18n.yaml` record.
 6. Run `pnpm doc-sync`.
 7. Run `node dist/cli.js detect`.
+8. Run `node scripts/dab-check.mjs`; if the change fixes a recurring review correction, add or promote a project gate and remove the old example it replaces.
 
 ## Generated configuration
 

@@ -11,5 +11,6 @@ description: Delivers one scoped DAB feature with failing tests, implementation,
 5. Implement the smallest change.
 6. Run `pnpm test` and `pnpm typecheck`.
 7. Update English and Chinese docs and the pairing record.
-8. Run `pnpm doc-sync`.
-9. Summarize changed files, tests and risk.
+8. If the change fixes a recurring review correction, add or promote a project gate and remove or update the old example it replaces.
+9. Run `pnpm doc-sync`.
+10. Summarize changed files, tests and risk.

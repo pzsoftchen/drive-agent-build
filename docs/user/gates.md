@@ -64,6 +64,27 @@ gates:
 
 `check` and `advisory` currently share runner behavior. Use `check` for a check the project intends to promote, and `advisory` for optional or expensive work.
 
+## When to add a gate
+
+A recurring review correction is a signal to add a gate. Prefer a check or a model change over a prose rule.
+
+1. Add the check as a project command or script. Start with `mode: check` while the rule is stabilizing.
+2. Remove or fix the existing violations before promoting the gate; do not leave old examples for the next agent.
+3. Promote to `mode: required` when the check is stable and the project intends to enforce it.
+4. If the rule cannot be checked, write it in `AGENTS.md` or a skill as a behavioral rule and record why.
+
+A project-owned verification command can use a gate slot. The command runs from the project root; DAB executes it but does not implement the driver:
+
+```yaml
+  code:
+    commands:
+      lint:
+        command: pnpm verify:ui
+        mode: check
+```
+
+Use `test` for a test suite and `lint` for a check or verification script. `advisory` is for optional or expensive work, not for a rule the project plans to enforce. See [Engineering discipline](../concepts/engineering-discipline.md) for the promotion path.
+
 ## Commands and exit codes
 
 ```bash

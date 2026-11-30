@@ -45,6 +45,7 @@ This file is an AGENTS file: it is written in English only and is exempt from tr
 - Human-facing documents in this repository remain paired English and Simplified Chinese; [.agents/rules/docs-bilingual.md](../.agents/rules/docs-bilingual.md) owns the pair structure, update rule and translation prohibitions.
 - Use relative links to files that exist. Never use absolute links or link to an example that is not in the repository.
 - State each rule and fact once; link to the owner instead of copying it.
+- When a change replaces a documented pattern, update or remove the old example in the same change.
 - Prefer concrete identifiers, paths and commands over adjectives.
 - Agent instructions, skills and roles are English single-source and covered by link, wrap and configured budget gates.
 
@@ -59,6 +60,8 @@ Remove these before finishing:
 - Reasoning traces, speculation and self-review commentary.
 - Paragraph walls, repeated conclusions and duplicated summaries.
 - Emphasis inflation: bold text, exclamation marks and callouts that add no meaning.
+- Documentation created to justify a change instead of recording a decision; new documentation needs an owner, evidence and a link from the owner document.
+- Deprecated examples or workarounds left in place as patterns for the next agent.
 - Placeholder content, including `TODO(owner): question` markers that this change can answer; keep a marker only for an open owner question.
 
 ## Verification

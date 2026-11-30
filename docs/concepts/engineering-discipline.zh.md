@@ -31,6 +31,18 @@ DAB 把工程纪律当作产品面，而不是留在提示词里的建议。没�
 
 行为约定不是强制门禁。文档不得把行为约定写成已经强制。
 
+## 提升路径
+
+默认方向是 `behavioral` → `check` → `gate`。能被检查的规则不应停留在 prose。
+
+- `behavioral` 规则必须说明为什么不能变成 `check`，或计划何时提升。
+- `check` 规则应写明由哪个 `dab detect` 或 [项目门禁](../user/gates.zh.md) 检查报告。
+- `gate` 规则必须通过 CLI 或 CI 检查失败。
+
+Project gates 使用 `advisory`、`check` 和 `required` 模式：`check` 是提升阶段，`required` 是已强制的门禁。`advisory` 用于可选或高成本工作，不用于项目打算强制的规则。
+
+提升是默认方向。降级需要记录原因。
+
 ## 可移植性
 
 Common facts 位于 `.agents/`，保持目标中立。Provider 专属策略位于 `.agents/adapters/<provider>.yaml`；adapter 只把事实映射到目标，绝不拥有 agent、skill 或 rule 定义。

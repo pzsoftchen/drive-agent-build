@@ -12,7 +12,7 @@ The route has four layers. A layer is not complete because a release shipped; it
 |---|---|---|---|---|
 | L1 Config governance and target isolation | Configuration drifts across targets, generated files are edited by hand, and target-specific semantics leak into shared instructions. | Authored source, per-target projections, ownership records, drift detection, adapter overlays. | `detect --strict` is clean; `normalize` is idempotent; foreign edits are detected without silent overwrite; common fact discovery does not read provider overlays; shared instructions are passed through without target-specific injection; the cross-agent contract test passes. | Claude Code implementation released; common fact discovery is provider-independent and the cross-agent contract test passes. |
 | L2 Engineering discipline | Rules live in prompts and conversations and cannot be reproduced. | Explicit rules with enforcement levels; docs, notes and managed skills; project gates where possible. | Every rule has an enforcement level; every gate rule has a check; behavioral rules are labeled; target-specific rules live in adapter overlays. | Practice layer and project gates released; same-change gate implemented pre-release; enforcement matrix documented in [Engineering discipline](concepts/engineering-discipline.md). |
-| L3 Single-task delivery | Agent activity is confused with accepted work; acceptance is not reproducible. | Task evidence, fixed task suite, baseline comparison and stable harness events. | Three existing-repository tasks with deterministic tests; baseline comparison; recorded time, attempts, cost, interventions and scope violations. | Planned for v0.2. |
+| L3 Single-task delivery | Agent activity is confused with accepted work; acceptance is not reproducible. | Task evidence, fixed task suite, baseline comparison and stable harness events. | Three existing-repository tasks with deterministic tests and a feature map; evidence artifacts and verification depth; baseline comparison; recorded time, attempts, generation/verification cost split, interventions, scope violations, revert rate and follow-up fixes. | Planned for v0.2. |
 | L4 Goal-level delivery | Decomposition, integration, overall acceptance and cross-task learning have no model. | DAB goal loop, only after L3 evidence. | Real DAD use produces recurring goal-level failures; a minimal prototype addresses them. | Research; not scheduled. |
 
 A status is a snapshot, not a gate. The evidence gate decides whether a layer is validated.
@@ -72,8 +72,9 @@ A status is a snapshot, not a gate. The evidence gate decides whether a layer is
 - This is the next milestone. It validates one development task at a time and does not prove DAB.
 - Add `dab run --record` for a single development task.
 - Add `dab eval --suite <id> --compare baseline`.
-- Use three existing-repository feature tasks with deterministic tests.
-- Record time, attempts, cost, interventions and scope violations.
+- Use three existing-repository feature tasks with deterministic tests and a feature map.
+- Record evidence artifacts and verification depth for each task.
+- Record time, attempts, generation/verification cost split, interventions, scope violations, revert rate and follow-up fixes.
 - Require stable harness events for attempts, tool activity, evidence, permissions and budgets before implementing this phase.
 - Status: planned; next.
 
@@ -101,6 +102,7 @@ DAB is not a scheduled implementation phase. Research starts only when DAD pract
 
 - Run DAD on enough real projects and tasks to establish its failure profile.
 - Identify failures caused by multi-task decomposition, integration or overall acceptance rather than a single task loop.
+- Treat verification cost and trust scaling as part of the research question: more tasks or agents multiply repair cost when the inner loop is not constrained.
 - Prototype only the smallest goal-level loop needed to address observed failures.
 - Do not commit to a task graph, `GoalRun`, `TaskRun` or cross-task learning model before that evidence exists.
 - Status: unscheduled research.
