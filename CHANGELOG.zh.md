@@ -6,6 +6,7 @@
 
 - 加固可选的 `change` gate。未分类路径现在会让 `required` 失败，并在 `check`/`advisory` 下产生 warning；本地 diff 纳入未跟踪文件；git 路径使用 NUL 分隔；治理文件不再默认 ignore。运行 `dab normalize` 更新未修改的较旧 runner；被修改、较新和无版本的 runner 保留旧行为。
 - DAB 自己的 CI 现在用本地构建的 binary 运行 `node scripts/dab-check.mjs --strict`。项目仍自行负责 CI 接线；DAB 不生成 CI 文件。
+- `dab detect` 推荐 `superpowers@claude-plugins-official` 插件。已安装并启用时报告 OK；缺失或禁用时报告非 strict warning，并给出 install 或 enable 命令。DAB 从不安装插件，也不保存插件状态。
 - 仍可把 `change.mode` 设为 `off` 或移除 CI runner；`paths.code` 不是 branch protection 或外部审计边界。
 - 没有 schema 变更，也没有新增 `dab` 命令。
 

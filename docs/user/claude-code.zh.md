@@ -67,6 +67,15 @@ targets:
 - 每个已安装副本带 `<!-- dab-skill: <name>@<version> sha256=<hash> -->` 标记。`dab init` 只安装缺失 skills。`dab normalize` 更新 marker 版本较旧且未修改的副本，并在无 hash 的 legacy marker 去掉后 body 与当前模板一致时迁移它。已修改副本、较新或无法比较的版本、缺失 marker、marker 不匹配和 body 不同的 legacy marker 会保留并警告；受管更新不创建备份。
 - `dab detect` 报告 current、stale、newer、modified、legacy、unversioned 和 marker-mismatch 状态。`practice.skill-stale` 会让 `--strict` 失败；保留类状态不会。
 
+## 推荐插件：superpowers
+
+- DAB 推荐 `superpowers` Claude Code 插件，但不强制依赖。`dab detect` 通过 `claude plugin list --json` 检查 `superpowers@claude-plugins-official`。
+- 已安装并启用时报告 `[OK] superpowers`；缺失或禁用时报告非 strict warning，并给出 `next` 命令：
+  - 缺失：`claude plugin install superpowers@claude-plugins-official`
+  - 禁用：`claude plugin enable superpowers@claude-plugins-official`
+- 该 warning 不会让 `--strict` 失败；使用其他 workflow 的项目可以忽略。
+- DAB 从不安装插件、不访问网络，也不把插件状态写进项目。DAB 只读取命令输出；插件列表是机器本地的。命令不可用时 `dab detect` 省略该行，而不是声称插件缺失。
+
 ## 项目门禁
 
 - `dab init` 和 `dab normalize` 生成 project-only 的 `.agents/gates.yaml`、`scripts/dab-check.mjs` 和 `scripts/dab-gates.json`。Claude Code 不读取这些文件；它们是项目本地和 CI 的门禁入口。

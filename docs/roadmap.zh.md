@@ -74,6 +74,7 @@ DAB 是长期方向。产品路线先走 DAD：先证明单个开发任务能够
 - 推进：L2。
 - `change` gate 对未分类路径报告，而不是静默通过；本地 diff 纳入未跟踪文件；使用 NUL 读取 git 路径；治理文件保持显式分类。
 - DAB 在自己的 CI 中用本地构建的 binary 运行生成的项目 runner；生成项目 CI 仍不在产品范围内。
+- `dab detect` 推荐 `superpowers@claude-plugins-official` Claude Code 插件，并给出非 strict 的 install 或 enable 提示；它从不安装插件。
 - 状态：已于 2026-11-30 发布 `v0.1.5`。
 
 ### v0.2 DAD 任务证据

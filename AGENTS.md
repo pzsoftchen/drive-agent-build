@@ -80,3 +80,4 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 - [Agent Note 0010](.agents/notes/implemented/architecture/2026-11-30-agents-writing-skill.md)
 - [Agent Note 0011](.agents/notes/implemented/architecture/2026-11-30-provider-scoped-facts.md)
 - [Agent Note 0012](.agents/notes/implemented/architecture/2026-11-30-g9-hardening.md)
+- [Agent Note 0013](.agents/notes/implemented/architecture/2026-11-30-superpowers-plugin.md)

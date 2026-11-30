@@ -6,6 +6,7 @@ import { initializeProject } from '../../src/commands/init.ts';
 import { normalizeProject } from '../../src/commands/normalize.ts';
 import type { CommandRunner } from '../../src/core/command.ts';
 import { DAB_VERSION } from '../../src/core/version.ts';
+import { SUPERPOWERS_PLUGIN_ID } from '../../src/adapter/claude-code/superpowers.ts';
 import { renderGateRunner } from '../../src/init/gate-runner-template.ts';
 import {
   AUTHORING_SKILL_NAMES,
@@ -1278,6 +1279,137 @@ describe('runDetect', () => {
       expect.objectContaining({ group: 'Instructions', label: 'CLAUDE.md', status: 'error' }),
     ]));
     expect(result.nextActions).toEqual([]);
+  });
+
+  it('reports superpowers as OK when the recommended plugin is enabled', async () => {
+    const project = await initialized();
+    await completePractice(project);
+    const runner: CommandRunner = async (_cmd, args) => {
+      if (args[0] === '--version') {
+        return { stdout: '2.1.325 (Claude Code)\n', stderr: '', exitCode: 0 };
+      }
+      if (args[0] === 'plugin') {
+        return {
+          stdout: JSON.stringify([
+            { id: SUPERPOWERS_PLUGIN_ID, version: '7.0.2', enabled: true },
+          ]),
+          stderr: '',
+          exitCode: 0,
+        };
+      }
+      return { stdout: '', stderr: '', exitCode: 0 };
+    };
+
+    const result = await detectProject(detectOptions(project, runner));
+
+    expect(result.checklist).toContainEqual(expect.objectContaining({
+      group: 'Skills',
+      label: 'superpowers',
+      status: 'ok',
+      detail: expect.stringContaining('7.0.2'),
+    }));
+    expect((await detectProject({ ...detectOptions(project, runner), strict: true })).exitCode)
+      .toBe(0);
+  });
+
+  it('warns with an install command when superpowers is missing', async () => {
+    const project = await initialized();
+    await completePractice(project);
+    const runner: CommandRunner = async (_cmd, args) => {
+      if (args[0] === '--version') {
+        return { stdout: '2.1.325 (Claude Code)\n', stderr: '', exitCode: 0 };
+      }
+      if (args[0] === 'plugin') {
+        return { stdout: '[]', stderr: '', exitCode: 0 };
+      }
+      return { stdout: '', stderr: '', exitCode: 0 };
+    };
+
+    const result = await detectProject(detectOptions(project, runner));
+
+    expect(result.checklist).toContainEqual(expect.objectContaining({
+      group: 'Skills',
+      label: 'superpowers',
+      status: 'warn',
+      detail: expect.stringContaining('recommended'),
+      next: 'claude plugin install superpowers@claude-plugins-official',
+    }));
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'plugin.superpowers-missing',
+      severity: 'warning',
+      file: 'superpowers',
+    }));
+    expect((await detectProject({ ...detectOptions(project, runner), strict: true })).exitCode)
+      .toBe(0);
+  });
+
+  it('warns with an enable command when superpowers is disabled', async () => {
+    const project = await initialized();
+    await completePractice(project);
+    const runner: CommandRunner = async (_cmd, args) => {
+      if (args[0] === '--version') {
+        return { stdout: '2.1.325 (Claude Code)\n', stderr: '', exitCode: 0 };
+      }
+      if (args[0] === 'plugin') {
+        return {
+          stdout: JSON.stringify([
+            { id: SUPERPOWERS_PLUGIN_ID, version: '7.0.2', enabled: false },
+          ]),
+          stderr: '',
+          exitCode: 0,
+        };
+      }
+      return { stdout: '', stderr: '', exitCode: 0 };
+    };
+
+    const result = await detectProject(detectOptions(project, runner));
+
+    expect(result.checklist).toContainEqual(expect.objectContaining({
+      group: 'Skills',
+      label: 'superpowers',
+      status: 'warn',
+      next: 'claude plugin enable superpowers@claude-plugins-official',
+    }));
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'plugin.superpowers-disabled',
+      severity: 'warning',
+    }));
+    expect((await detectProject({ ...detectOptions(project, runner), strict: true })).exitCode)
+      .toBe(0);
+  });
+
+  it('does not probe the plugin list when Claude Code is unavailable', async () => {
+    const project = await initialized();
+    let pluginProbed = false;
+    const runner: CommandRunner = async (_cmd, args) => {
+      if (args[0] === 'plugin') {
+        pluginProbed = true;
+      }
+      return { stdout: '', stderr: 'not installed', exitCode: 1 };
+    };
+
+    const result = await detectProject(detectOptions(project, runner));
+
+    expect(pluginProbed).toBe(false);
+    expect(result.checklist.some(
+      (entry) => entry.group === 'Skills' && entry.label === 'superpowers',
+    )).toBe(false);
+  });
+
+  it('omits the superpowers row when the plugin list cannot be read', async () => {
+    const project = await initialized();
+    const runner: CommandRunner = async (_cmd, args) => {
+      if (args[0] === '--version') {
+        return { stdout: '2.1.325 (Claude Code)\n', stderr: '', exitCode: 0 };
+      }
+      return { stdout: 'not-json', stderr: '', exitCode: 1 };
+    };
+
+    const result = await detectProject(detectOptions(project, runner));
+
+    expect(result.checklist.some(
+      (entry) => entry.group === 'Skills' && entry.label === 'superpowers',
+    )).toBe(false);
   });
 
   it('reports a global checklist without writing settings or gitignore', async () => {

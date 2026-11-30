@@ -131,7 +131,11 @@ function dedupe(diagnostics: readonly Diagnostic[]): Diagnostic[] {
   });
 }
 
-const ENVIRONMENT_WARNING_CODES = new Set(['backend.missing']);
+const ENVIRONMENT_WARNING_CODES = new Set([
+  'backend.missing',
+  'plugin.superpowers-missing',
+  'plugin.superpowers-disabled',
+]);
 
 const GROUP_BY_KIND: Record<TargetFactKind, string> = {
   instructions: 'Instructions',
@@ -151,6 +155,7 @@ const CODE_GROUP_PREFIXES: ReadonlyArray<readonly [string, string]> = [
   ['agents-md.', 'Instructions'],
   ['agent.', 'Agents'],
   ['skill.', 'Skills'],
+  ['plugin.', 'Skills'],
   ['rule.', 'Rules'],
   ['policy.', 'Policy'],
   ['hook.', 'Hooks'],
@@ -256,6 +261,10 @@ function nextFromHint(hint: string | undefined): string | undefined {
   }
   if (/\bnormalize\b/.test(hint)) {
     return 'dab normalize';
+  }
+  const pluginCommand = /\bclaude plugin (?:install|enable) [^\s`]+/.exec(hint);
+  if (pluginCommand !== null) {
+    return pluginCommand[0];
   }
   return undefined;
 }
