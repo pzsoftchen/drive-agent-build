@@ -32,6 +32,7 @@ pnpm test
 5. 更新英文、中文文档和 `.i18n.yaml` 记录。
 6. 运行 `pnpm doc-sync`。
 7. 运行 `node dist/cli.js detect`。
+8. 运行 `node scripts/dab-check.mjs`；如果这次变更修复了重复出现的 review 纠正，添加或提升 project gate，并移除被替换的旧例子。
 
 ## 生成配置
 

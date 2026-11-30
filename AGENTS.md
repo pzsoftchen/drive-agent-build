@@ -53,6 +53,7 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 7. Record important decisions in `.agents/notes/` with alternatives, consequences and verification.
 8. Use `feature-delivery` for scoped work and `doc-sync` when changing paired docs.
 9. Use `dab-agents-writing` to keep root `AGENTS.md` project facts and commands evidence-backed.
+10. When a review correction recurs, add or promote a project gate/check, or change the model so the mistake is hard to express; remove the old example the change replaces. Keep a prose rule only when neither is possible.
 
 ## Documentation
 

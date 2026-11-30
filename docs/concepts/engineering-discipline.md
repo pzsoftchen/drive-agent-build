@@ -31,6 +31,18 @@ The following rules form the default discipline model. A project can customize t
 
 A behavioral rule is not a gate. The documentation must not describe a behavioral rule as enforced.
 
+## Promotion path
+
+The default direction is `behavioral` → `check` → `gate`. A rule that can be checked should not stay in prose.
+
+- A `behavioral` rule must state why it cannot become a `check`, or when it will be promoted.
+- A `check` rule should name the `dab detect` or [Project gates](../user/gates.md) check that reports it.
+- A `gate` rule must fail through a CLI or CI check.
+
+Project gates use `advisory`, `check` and `required` modes: `check` is the promotion stage, and `required` is the enforced gate. `advisory` is for optional or expensive work, not for a rule the project intends to enforce.
+
+Promotion is the default. Demoting a rule needs a recorded reason.
+
 ## Portability
 
 Common facts live in `.agents/` and are target-neutral. Provider-specific policy lives in `.agents/adapters/<provider>.yaml`; adapters map facts into a target and never own agent, skill or rule definitions.

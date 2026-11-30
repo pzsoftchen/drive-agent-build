@@ -23,7 +23,7 @@ generated:
       instructions:
         path: .claude/CLAUDE.md
         mode: symlink
-        sha256: df1385903082cf2952934295a7eaf99be801dea451e8ca4419d808bd305d0332
+        sha256: 916d7f63493c82b3e903b9f6aa7921243e43e7a8189fc1ce4ad5aeeae3d3902e
       projections:
         - kind: agent
           name: implementer
@@ -72,7 +72,7 @@ generated:
           source: .agents/skills/feature-delivery
           target: .claude/skills/feature-delivery
           link: symlink
-          sourceSha256: 098e92c11f9dcabc2752e11b7871721b612ebb3921d03fd349028eee7f18d0ae
+          sourceSha256: 594c9cb9233ed16e5a9757b29d59062a2906b2b9805a331f27911f959032d57f
         - kind: rule
           name: docs-bilingual
           source: .agents/rules/docs-bilingual.md

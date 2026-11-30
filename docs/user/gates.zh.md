@@ -64,6 +64,27 @@ gates:
 
 `check` 和 `advisory` 当前共享 runner 行为。`check` 用于项目计划提升的检查，`advisory` 用于可选或高成本工作。
 
+## 何时添加门禁
+
+重复出现的 review 纠正是添加门禁的信号。优先选择检查或模型改动，而不是 prose 规则。
+
+1. 把检查加为项目命令或脚本。规则稳定前先用 `mode: check`。
+2. 提升门禁前，先移除或修复已有违规；不要把旧例子留给下一个 Agent。
+3. 当检查稳定且项目打算强制执行时，提升为 `mode: required`。
+4. 如果规则无法检查，把它写进 `AGENTS.md` 或 skill，作为行为约定，并记录原因。
+
+项目自己的验证命令可以使用门禁槽位。命令从项目根目录运行；DAB 执行它，但不实现 driver：
+
+```yaml
+  code:
+    commands:
+      lint:
+        command: pnpm verify:ui
+        mode: check
+```
+
+测试套件使用 `test`，检查或验证脚本使用 `lint`。`advisory` 用于可选或高成本工作，不用于项目打算强制的规则。提升路径见 [工程纪律](../concepts/engineering-discipline.zh.md)。
+
 ## 命令与退出码
 
 ```bash
