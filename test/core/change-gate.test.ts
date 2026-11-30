@@ -52,7 +52,7 @@ async function initRepo(root: string): Promise<void> {
   await git(root, 'config', 'user.name', 'DAB Test');
   await git(root, 'config', 'user.email', 'dab-test@example.com');
   await git(root, 'config', 'commit.gpgsign', 'false');
-  // Force quoting so the tests prove `-c core.quotePath=false` overrides it.
+  // Force quoting so the tests prove NUL parsing does not depend on the setting.
   await git(root, 'config', 'core.quotePath', 'true');
 }
 
@@ -277,14 +277,47 @@ describe('classifyChangePaths', () => {
     expect(changes.other).toEqual(['src/index.ts', '.claude/settings.json']);
   });
 
-  it('normalizes backslash paths to POSIX', () => {
+  it('keeps literal backslashes on POSIX and normalizes them on Windows', () => {
     const changes = classifyChangePaths(
       ['src\\app\\index.ts', 'test\\app.test.ts'],
       config(),
     );
 
-    expect(changes.code).toEqual(['src/app/index.ts']);
-    expect(changes.tests).toEqual(['test/app.test.ts']);
+    if (process.platform === 'win32') {
+      expect(changes.code).toEqual(['src/app/index.ts']);
+      expect(changes.tests).toEqual(['test/app.test.ts']);
+    } else {
+      expect(changes.tests).toEqual(['test\\app.test.ts']);
+      expect(changes.other).toEqual(['src\\app\\index.ts']);
+    }
+  });
+
+  it('leaves governance paths in other by default', () => {
+    const changes = classifyChangePaths(
+      ['.github/workflows/ci.yml', 'package.json', '.agents/gates.yaml'],
+      config(),
+    );
+
+    expect(changes.other).toEqual([
+      '.github/workflows/ci.yml',
+      'package.json',
+      '.agents/gates.yaml',
+    ]);
+    expect(changes.ignored).toEqual([]);
+  });
+
+  it('leaves arbitrary backend paths in other by default', () => {
+    const changes = classifyChangePaths(['backend/worker.ts', 'apps/api/main.ts'], config());
+
+    expect(changes.other).toEqual(['backend/worker.ts', 'apps/api/main.ts']);
+    expect(changes.code).toEqual([]);
+  });
+
+  it('classifies a path containing a control character', () => {
+    const changes = classifyChangePaths(['src/\u0001.ts'], config());
+
+    expect(changes.code).toEqual(['src/\u0001.ts']);
+    expect(changes.other).toEqual([]);
   });
 });
 
@@ -358,6 +391,20 @@ describe('evaluateChange', () => {
     expect(findings.map((finding) => finding.status)).toEqual(['skip', 'skip', 'skip']);
     expect(findings.every((finding) => finding.message.includes('no code'))).toBe(true);
   });
+
+  it('reports other as a warning finding from evaluateChange', () => {
+    const config = resolveGateChangeConfig({ mode: 'advisory' });
+    const changes = classifyChangePaths(['backend/worker.ts'], config);
+
+    const findings = evaluateChange(changes, config);
+
+    expect(findings).toContainEqual(expect.objectContaining({
+      check: 'other',
+      status: 'warn',
+    }));
+    expect(findings.find((finding) => finding.check === 'other')?.message)
+      .toContain('backend/worker.ts');
+  });
 });
 
 describe('shared change gate fixture matrix', () => {
@@ -377,15 +424,18 @@ describe('shared change gate fixture matrix', () => {
 
       const findings = evaluateChange(changes, config);
 
-      expect(findings.filter((finding) => finding.status === 'warn')
+      expect(findings.filter((finding) => finding.status === 'warn' && finding.check !== 'other')
         .map((finding) => finding.check)).toEqual(fixture.expected.missing);
-      expect(findings.every((finding) => finding.status === 'skip'))
+      expect(findings.filter((finding) => finding.check !== 'other')
+        .every((finding) => finding.status === 'skip'))
         .toBe(changes.code.length === 0);
-      expect(expectedChangeStatus(fixture, 'required')).toBe(
-        fixture.expected.missing.length === 0 || changes.code.length === 0
-          ? 'PASS'
-          : 'FAIL',
-      );
+      expect(findings.some((finding) => finding.check === 'other'))
+        .toBe(fixture.expected.other.length > 0);
+      const expectedRequired = fixture.expected.other.length > 0
+        || (changes.code.length > 0 && fixture.expected.missing.length > 0)
+        ? 'FAIL'
+        : 'PASS';
+      expect(expectedChangeStatus(fixture, 'required')).toBe(expectedRequired);
     });
   }
 });
@@ -401,6 +451,103 @@ describe('collectChangePaths', { timeout: 60_000 }, () => {
 
     expect(result.error).toBeUndefined();
     expect(result.paths).toEqual(FEATURE_PATHS);
+  });
+
+  it('includes untracked files while respecting .gitignore', async () => {
+    const root = await tempDir();
+    await initRepo(root);
+    await write(root, '.gitignore', 'ignored/\n');
+    await write(root, 'src/base.ts');
+    await commit(root, 'base');
+    await write(root, 'src/new.ts');
+    await write(root, 'ignored/out.js');
+
+    const result = await collectChangePaths({
+      root,
+      config: resolveGateChangeConfig({ mode: 'advisory', base: 'main' }),
+    });
+
+    expect(result.error).toBeUndefined();
+    expect(result.paths).toEqual(['src/new.ts']);
+  });
+
+  it('includes a staged new file exactly once', async () => {
+    const root = await tempDir();
+    await initRepo(root);
+    await write(root, 'src/base.ts');
+    await commit(root, 'base');
+    await write(root, 'src/staged.ts');
+    await git(root, 'add', 'src/staged.ts');
+
+    const result = await collectChangePaths({
+      root,
+      config: resolveGateChangeConfig({ mode: 'advisory', base: 'main' }),
+    });
+
+    expect(result.error).toBeUndefined();
+    expect(result.paths).toEqual(['src/staged.ts']);
+  });
+
+  it('parses quote, backslash and newline paths from NUL output', async () => {
+    const rawPaths = [
+      'src/a"b.ts',
+      'src/back\\slash.ts',
+      'src/line\nbreak.ts',
+    ];
+    const runner: CommandRunner = async (_cmd, args) => {
+      if (args[0] === 'merge-base') {
+        return { stdout: 'abc123\n', stderr: '', exitCode: 0 };
+      }
+      if (args[0] === 'ls-files') {
+        return { stdout: '', stderr: '', exitCode: 0 };
+      }
+      return { stdout: `${rawPaths.join('\0')}\0`, stderr: '', exitCode: 0 };
+    };
+
+    const result = await collectChangePaths({
+      root: '/repo',
+      config: resolveGateChangeConfig({ mode: 'advisory', base: 'main' }),
+      runner,
+    });
+
+    expect(result.error).toBeUndefined();
+    expect(result.paths).toEqual([...rawPaths].sort());
+  });
+
+  it('lets an untracked test satisfy the tests check', async () => {
+    const root = await tempDir();
+    await initRepo(root);
+    await write(root, 'src/base.ts');
+    await commit(root, 'base');
+    await write(root, 'src/app.ts');
+    await write(root, 'test/app.test.ts');
+
+    const config = resolveGateChangeConfig({ mode: 'required', base: 'main' });
+    const collected = await collectChangePaths({ root, config });
+    const changes = classifyChangePaths(collected.paths, config);
+    const findings = evaluateChange(changes, config);
+
+    expect(collected.error).toBeUndefined();
+    expect(changes.code).toEqual(['src/app.ts']);
+    expect(changes.tests).toEqual(['test/app.test.ts']);
+    expect(findings.find((finding) => finding.check === 'tests')?.status).toBe('pass');
+  });
+
+  it('scopes untracked files to the project subdirectory', async () => {
+    const repo = await tempDir();
+    await initRepo(repo);
+    await write(repo, 'project/src/base.ts');
+    await commit(repo, 'base');
+    await write(repo, 'project/src/untracked.ts');
+    await write(repo, 'outside/untracked.ts');
+
+    const result = await collectChangePaths({
+      root: join(repo, 'project'),
+      config: resolveGateChangeConfig({ mode: 'advisory', base: 'main' }),
+    });
+
+    expect(result.error).toBeUndefined();
+    expect(result.paths).toEqual(['src/untracked.ts']);
   });
 
   it('lets DAB_CHANGE_BASE override the configured base', async () => {
@@ -543,7 +690,7 @@ describe('collectChangePaths', { timeout: 60_000 }, () => {
     expect(result.error).toContain('spawn git ENOENT');
   });
 
-  it('strips CR, dedupes and sorts name-only output', async () => {
+  it('parses NUL-separated output, dedupes and sorts', async () => {
     const root = '/repo';
     const calls: Array<{ args: string[]; cwd?: string }> = [];
     const runner: CommandRunner = async (_cmd, args, opts) => {
@@ -551,13 +698,16 @@ describe('collectChangePaths', { timeout: 60_000 }, () => {
       if (args[0] === 'merge-base') {
         return { stdout: 'abc123\n', stderr: '', exitCode: 0 };
       }
+      if (args[0] === 'ls-files') {
+        return { stdout: 'src/a.ts\0src/untracked.ts\0', stderr: '', exitCode: 0 };
+      }
       if (args.includes('--cached')) {
-        return { stdout: 'src/z.ts\r\n', stderr: '', exitCode: 0 };
+        return { stdout: 'src/z.ts\0', stderr: '', exitCode: 0 };
       }
       if (args.some((arg) => arg.endsWith('...HEAD'))) {
-        return { stdout: 'src/b.ts\r\nsrc/a.ts\r\n', stderr: '', exitCode: 0 };
+        return { stdout: 'src/b.ts\0src/a.ts\0', stderr: '', exitCode: 0 };
       }
-      return { stdout: 'src/a.ts\r\nsrc/c.ts\r\n', stderr: '', exitCode: 0 };
+      return { stdout: 'src/a.ts\0src/c.ts\0', stderr: '', exitCode: 0 };
     };
 
     const result = await collectChangePaths({
@@ -566,29 +716,32 @@ describe('collectChangePaths', { timeout: 60_000 }, () => {
       runner,
     });
 
-    expect(result).toEqual({ paths: ['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/z.ts'] });
+    expect(result).toEqual({
+      paths: ['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/untracked.ts', 'src/z.ts'],
+    });
     expect(calls).toEqual([
       { args: ['merge-base', '--', 'main', 'HEAD'], cwd: root },
       {
         args: [
-          '-c', 'core.quotePath=false',
-          'diff', '--name-only', '--diff-filter=ACMR', '--relative',
+          'diff', '--name-only', '-z', '--diff-filter=ACMR', '--relative',
           'abc123...HEAD',
         ],
         cwd: root,
       },
       {
         args: [
-          '-c', 'core.quotePath=false',
-          'diff', '--cached', '--name-only', '--diff-filter=ACMR', '--relative',
+          'diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR', '--relative',
         ],
         cwd: root,
       },
       {
         args: [
-          '-c', 'core.quotePath=false',
-          'diff', '--name-only', '--diff-filter=ACMR', '--relative',
+          'diff', '--name-only', '-z', '--diff-filter=ACMR', '--relative',
         ],
+        cwd: root,
+      },
+      {
+        args: ['ls-files', '--others', '--exclude-standard', '-z'],
         cwd: root,
       },
     ]);
