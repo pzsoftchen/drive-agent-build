@@ -31,12 +31,13 @@ Status: implemented
 - Provider 专属事实变得显式，不再泄漏到其他 target 的投影或 neutral view。
 - 一个事实对每个 target 是全有或全无。被多个 target 共享的字段需要公共分类，或未来的逐字段 overlay。
 - Claude adapter 过滤投影并报告 `not-applicable` 状态；公共事实发现仍返回所有事实。
+- 当 authored 事实被 scoped 到 Claude 之外时，adoption 不导入物理 `.claude` 条目；报告 `adoption.provider-scoped`，并保留条目供手动移除。
 - providers 字段仍留在公共文件中，并随文件一起投影。如果某个 target 拒绝未知 frontmatter，就需要生成产物，这属于未来的 overlay 工作。
 - 完整 Codex 和 DSH adapter 仍在 v0.4；`providers` 是它们将消费的声明。
 
 ## Verification
 
-- `pnpm test`：74 个测试文件、1081 个测试通过。
+- `pnpm test`：74 个测试文件、1085 个测试通过。
 - `pnpm typecheck`：无错误。
 - `pnpm doc-sync`：无问题。
 - `node dist/cli.js detect --strict`：`27/28 (96%)`，退出码 `0`；剩余 warning 是既有的非 strict CI gate 引用。

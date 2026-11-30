@@ -147,6 +147,23 @@ afterEach(async () => {
 });
 
 describe('normalizeProject', () => {
+  it('removes a managed projection when its fact is scoped away from Claude', async () => {
+    const project = await projectFixture();
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+    expect(await lstatOrNull(join(project.root, '.claude/agents/reviewer.md'))).not.toBeNull();
+
+    await writeProjectFile(
+      project.root,
+      '.agents/agents/reviewer.md',
+      '---\nname: reviewer\ndescription: Reviews changes.\nproviders: [codex]\ntools: Read, Grep, Glob\n---\nReview.\n',
+    );
+
+    const result = await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    expect(result.ok).toBe(true);
+    expect(await lstatOrNull(join(project.root, '.claude/agents/reviewer.md'))).toBeNull();
+  });
+
   it('keeps a missing Claude overlay a configuration error', async () => {
     const project = await projectFixture();
     await rm(join(project.root, '.agents/adapters/claude-code.yaml'));

@@ -148,6 +148,25 @@ describe('detectProject', () => {
     expect(result.targets.map((item) => item.provider)).toEqual(['claude-code']);
   });
 
+  it('does not report provider fields in a fresh init', async () => {
+    const root = await makeTempDir('dab-detect-init-provider-');
+    projects.push({
+      root,
+      agents: join(root, '.agents'),
+      claude: join(root, '.claude'),
+    });
+    const init = await initializeProject({ cwd: root, runner: goodRunner });
+    expect(init.ok).toBe(true);
+
+    const result = await detectProject({
+      cwd: root,
+      home: dirname(root),
+      runner: goodRunner,
+    });
+
+    expect(result.diagnostics.filter((item) => item.code === 'agent.provider-field')).toEqual([]);
+  });
+
   it('omits optional hooks and memory entries from a project that has none', async () => {
     const root = await makeTempDir('dab-detect-empty-');
     projects.push({

@@ -22,6 +22,7 @@ const AGENT_FRONTMATTER_FIELDS = Object.keys(AgentFrontmatterSchema.shape);
 const AGENT_PROVIDER_FIELDS = [
   'model',
   'permissionMode',
+  'skills',
   'maxTurns',
   'autoCompactWindow',
   'mcpServers',

@@ -343,7 +343,7 @@ export async function applyProjectionActions(
     }
     await assertParentInsideRoot(root, action.projection.target);
     if (options.sourceRoot !== undefined) {
-      await assertRealPathNotInside(root, action.projection.target, options.sourceRoot);
+      await assertRealPathNotInside(root, dirname(action.projection.target), options.sourceRoot);
     }
     const targetAbs = resolveInside(root, action.projection.target);
     switch (action.type) {

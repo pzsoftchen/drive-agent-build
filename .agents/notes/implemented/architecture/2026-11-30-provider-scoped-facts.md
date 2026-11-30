@@ -31,12 +31,13 @@ Common facts could carry Claude-specific frontmatter while being projected to ev
 - Provider-specific facts are explicit and no longer leak into other targets' projections or neutral views.
 - A fact is all-or-nothing per target. A field shared by multiple targets needs a common classification or a future per-field overlay.
 - The Claude adapter filters projections and reports `not-applicable` statuses; the common fact discovery still returns all facts.
+- Adoption does not import a physical `.claude` entry when the authored fact is scoped away from Claude; it reports `adoption.provider-scoped` and leaves the entry for manual removal.
 - The providers field remains in the common file and is projected with it. A target that rejects unknown frontmatter would need a generated artifact, which is part of the future overlay work.
 - Full Codex and DSH adapters remain v0.4; `providers` is the declaration they will consume.
 
 ## Verification
 
-- `pnpm test`: 74 files, 1081 tests pass.
+- `pnpm test`: 74 files, 1085 tests pass.
 - `pnpm typecheck`: no errors.
 - `pnpm doc-sync`: no issues.
 - `node dist/cli.js detect --strict`: `27/28 (96%)`, exit `0`; the remaining warning is the pre-existing non-strict CI gate reference.

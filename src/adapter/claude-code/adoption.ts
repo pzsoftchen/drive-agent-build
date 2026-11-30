@@ -23,6 +23,8 @@ import { isAuthoredPathProblem } from '../../core/practice-paths.ts';
 import { discoverAgents, validateAgentSource } from '../../model/agents.ts';
 import { DiagnosticCodes } from '../../model/diagnostics-codes.ts';
 import { getGeneratedTarget } from '../../model/project-manifest.ts';
+import { isFactApplicable } from '../../model/providers.ts';
+import type { FactProviders } from '../../model/schemas.ts';
 import type { Scope } from '../../model/scope.ts';
 import { discoverSkills, validateSkillSource } from '../../model/skills.ts';
 import type { DiscoveryResult, ProjectManifest } from '../../model/types.ts';
@@ -65,6 +67,7 @@ const AdoptionCodes = {
   sourceSymlinkEscape: 'adoption.source-symlink-escape',
   targetExists: 'adoption.target-exists',
   targetMissing: 'adoption.target-missing',
+  providerScoped: 'adoption.provider-scoped',
 } as const;
 
 function errorMessage(error: unknown): string {
@@ -281,7 +284,7 @@ interface CandidatePlan {
 
 async function planAgents(
   input: ClaudeAdoptionInput,
-  authored: ReadonlyMap<string, string>,
+  authored: ReadonlyMap<string, AuthoredFact>,
   managed: ReadonlySet<string>,
 ): Promise<CandidatePlan> {
   const sourceDir = join(input.claudeRoot, 'agents');
@@ -356,6 +359,18 @@ async function planAgents(
       entryDiagnostics.push(nameMismatch('agent', source, validated.item.name, entry.name));
     }
 
+    const authoredFact = authored.get(validated.item.name);
+    if (authoredFact !== undefined && !isFactApplicable(authoredFact.providers, 'claude-code')) {
+      diagnostics.push({
+        code: AdoptionCodes.providerScoped,
+        severity: 'error',
+        message: `agent ${validated.item.name} is scoped away from claude-code; the physical .claude entry is not imported`,
+        file: source,
+        hint: `Remove ${source} or add claude-code to the agent providers.`,
+      });
+      continue;
+    }
+
     const existing = names.get(validated.item.name);
     if (existing !== undefined) {
       diagnostics.push(
@@ -369,7 +384,7 @@ async function planAgents(
     // Copying a different `.claude` file into `.agents` must not introduce a
     // name already used by an authored agent. The same file/target pair is the
     // existing-entry case and stays importable.
-    const authoredFile = authored.get(validated.item.name);
+    const authoredFile = authoredFact?.file;
     if (authoredFile !== undefined && authoredFile !== target) {
       diagnostics.push(
         ...entryDiagnostics,
@@ -428,7 +443,7 @@ async function planAgents(
 
 async function planSkills(
   input: ClaudeAdoptionInput,
-  authored: ReadonlyMap<string, string>,
+  authored: ReadonlyMap<string, AuthoredFact>,
   managed: ReadonlySet<string>,
 ): Promise<CandidatePlan> {
   const sourceDir = join(input.claudeRoot, 'skills');
@@ -499,6 +514,18 @@ async function planSkills(
       entryDiagnostics.push(nameMismatch('skill', source, validated.item.name, entry.name));
     }
 
+    const authoredFact = authored.get(validated.item.name);
+    if (authoredFact !== undefined && !isFactApplicable(authoredFact.providers, 'claude-code')) {
+      diagnostics.push({
+        code: AdoptionCodes.providerScoped,
+        severity: 'error',
+        message: `skill ${validated.item.name} is scoped away from claude-code; the physical .claude entry is not imported`,
+        file: source,
+        hint: `Remove ${source} or add claude-code to the skill providers.`,
+      });
+      continue;
+    }
+
     const existing = names.get(validated.item.name);
     if (existing !== undefined) {
       diagnostics.push(
@@ -509,7 +536,7 @@ async function planSkills(
     }
     names.set(validated.item.name, source);
 
-    const authoredDir = authored.get(validated.item.name);
+    const authoredDir = authoredFact?.file;
     if (authoredDir !== undefined && authoredDir !== target) {
       diagnostics.push(
         ...entryDiagnostics,
@@ -614,9 +641,14 @@ async function planSkills(
   return { entries, diagnostics };
 }
 
+interface AuthoredFact {
+  file: string;
+  providers?: FactProviders;
+}
+
 interface AuthoredFacts {
-  agents: Map<string, string>;
-  skills: Map<string, string>;
+  agents: Map<string, AuthoredFact>;
+  skills: Map<string, AuthoredFact>;
   diagnostics: Diagnostic[];
 }
 
@@ -650,16 +682,16 @@ async function authoredFacts(input: ClaudeAdoptionInput): Promise<AuthoredFacts>
     discoverAuthored(input.root, () => discoverAgents(input.root, input.agentsRoot)),
     discoverAuthored(input.root, () => discoverSkills(input.root, input.agentsRoot)),
   ]);
-  const agentNames = new Map<string, string>();
+  const agentNames = new Map<string, AuthoredFact>();
   for (const item of agents.items) {
     if (!agentNames.has(item.name)) {
-      agentNames.set(item.name, item.file);
+      agentNames.set(item.name, { file: item.file, providers: item.providers });
     }
   }
-  const skillNames = new Map<string, string>();
+  const skillNames = new Map<string, AuthoredFact>();
   for (const item of skills.items) {
     if (!skillNames.has(item.name)) {
-      skillNames.set(item.name, item.dir);
+      skillNames.set(item.name, { file: item.dir, providers: item.providers });
     }
   }
   // Only skill discovery is fault-isolated per entry. Agent diagnostics keep

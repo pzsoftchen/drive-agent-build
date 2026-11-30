@@ -238,11 +238,11 @@ export async function explainPolicy(options: PolicyExplainOptions): Promise<Poli
         { hint: 'Run dab policy explain without --agent to inspect the project policy.' },
       );
     }
-    if (!isFactApplicable(agent.providers, 'claude-code')) {
+    if (!isFactApplicable(agent.providers, target.provider)) {
       throw new UsageError(
-        `agent ${agent.name} is not applicable to claude-code`,
+        `agent ${agent.name} is not applicable to ${target.provider}`,
         'agent.not-applicable',
-        { hint: 'Remove the agent from the providers list or select a target that includes it.' },
+        { hint: `Add ${target.provider} to the agent's providers list or remove the providers list.` },
       );
     }
     diagnostics.push(...checkAgentHooks([agent], hooks.items));

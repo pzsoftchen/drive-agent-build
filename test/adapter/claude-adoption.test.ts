@@ -96,6 +96,56 @@ describe('planClaudeAdoption', () => {
     expect(differs).toMatchObject({ severity: 'warning' });
   });
 
+  it('does not import a physical agent scoped away from claude-code', async () => {
+    const fixture = await project();
+    await writeProjectFile(
+      fixture.root,
+      '.agents/agents/codex-only.md',
+      '---\nname: codex-only\ndescription: Codex only.\nproviders: [codex]\n---\nCodex.\n',
+    );
+    await writeProjectFile(
+      fixture.root,
+      '.claude/agents/codex-only.md',
+      agent('codex-only', 'Codex only.', 'Codex.'),
+    );
+
+    const result = await plan(fixture);
+
+    expect(result.entries).toEqual([]);
+    expect(result.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: 'adoption.provider-scoped',
+        severity: 'error',
+        file: '.claude/agents/codex-only.md',
+      }),
+    ]));
+  });
+
+  it('does not import a physical skill scoped away from claude-code', async () => {
+    const fixture = await project();
+    await writeProjectFile(
+      fixture.root,
+      '.agents/skills/codex-only/SKILL.md',
+      '---\nname: codex-only\ndescription: Codex only.\nproviders: [codex]\n---\nCodex.\n',
+    );
+    await writeProjectFile(
+      fixture.root,
+      '.claude/skills/codex-only/SKILL.md',
+      skill('codex-only', 'Codex only.', 'Codex.'),
+    );
+
+    const result = await plan(fixture);
+
+    expect(result.entries).toEqual([]);
+    expect(result.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: 'adoption.provider-scoped',
+        severity: 'error',
+        file: '.claude/skills/codex-only',
+      }),
+    ]));
+  });
+
   it('plans a skill directory import and warns about extra files', async () => {
     const fixture = await project();
     await writeProjectFile(
