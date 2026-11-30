@@ -5,7 +5,13 @@ import { sha256 } from '../../src/core/hash.ts';
 import { toPosix } from '../../src/core/paths.ts';
 import type { CommonFacts } from '../../src/model/facts.ts';
 import { parseFrontmatter } from '../../src/model/frontmatter.ts';
-import type { HookSpec, PolicySpec, ProjectPaths } from '../../src/model/types.ts';
+import { isFactApplicable } from '../../src/model/providers.ts';
+import type {
+  HookSpec,
+  PolicySpec,
+  ProjectPaths,
+  TargetProvider,
+} from '../../src/model/types.ts';
 
 export interface NeutralAgentFact {
   name: string;
@@ -47,9 +53,11 @@ export async function neutralView(
   root: string,
   paths: ProjectPaths,
   facts: CommonFacts,
+  provider: TargetProvider,
 ): Promise<NeutralView> {
   const instructionsText = await readTextFile(paths.instructions);
   const agents = facts.agents.items
+    .filter((item) => isFactApplicable(item.providers, provider))
     .map((item): NeutralAgentFact => ({
       name: item.name,
       description: item.description,
@@ -57,18 +65,21 @@ export async function neutralView(
     }))
     .sort((left, right) => compareStrings(left.name, right.name));
 
-  const skills = await Promise.all(facts.skills.items.map(async (item): Promise<NeutralSkillFact> => {
-    const text = await readTextFile(join(root, item.file));
-    const parsed = parseFrontmatter(text, item.file);
-    return {
-      name: item.name,
-      description: item.description,
-      body: parsed.body,
-    };
-  }));
+  const skills = await Promise.all(facts.skills.items
+    .filter((item) => isFactApplicable(item.providers, provider))
+    .map(async (item): Promise<NeutralSkillFact> => {
+      const text = await readTextFile(join(root, item.file));
+      const parsed = parseFrontmatter(text, item.file);
+      return {
+        name: item.name,
+        description: item.description,
+        body: parsed.body,
+      };
+    }));
   skills.sort((left, right) => compareStrings(left.name, right.name));
 
   const rules = facts.rules.items
+    .filter((item) => isFactApplicable(item.providers, provider))
     .map((item): NeutralRuleFact => ({
       name: item.name,
       paths: [...item.paths],

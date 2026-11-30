@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { claudeCodeAdapter } from '../../src/adapter/claude-code/adapter.ts';
 import { compilePolicy } from '../../src/adapter/claude-code/policy-compile.ts';
+import { discoverProjections } from '../../src/adapter/claude-code/projection.ts';
+import type { CommandRunner } from '../../src/core/command.ts';
 import { discoverCommonFacts } from '../../src/model/facts.ts';
 import { loadClaudeCodePolicy } from '../../src/model/policy.ts';
 import type {
@@ -29,11 +31,18 @@ function pathsOf(project: ProjectFixture) {
   };
 }
 
-function agentSource(providerFields: boolean): string {
+const goodRunner: CommandRunner = async () => ({
+  stdout: '2.1.325 (Claude Code)\n',
+  stderr: '',
+  exitCode: 0,
+});
+
+function agentSource(providerFields: boolean, providers?: readonly string[]): string {
   return [
     '---',
     'name: reviewer',
     'description: Reviews changes.',
+    ...(providers === undefined ? [] : [`providers: [${providers.join(', ')}]`]),
     ...(providerFields
       ? ['tools: Read, Grep, Glob', 'model: sonnet', 'permissionMode: plan']
       : []),
@@ -43,11 +52,12 @@ function agentSource(providerFields: boolean): string {
   ].join('\n');
 }
 
-function skillSource(providerFields: boolean): string {
+function skillSource(providerFields: boolean, providers?: readonly string[]): string {
   return [
     '---',
     'name: doc-sync',
     'description: Keeps docs paired.',
+    ...(providers === undefined ? [] : [`providers: [${providers.join(', ')}]`]),
     ...(providerFields
       ? ['allowed-tools: Read, Edit', 'model: sonnet', 'context: inline']
       : []),
@@ -59,6 +69,7 @@ function skillSource(providerFields: boolean): string {
 
 async function makeCommonOnlyProject(options: {
   providerFields?: boolean;
+  providers?: readonly string[];
   adapterPolicy?: string;
 } = {}): Promise<ProjectFixture> {
   const project = await makeProject('dab-cross-agent-');
@@ -72,12 +83,12 @@ async function makeCommonOnlyProject(options: {
   await writeProjectFile(
     project.root,
     '.agents/agents/reviewer.md',
-    agentSource(options.providerFields === true),
+    agentSource(options.providerFields === true, options.providers),
   );
   await writeProjectFile(
     project.root,
     '.agents/skills/doc-sync/SKILL.md',
-    skillSource(options.providerFields === true),
+    skillSource(options.providerFields === true, options.providers),
   );
   await writeProjectFile(project.root, '.agents/rules/testing.md', 'Run tests.\n');
   await writeProjectFile(
@@ -131,7 +142,7 @@ describe('cross-agent contract', () => {
     const paths = pathsOf(project);
     const facts = await discoverCommonFacts(project.root, paths);
 
-    const view = await neutralView(project.root, paths, facts);
+    const view = await neutralView(project.root, paths, facts, 'codex');
 
     expect(view.instructions).toMatchObject({
       path: 'AGENTS.md',
@@ -176,11 +187,13 @@ describe('cross-agent contract', () => {
       plain.root,
       plainPaths,
       await discoverCommonFacts(plain.root, plainPaths),
+      'codex',
     );
     const fieldsView = await neutralView(
       withProviderFields.root,
       fieldsPaths,
       await discoverCommonFacts(withProviderFields.root, fieldsPaths),
+      'codex',
     );
 
     expect(fieldsView).toEqual(plainView);
@@ -192,7 +205,7 @@ describe('cross-agent contract', () => {
     const paths = pathsOf(project);
     const facts = await discoverCommonFacts(project.root, paths);
 
-    const view = await neutralView(project.root, paths, facts);
+    const view = await neutralView(project.root, paths, facts, 'codex');
     expect(JSON.stringify(view)).not.toContain('Bash(sudo:*)');
     expect(JSON.stringify(view)).not.toContain('claude-code.yaml');
 
@@ -223,5 +236,147 @@ describe('cross-agent contract', () => {
       code: 'policy.missing',
       exitCode: 2,
     });
+  });
+
+  it('warns when provider-specific fields lack a providers declaration', async () => {
+    const project = await makeCommonOnlyProject({ providerFields: true });
+    const facts = await discoverCommonFacts(project.root, pathsOf(project));
+
+    expect(facts.agents.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: 'agent.provider-field',
+        severity: 'warning',
+      }),
+    ]));
+    expect(facts.skills.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: 'skill.provider-field',
+        severity: 'warning',
+      }),
+    ]));
+  });
+
+  it('accepts provider-specific fields when the fact declares providers', async () => {
+    const project = await makeCommonOnlyProject({
+      providerFields: true,
+      providers: ['claude-code'],
+    });
+    const facts = await discoverCommonFacts(project.root, pathsOf(project));
+
+    expect(
+      facts.agents.diagnostics.filter((item) => item.code === 'agent.provider-field'),
+    ).toEqual([]);
+    expect(
+      facts.skills.diagnostics.filter((item) => item.code === 'skill.provider-field'),
+    ).toEqual([]);
+  });
+
+  it('warns when Claude-specific fields are scoped only to another provider', async () => {
+    const project = await makeCommonOnlyProject({
+      providerFields: true,
+      providers: ['codex'],
+    });
+    const facts = await discoverCommonFacts(project.root, pathsOf(project));
+
+    expect(facts.agents.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: 'agent.provider-field',
+        severity: 'warning',
+      }),
+    ]));
+    expect(facts.skills.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: 'skill.provider-field',
+        severity: 'warning',
+      }),
+    ]));
+  });
+
+  it('warns when Claude-specific fields are shared with another provider', async () => {
+    const project = await makeCommonOnlyProject({
+      providerFields: true,
+      providers: ['claude-code', 'codex'],
+    });
+    const facts = await discoverCommonFacts(project.root, pathsOf(project));
+
+    expect(facts.agents.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: 'agent.provider-field',
+        severity: 'warning',
+      }),
+    ]));
+    expect(facts.skills.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: 'skill.provider-field',
+        severity: 'warning',
+      }),
+    ]));
+  });
+
+  it('does not project facts scoped to another provider', async () => {
+    const project = await makeCommonOnlyProject();
+    await writeProjectFile(
+      project.root,
+      '.agents/agents/codex-only.md',
+      '---\nname: codex-only\ndescription: Codex only.\nproviders: [codex]\n---\nCodex.\n',
+    );
+    const paths = pathsOf(project);
+    const facts = await discoverCommonFacts(project.root, paths);
+
+    const discovered = await discoverProjections(project.root, paths, {
+      agents: facts.agents.items,
+      skills: facts.skills.items,
+      rules: facts.rules.items,
+    });
+
+    expect(discovered.projections.map((item) => item.target)).toEqual([
+      '.claude/agents/reviewer.md',
+      '.claude/skills/doc-sync',
+      '.claude/rules/testing.md',
+    ]);
+  });
+
+  it('filters provider-scoped facts per target in the neutral view', async () => {
+    const project = await makeCommonOnlyProject();
+    await writeProjectFile(
+      project.root,
+      '.agents/agents/codex-only.md',
+      '---\nname: codex-only\ndescription: Codex only.\nproviders: [codex]\n---\nCodex.\n',
+    );
+    const paths = pathsOf(project);
+    const facts = await discoverCommonFacts(project.root, paths);
+
+    const claudeView = await neutralView(project.root, paths, facts, 'claude-code');
+    const codexView = await neutralView(project.root, paths, facts, 'codex');
+
+    expect(claudeView.agents.map((item) => item.name)).toEqual(['reviewer']);
+    expect(codexView.agents.map((item) => item.name)).toEqual(['codex-only', 'reviewer']);
+  });
+
+  it('reports provider-scoped facts as not applicable to Claude', async () => {
+    const project = await makeCommonOnlyProject({
+      adapterPolicy: 'version: 1\nprovider: claude-code\n',
+    });
+    await writeProjectFile(
+      project.root,
+      '.agents/agents/codex-only.md',
+      '---\nname: codex-only\ndescription: Codex only.\nproviders: [codex]\n---\nCodex.\n',
+    );
+    const paths = pathsOf(project);
+    const facts = await discoverCommonFacts(project.root, paths);
+    const target: TargetConfig = { provider: 'claude-code', enabled: true, options: {} };
+
+    const outcome = await claudeCodeAdapter.detect({
+      paths,
+      manifest: manifestFor(target),
+      target,
+      facts,
+      runner: goodRunner,
+    });
+
+    expect(outcome.statuses).toEqual(expect.arrayContaining([
+      { kind: 'agent', name: 'reviewer', status: 'native' },
+      { kind: 'agent', name: 'codex-only', status: 'not-applicable' },
+    ]));
   });
 });

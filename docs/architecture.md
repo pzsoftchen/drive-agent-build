@@ -168,6 +168,8 @@ generated:
 - The current adapter foundation is transitional: shared command code still contains Claude-specific prechecks and path assumptions that future targets must isolate.
 - Common facts live in `.agents/`; provider-specific policy lives in `.agents/adapters/<provider>.yaml`; provider options live in the target's `targets` entry.
 - Common fact discovery reads only `.agents/` common facts and `.agents/policies/project.yaml`; each adapter loads its own `.agents/adapters/<provider>.yaml`.
+- A common fact may declare `providers`; an adapter projects only facts whose `providers` list includes its provider.
+- A fact that uses provider-specific frontmatter without declaring `providers: [claude-code]` gets an `agent.provider-field` or `skill.provider-field` warning; `--strict` fails.
 - Each target records its own settings, instructions and projections under `generated.targets`, keyed by provider.
 - Only `claude-code` has an adapter in this phase. An enabled `codex` or `dsh` target fails with `target.unsupported` instead of being skipped or partially written.
 - Codex, DSH and global settings adoption/merge are later plan series, not part of this phase.
@@ -226,6 +228,7 @@ generated:
 - `src/core/skill-marker.ts` parses, inserts and removes the managed skill marker and hashes the marker-stripped body.
 - `src/init/skill-templates.ts` loads canonical templates from the packaged `skills/` directory; `src/init/managed-skills.ts` classifies installed authoring skills and applies managed creates, updates and migrations.
 - `src/model/gates.ts` validates the authored gate schema including optional `change`; `src/core/gate-config.ts` loads `.agents/gates.yaml`; `src/core/change-gate.ts` resolves change defaults, classifies paths and collects diffs; `src/core/gate-artifacts.ts` canonicalizes and hashes the snapshot.
+- `src/model/providers.ts` decides whether a fact applies to a target from its `providers` list.
 - `src/init/gate-templates.ts` renders the scanner starter; `src/init/gate-artifacts.ts` plans and applies generated files; `src/init/gate-runner-template.ts` renders the stable runner; `src/detect/verification.ts` inspects the Verification group.
 - `skills/` holds the canonical authoring-skill templates published with the package.
 - `src/docs/` runs the bilingual documentation gates.
@@ -245,6 +248,7 @@ generated:
 
 - Agent, skill and rule files are projected into Claude Code and can gain new top-level fields before DAB knows them.
 - DAB validates every field it interprets, keeps unknown top-level fields, and reports them as warnings with the source file.
+- A known provider-specific field in a fact that does not declare `providers: [claude-code]` produces a provider-field warning; declare `providers: [claude-code]` or remove the field from the common fact.
 - A warning suggests the closest known field when an unknown top-level field looks like a typo. Typos in scope or permission keys can change effective behavior, so treat these warnings as errors in CI.
 - `dab detect --strict` turns project and configuration warnings into exit code 3 so CI can enforce this policy; environment warnings such as a missing Claude Code binary are excluded.
 - Unknown fields in DAB-owned structures such as hooks, policies, manifests and memory entries remain errors.

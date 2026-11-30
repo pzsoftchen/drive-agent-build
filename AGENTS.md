@@ -11,6 +11,7 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 - `src/model/scope.ts`: scope and source-root resolution.
 - `src/model/facts.ts`: common fact discovery without provider overlays.
 - `src/model/policy.ts`: common policy and Claude adapter policy loaders.
+- `src/model/providers.ts`: fact applicability by declared providers.
 - `src/model/gates.ts`: gate configuration schema, including the optional change gate.
 - `src/core/gate-config.ts` and `src/core/gate-artifacts.ts`: gate config loading, snapshot canonicalization and hashing.
 - `src/core/change-gate.ts`: change path classification, git diff collection and evaluation.
@@ -77,3 +78,4 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 - [Agent Note 0008](.agents/notes/implemented/process/2026-11-27-bilingual-release-notes.md)
 - [Agent Note 0009](.agents/notes/implemented/architecture/2026-11-28-g9-change-gate.md)
 - [Agent Note 0010](.agents/notes/implemented/architecture/2026-11-30-agents-writing-skill.md)
+- [Agent Note 0011](.agents/notes/implemented/architecture/2026-11-30-provider-scoped-facts.md)

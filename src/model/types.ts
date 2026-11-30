@@ -3,6 +3,7 @@ import type { Diagnostic } from '../core/diagnostics.ts';
 import type {
   AgentFrontmatterSchema,
   ClaudeCodePolicySchema,
+  FactProviders,
   GeneratedManifestSchema,
   GeneratedTargetSchema,
   HookSpecSchema,
@@ -60,6 +61,7 @@ export interface AgentDefinition {
   file: string;
   name: string;
   description: string;
+  providers?: FactProviders;
   tools: string[];
   toolsSpec: AgentToolsSpec;
   disallowedTools: string[];
@@ -76,6 +78,7 @@ export interface SkillDefinition {
   file: string;
   name: string;
   description: string;
+  providers?: FactProviders;
   frontmatter: Record<string, unknown>;
 }
 
@@ -83,6 +86,7 @@ export interface RuleDefinition {
   file: string;
   name: string;
   paths: string[];
+  providers?: FactProviders;
   body: string;
 }
 

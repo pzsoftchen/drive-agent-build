@@ -6,11 +6,31 @@ import { lstatOrNull, readTextFile } from '../core/fs-atomic.ts';
 import { toPosix } from '../core/paths.ts';
 import { pathProblemFrom, problemMessage } from '../core/practice-paths.ts';
 import { DiagnosticCodes } from './diagnostics-codes.ts';
-import { parseFrontmatter, unknownFrontmatterDiagnostic } from './frontmatter.ts';
+import {
+  parseFrontmatter,
+  providerFieldDiagnostic,
+  unknownFrontmatterDiagnostic,
+} from './frontmatter.ts';
 import { KEBAB_CASE, SkillFrontmatterSchema } from './schemas.ts';
 import type { DiscoveryResult, SkillDefinition } from './types.ts';
 
 const SKILL_FRONTMATTER_FIELDS = Object.keys(SkillFrontmatterSchema.shape);
+const SKILL_PROVIDER_FIELDS = [
+  'allowed-tools',
+  'disallowed-tools',
+  'model',
+  'effort',
+  'context',
+  'agent',
+  'background',
+  'hooks',
+  'paths',
+  'shell',
+  'argument-hint',
+  'arguments',
+  'disable-model-invocation',
+  'user-invocable',
+] as const;
 
 function zodMessage(error: { issues: Array<{ path: PropertyKey[]; message: string }> }): string {
   return error.issues
@@ -111,6 +131,17 @@ async function parseSkillSource(root: string, dir: string): Promise<SkillSourceR
   if (unknown !== undefined) {
     diagnostics.push(unknown);
   }
+  const providerFields = providerFieldDiagnostic(
+    'skill',
+    name,
+    SKILL_PROVIDER_FIELDS,
+    parsed.data,
+    file,
+    'claude-code',
+  );
+  if (providerFields !== undefined) {
+    diagnostics.push(providerFields);
+  }
   if (!KEBAB_CASE.test(name)) {
     diagnostics.push({
       code: DiagnosticCodes.skillInvalidFrontmatter,
@@ -128,6 +159,9 @@ async function parseSkillSource(root: string, dir: string): Promise<SkillSourceR
       file,
       name,
       description: validated.data.description,
+      ...(validated.data.providers === undefined
+        ? {}
+        : { providers: validated.data.providers }),
       frontmatter: parsed.data,
     },
     diagnostics,

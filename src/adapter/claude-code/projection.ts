@@ -16,6 +16,7 @@ import {
   toPosix,
 } from '../../core/paths.ts';
 import { discoverAgents } from '../../model/agents.ts';
+import { isFactApplicable } from '../../model/providers.ts';
 import { discoverRules } from '../../model/rules.ts';
 import { discoverSkills } from '../../model/skills.ts';
 import type {
@@ -145,6 +146,9 @@ export async function discoverProjections(
   };
 
   for (const agent of agentItems) {
+    if (!isFactApplicable(agent.providers, 'claude-code')) {
+      continue;
+    }
     await addProjection({
       kind: 'agent',
       name: agent.name,
@@ -154,6 +158,9 @@ export async function discoverProjections(
     });
   }
   for (const skill of skillItems) {
+    if (!isFactApplicable(skill.providers, 'claude-code')) {
+      continue;
+    }
     await addProjection({
       kind: 'skill',
       name: skill.name,
@@ -163,6 +170,9 @@ export async function discoverProjections(
     });
   }
   for (const rule of ruleItems) {
+    if (!isFactApplicable(rule.providers, 'claude-code')) {
+      continue;
+    }
     await addProjection({
       kind: 'rule',
       name: rule.name,

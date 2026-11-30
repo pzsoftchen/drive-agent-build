@@ -5,7 +5,11 @@ import type { Diagnostic } from '../core/diagnostics.ts';
 import { readTextFile } from '../core/fs-atomic.ts';
 import { toPosix } from '../core/paths.ts';
 import { DiagnosticCodes } from './diagnostics-codes.ts';
-import { parseFrontmatter, unknownFrontmatterDiagnostic } from './frontmatter.ts';
+import {
+  parseFrontmatter,
+  providerFieldDiagnostic,
+  unknownFrontmatterDiagnostic,
+} from './frontmatter.ts';
 import { AgentFrontmatterSchema, CLAUDE_HOOK_EVENTS, KEBAB_CASE } from './schemas.ts';
 import type {
   AgentDefinition,
@@ -15,6 +19,22 @@ import type {
 } from './types.ts';
 
 const AGENT_FRONTMATTER_FIELDS = Object.keys(AgentFrontmatterSchema.shape);
+const AGENT_PROVIDER_FIELDS = [
+  'model',
+  'permissionMode',
+  'maxTurns',
+  'autoCompactWindow',
+  'mcpServers',
+  'hooks',
+  'memory',
+  'background',
+  'omitClaudeMd',
+  'effort',
+  'isolation',
+  'color',
+  'initialPrompt',
+  'experimental',
+] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -275,6 +295,17 @@ async function parseAgentSource(root: string, absolute: string): Promise<AgentSo
   if (unknown !== undefined) {
     diagnostics.push(unknown);
   }
+  const providerFields = providerFieldDiagnostic(
+    'agent',
+    data.name,
+    AGENT_PROVIDER_FIELDS,
+    parsed.data,
+    file,
+    'claude-code',
+  );
+  if (providerFields !== undefined) {
+    diagnostics.push(providerFields);
+  }
   if (data.memory === 'project') {
     diagnostics.push({
       code: DiagnosticCodes.agentMemoryProject,
@@ -313,6 +344,7 @@ async function parseAgentSource(root: string, absolute: string): Promise<AgentSo
       file,
       name: data.name,
       description: data.description,
+      ...(data.providers === undefined ? {} : { providers: data.providers }),
       tools: toolsList,
       toolsSpec: tools.spec,
       disallowedTools,
