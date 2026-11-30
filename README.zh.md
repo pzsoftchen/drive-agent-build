@@ -191,6 +191,7 @@ node scripts/dab-check.mjs --json
 - [Agent 决策记录 0007](.agents/notes/implemented/architecture/2026-11-25-g1-gates.zh.md)
 - [Agent 决策记录 0008](.agents/notes/implemented/process/2026-11-27-bilingual-release-notes.zh.md)
 - [Agent 决策记录 0009](.agents/notes/implemented/architecture/2026-11-28-g9-change-gate.zh.md)
+- [Agent 决策记录 0010](.agents/notes/implemented/architecture/2026-11-30-agents-writing-skill.zh.md)
 
 ## 许可证
 

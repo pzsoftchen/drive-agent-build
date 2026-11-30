@@ -288,13 +288,26 @@ function stripInlineCode(line: string): string {
   return line.replace(/(`+)(.*?)\1/g, (full: string) => ' '.repeat(full.length));
 }
 
+export interface TodoMarkerOptions {
+  /**
+   * Root AGENTS skeletons put command TODOs inside inline code, so the root
+   * instructions check must match a TODO anywhere on the line. Documentation
+   * checks keep the default: only a line-start marker outside inline code.
+   */
+  inline?: boolean;
+}
+
 /**
- * Finds line-start `TODO:` or `TODO(owner):` markers outside fenced code and
- * inline code. Mid-line layout notes in generated docs are not markers.
+ * Finds `TODO:` or `TODO(owner):` markers outside fenced code. Documentation
+ * uses the default line-start, non-inline rule; root AGENTS can opt into
+ * matching command placeholders inside inline code.
  */
-export function todoMarkerLines(text: string): number[] {
+export function todoMarkerLines(text: string, options: TodoMarkerOptions = {}): number[] {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   const markers: number[] = [];
+  const markerPattern = options.inline === true
+    ? /TODO(?:\(owner\))?:/
+    : TODO_MARKER;
   let fence: { marker: string; length: number } | undefined;
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
@@ -315,7 +328,8 @@ export function todoMarkerLines(text: string): number[] {
     if (fence !== undefined) {
       continue;
     }
-    if (TODO_MARKER.test(stripInlineCode(line))) {
+    const candidate = options.inline === true ? line : stripInlineCode(line);
+    if (markerPattern.test(candidate)) {
       markers.push(index + 1);
     }
   }

@@ -62,7 +62,7 @@ targets:
 
 ## Authoring skills
 
-- `dab-doc-writing`, `dab-architecture-writing` and `dab-decision-notes` are authored copies installed at `.agents/skills/<name>/SKILL.md` and projected to `.claude/skills/<name>` as per-entry symlinks.
+- `dab-doc-writing`, `dab-architecture-writing`, `dab-decision-notes` and `dab-agents-writing` are authored copies installed at `.agents/skills/<name>/SKILL.md` and projected to `.claude/skills/<name>` as per-entry symlinks.
 - The canonical templates live in `skills/<name>/SKILL.md` inside the installed `@saydone/dab` package and are included in its npm `files`. DAB reads them from the package root; it never calls `npx skills`, a network installer or a remote registry.
 - Each installed copy carries a `<!-- dab-skill: <name>@<version> sha256=<hash> -->` marker. `dab init` installs missing skills only. `dab normalize` updates an unmodified copy whose marker version is older, and migrates a legacy marker without a hash when the body matches the current template. Modified copies, newer or uncomparable versions, missing markers, mismatched markers and legacy markers whose body differs are preserved with warnings; managed updates create no backups.
 - `dab detect` reports the current, stale, newer, modified, legacy, unversioned and marker-mismatch states. `practice.skill-stale` fails `--strict`; the preserved states do not.

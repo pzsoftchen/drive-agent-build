@@ -70,7 +70,7 @@ Global 布局：
 - 生成的 manifest 是 v2，包含 `scope`、`profile`、`docs.language`、`targets` 和 `instructions: symlink`。`--profile` 接受 `generic`（默认）或 `feature`；`feature` 是行为相同的兼容别名，且从不覆盖已有的 authored manifest。
 - `docs.language` 控制项目文档语言：`auto`（默认）、`en` 或 `zh`。`auto` 依次采样现有的 `docs/AGENTS.md`、`docs/architecture.md`、根 `AGENTS.md`、`README.md`、`package.json` description，然后读取 locale；没有任何信号时使用 `en`。Init 输出 `Language: <value> (source: <source>)`，JSON 追加 `language: { value, source }`。
 - Init 写入两个单语文件 `docs/AGENTS.md` 和 `docs/architecture.md`，不生成 `.zh.md` 或 `.i18n.yaml` 配对。`docs/AGENTS.md` 是 AGENTS 文件，继续豁免配对。已有文档永不被覆盖。
-- Init 安装 `dab-doc-writing`、`dab-architecture-writing` 和 `dab-decision-notes` skills，位于 `.agents/skills/` 下。已存在的 skill 目录会保留，并报告为 skipped。每个安装文件都带 `<!-- dab-skill: <name>@<version> sha256=<hash> -->` 标记。当只有可导入的 `.claude/skills/dab-<name>` 目录存在时，init 跳过对应的 authoring 模板，以 `practice.skill-import-pending` 报告为 pending，并把 import 留给 `dab normalize`。非目录条目无法导入：init 跳过模板，以 warning pending 报告 `practice.skill-import-conflict`，且从不写入或替换物理条目。
+- Init 安装 `dab-doc-writing`、`dab-architecture-writing`、`dab-decision-notes` 和 `dab-agents-writing` skills，位于 `.agents/skills/` 下。已存在的 skill 目录会保留，并报告为 skipped。每个安装文件都带 `<!-- dab-skill: <name>@<version> sha256=<hash> -->` 标记。当只有可导入的 `.claude/skills/dab-<name>` 目录存在时，init 跳过对应的 authoring 模板，以 `practice.skill-import-pending` 报告为 pending，并把 import 留给 `dab normalize`。非目录条目无法导入：init 跳过模板，以 warning pending 报告 `practice.skill-import-conflict`，且从不写入或替换物理条目。
 - Generic skeleton 不生成 `.agents/rules/docs-bilingual.md`；已有的 authored 规则会保留。当该规则存在时，缺失的 documentation targets 以 `practice.docs-bilingual-policy` 被 policy skip；已有 docs 作为 skipped 保留。在其他方面安全时，init 仍安装 authoring skills 并写入 target 输出。
 - JSON 输出包含 `root`（source root）和 `scopeRoot`（路径基准）；`created`、`skipped` 以及嵌套 normalize 路径都相对于 `scopeRoot`。
 - `--dry-run` 预览编写文件写入和 pending 冲突，不写入任何内容。`--ai` 让 Claude Code 生成提案，确认后才写入；提案通过内置 profile 相同的 authored scaffold planner 渲染，且 `--ai` 不能与 `--dry-run` 同时使用。
@@ -151,7 +151,7 @@ dab detect [--strict] [--json]
 
 只读运行。它会在需要 manifest 之前解析 scope 和 adoption phase，因此未初始化或 partial scope 会返回 checklist，而不是 source-root 错误。随后它校验 scope、启用的 target adapter、Claude Code 版本、祖先指令文件、指令产物、投影、settings、策略、存在时的可选 hooks 和记忆、敏感信息、文档实践、AGENTS.md 大小和链接。
 
-人类输出先打印 `dab detect`，再打印 `Scope`、`Root` 和 `Profile`，按 Instructions、Documentation、Agents、Skills、Verification、Rules、Policy、Hooks、Memory、Notes、Generated target 和 Safety 分组，然后打印 `score: <ok>/<total> (<percent>%)`，并为每个不同的下一步输出一行 `next:`。下面的示例取自一个新的 generic project：先运行 `dab init`，再运行 `dab detect`，其中 root 替换为 `/path/to/project`。路径、版本和 score 取决于项目和已安装的 DAB 版本。Hooks 和 Memory 只在项目存在可选的 `.agents/hooks/` 或 `.agents/memory/` 文件时出现，因此新项目不显示这两个组。
+人类输出先打印 `dab detect`，再打印 `Scope`、`Root` 和 `Profile`，按 Instructions、Documentation、Agents、Skills、Verification、Rules、Policy、Hooks、Memory、Notes、Generated target 和 Safety 分组，然后打印 `score: <ok>/<total> (<percent>%)`，并为每个不同的下一步输出一行 `next:`。Instructions 组把根 `AGENTS.md` 的命令/TODO 标记报告为非 strict warning，next 为 `use dab-agents-writing`。下面的示例取自一个新的 generic project：先运行 `dab init`，再运行 `dab detect`，其中 root 替换为 `/path/to/project`。路径、版本和 score 取决于项目和已安装的 DAB 版本。Hooks 和 Memory 只在项目存在可选的 `.agents/hooks/` 或 `.agents/memory/` 文件时出现，因此新项目不显示这两个组。
 
 ```text
 dab detect
@@ -175,6 +175,7 @@ Skills
   [OK] dab-doc-writing (version 0.1.3)
   [OK] dab-architecture-writing (version 0.1.3)
   [OK] dab-decision-notes (version 0.1.3)
+  [OK] dab-agents-writing (version 0.1.3)
   [OK] doc-sync
   [OK] feature-delivery
 
@@ -200,7 +201,7 @@ Notes
 Generated target
   [OK] .claude/settings.json
 
-score: 19/22 (86%)
+score: 20/23 (87%)
 next: use dab-doc-writing
 next: use dab-architecture-writing
 ```
@@ -221,7 +222,7 @@ next: use dab-architecture-writing
 - `phase` 为 `initialized` 表示 `dab.yaml` 可解析且 `.agents/` 存在；只有一个 marker 或 manifest 无效时为 `partial`；两者都不存在时为 `uninitialized`。
 - `Profile` 来自有效的 manifest；未初始化 scope，或没有有效 manifest 的 partial scope，显示 `not initialized`。
 - `Documentation` 组出现在所有 project phase，global scope 不显示。Preflight（未初始化和 partial scope）只检查存在性、policy skip、语言和路径状态；内容检查在已初始化 scope 运行。没有双语规则时，缺失的 docs 为 `[MISSING]`，next 为 `dab normalize`；存在规则时，它们是 `[WARN]` policy skip，next 为删除规则。在已初始化 scope 中，内部链接损坏为 `[ERROR]`；行首 `TODO:` 或 `TODO(owner):` 标记和空架构章节为 `[WARN]`，next 为 `use dab-doc-writing` 或 `use dab-architecture-writing`。每个条目的 detail 都包含 `Language: <value> (source: <source>)`。manifest 无效的 partial scope 仍显示该组，但不提供 `dab normalize` next action。
-- `Skills` 组报告 `dab-doc-writing`、`dab-architecture-writing` 和 `dab-decision-notes`。缺失 skill 为 `[MISSING]`，next 为 `dab normalize`；路径冲突为 `[ERROR]`，已存在但非法的 `SKILL.md` 由 source discovery 报告，不会被当作已保留。Preflight（未初始化和 partial scope）只报告存在性、policy skip、语言和路径状态。在已初始化 scope 中，当前 marker 为 `[OK]`；未修改的较旧版本为 `[WARN]`，next 为 `dab normalize` 并给出 `practice.skill-stale` warning；legacy marker 为 `[WARN]`，body 与模板一致时可迁移；较新或无法比较的版本、body 与 marker hash 不再匹配、缺失 marker 和指向其他 skill 的 marker 都为 `[WARN]` 并保留；路径或读取错误为 `[ERROR]`。
+- `Skills` 组报告 `dab-doc-writing`、`dab-architecture-writing`、`dab-decision-notes` 和 `dab-agents-writing`。缺失 skill 为 `[MISSING]`，next 为 `dab normalize`；路径冲突为 `[ERROR]`，已存在但非法的 `SKILL.md` 由 source discovery 报告，不会被当作已保留。Preflight（未初始化和 partial scope）只报告存在性、policy skip、语言和路径状态。在已初始化 scope 中，当前 marker 为 `[OK]`；未修改的较旧版本为 `[WARN]`，next 为 `dab normalize` 并给出 `practice.skill-stale` warning；legacy marker 为 `[WARN]`，body 与模板一致时可迁移；较新或无法比较的版本、body 与 marker hash 不再匹配、缺失 marker 和指向其他 skill 的 marker 都为 `[WARN]` 并保留；路径或读取错误为 `[ERROR]`。
 - `Verification` 组是 project-only。它检查 `.agents/gates.yaml`、`scripts/dab-check.mjs`、`scripts/dab-gates.json`、命令接线和 CI 引用，不执行项目命令。缺失 config、runner 或快照，以及未修改但过期的产物会让 `--strict` 失败；无效配置和 `verification.command-missing` 是 error；被修改、无版本和较新的产物、`verification.commands-empty` 以及 `verification.ci-missing` 保持非 strict。`change` 行报告配置的 mode、checks 和 base，缺失时报告 `SKIP`；detect 从不运行 `git diff`。
 - `--strict` 会在 practice 文件缺失、TODO 标记、空架构章节、落后 skill 标记、门禁产物 warning 和其他 practice warning 时失败。`practice.docs-bilingual-policy`、`practice.skill-newer`、`practice.skill-modified`、`practice.skill-legacy`、`practice.skill-marker-mismatch` 和 `practice.skill-unversioned` 保持信息性，因为它们描述项目政策或保留的 authored 内容。
 - 未初始化和 partial scope 始终退出 `2`，且从不写入；`--strict` 不改变这一点。
@@ -353,13 +354,13 @@ Project scope 追加 `practices`；global scope 省略该字段：
     "directories": [
       ".agents/skills/dab-doc-writing",
       ".agents/skills/dab-architecture-writing",
-      ".agents/skills/dab-decision-notes"
+      ".agents/skills/dab-decision-notes", ".agents/skills/dab-agents-writing"
     ],
     "skills": {
       "created": [
         ".agents/skills/dab-doc-writing/SKILL.md",
         ".agents/skills/dab-architecture-writing/SKILL.md",
-        ".agents/skills/dab-decision-notes/SKILL.md"
+        ".agents/skills/dab-decision-notes/SKILL.md", ".agents/skills/dab-agents-writing/SKILL.md"
       ],
       "skipped": [],
       "updated": [],

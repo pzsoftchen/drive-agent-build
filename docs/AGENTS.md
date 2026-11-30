@@ -19,7 +19,7 @@ This file is an AGENTS file: it is written in English only and is exempt from tr
 - `docs/i18n/` — terminology and style rules, maintained directly in both languages and excluded from the pairing gate.
 - [docs/superpowers/README.md](superpowers/README.md) — Chinese-only specs and plans for the superpowers workflow; [.agents/rules/docs-bilingual.md](../.agents/rules/docs-bilingual.md) exempts them from pairing while link and wrap checks still apply.
 - `.agents/notes/` — decision records; write them with the [notes guide](../.agents/notes/AGENTS.md).
-- `.agents/skills/` — agent skills, including the managed `dab-doc-writing`, `dab-architecture-writing` and `dab-decision-notes` authoring copies.
+- `.agents/skills/` — agent skills, including the managed `dab-doc-writing`, `dab-architecture-writing`, `dab-decision-notes` and `dab-agents-writing` authoring copies.
 
 ## Placement
 
@@ -66,6 +66,6 @@ Remove these before finishing:
 - Run `node dist/cli.js detect --strict`. It checks the documentation pack files for broken links, line-start TODO markers and empty architecture sections.
 - Run `pnpm doc-sync`. It runs translation pairing, link, wrap, budget and Agent Note checks.
 - Run `pnpm run verify-translation-pairing --write` after confirming both sides of a pair.
-- Use [dab-doc-writing](../.agents/skills/dab-doc-writing/SKILL.md) for writing and review, [dab-architecture-writing](../.agents/skills/dab-architecture-writing/SKILL.md) for architecture evidence and [dab-decision-notes](../.agents/skills/dab-decision-notes/SKILL.md) for decision records.
+- Use [dab-doc-writing](../.agents/skills/dab-doc-writing/SKILL.md) for writing and review, [dab-architecture-writing](../.agents/skills/dab-architecture-writing/SKILL.md) for architecture evidence, [dab-decision-notes](../.agents/skills/dab-decision-notes/SKILL.md) for decision records and [dab-agents-writing](../.agents/skills/dab-agents-writing/SKILL.md) for root `AGENTS.md` project facts and commands.
 - Confirm every changed claim has evidence in code, tests, configuration or an executed command.
 - Ask a person to confirm semantic correctness; the gates check structure, links and format only.

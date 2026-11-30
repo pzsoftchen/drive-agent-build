@@ -67,6 +67,7 @@ export function renderAgentsMd(
 - \`AGENTS.md\` and \`.agents/\` are the only authored agent configuration.
 - \`.claude/\` is generated. Do not edit it by hand; run \`dab normalize\`.
 - Use the \`feature-delivery\` skill for scoped feature work.
+- Use the \`dab-agents-writing\` skill to initialize this file's project facts and real commands.
 - Durable team knowledge lives in \`.agents/notes/\` and project docs; personal auto memory stays machine-local.
 - Read \`.agents/rules/testing.md\` and \`.agents/rules/generated-files.md\` before changing those areas.
 

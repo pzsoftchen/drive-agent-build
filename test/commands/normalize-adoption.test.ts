@@ -1005,6 +1005,7 @@ describe('normalize practice layer', () => {
     'dab-doc-writing',
     'dab-architecture-writing',
     'dab-decision-notes',
+    'dab-agents-writing',
   ] as const;
 
   it('adopts docs and authoring skills for an uninitialized project', async () => {
@@ -1022,7 +1023,7 @@ describe('normalize practice layer', () => {
     expect(result.practices?.created).toEqual(
       expect.arrayContaining(['docs/AGENTS.md', 'docs/architecture.md']),
     );
-    expect(result.practices?.skills.created).toHaveLength(3);
+    expect(result.practices?.skills.created).toHaveLength(4);
     expect(result.practices?.language.value).toBe('en');
     expect(result.practices?.directories).toEqual(
       expect.arrayContaining(skillNames.map((name) => `.agents/skills/${name}`)),
@@ -1052,7 +1053,7 @@ describe('normalize practice layer', () => {
     expect(result.practices?.created).toEqual(
       expect.arrayContaining(['docs/AGENTS.md', 'docs/architecture.md']),
     );
-    expect(result.practices?.skills.created).toHaveLength(3);
+    expect(result.practices?.skills.created).toHaveLength(4);
     expect(result.adoption?.sourceActions).toContain('create docs/AGENTS.md');
     expect(await lstatOrNull(join(project.root, 'docs/AGENTS.md'))).not.toBeNull();
   });
@@ -1071,7 +1072,7 @@ describe('normalize practice layer', () => {
     expect(result.practices?.policySkipped.sort())
       .toEqual(['docs/AGENTS.md', 'docs/architecture.md']);
     expect(result.practices?.created).toEqual([]);
-    expect(result.practices?.skills.created).toHaveLength(3);
+    expect(result.practices?.skills.created).toHaveLength(4);
     expect(result.diagnostics.some(
       (item) => item.code === 'practice.docs-bilingual-policy' && item.severity === 'warning',
     )).toBe(true);
@@ -1110,7 +1111,7 @@ describe('normalize practice layer', () => {
     expect(result.ok).toBe(true);
     expect(result.practices?.policySkipped.sort())
       .toEqual(['docs/AGENTS.md', 'docs/architecture.md']);
-    expect(result.practices?.skills.created).toHaveLength(3);
+    expect(result.practices?.skills.created).toHaveLength(4);
     expect(await lstatOrNull(join(root, '.agents/skills/dab-doc-writing/SKILL.md')))
       .not.toBeNull();
     expect((await lstat(join(root, '.claude/CLAUDE.md'))).isSymbolicLink()).toBe(true);
@@ -1661,7 +1662,7 @@ describe('normalize practice layer', () => {
     // The authored manifest profile is preserved.
     expect(result.practices?.profile).toBe('feature');
     expect(result.practices?.created).toContain('docs/AGENTS.md');
-    expect(result.practices?.skills.created).toHaveLength(3);
+    expect(result.practices?.skills.created).toHaveLength(4);
     expect(await lstatOrNull(join(project.root, 'docs/AGENTS.md'))).not.toBeNull();
     // Practice writes during the same run are discovered and projected.
     expect(await readlink(join(project.root, '.claude/skills/dab-doc-writing')))
@@ -1688,7 +1689,7 @@ describe('normalize practice layer', () => {
     expect(first.practices?.created).not.toContain('docs/AGENTS.md');
     expect(first.practices?.skipped).toContain('docs/AGENTS.md');
     expect(first.practices?.skills.skipped).toContain('.agents/skills/dab-doc-writing');
-    expect(first.practices?.skills.created).toHaveLength(2);
+    expect(first.practices?.skills.created).toHaveLength(3);
 
     const second = await normalizeProject({
       cwd: root,
@@ -1716,7 +1717,7 @@ describe('normalize practice layer', () => {
     expect(result.practices?.created).toEqual(
       expect.arrayContaining(['docs/AGENTS.md', 'docs/architecture.md']),
     );
-    expect(result.practices?.skills.created).toHaveLength(3);
+    expect(result.practices?.skills.created).toHaveLength(4);
     expect(await lstatOrNull(join(root, 'AGENTS.md'))).toBeNull();
     expect(await lstatOrNull(join(root, 'docs/AGENTS.md'))).toBeNull();
     expect(await lstatOrNull(join(root, '.agents/skills/dab-doc-writing/SKILL.md'))).toBeNull();
@@ -1736,7 +1737,7 @@ describe('normalize practice layer', () => {
     expect(result.ok).toBe(true);
     expect(result.practices?.mode).toBe('converge');
     expect(result.practices?.created).toContain('docs/AGENTS.md');
-    expect(result.practices?.skills.created).toHaveLength(3);
+    expect(result.practices?.skills.created).toHaveLength(4);
     expect(await lstatOrNull(join(project.root, 'docs/AGENTS.md'))).toBeNull();
     expect(await lstatOrNull(join(project.root, '.agents/skills/dab-doc-writing'))).toBeNull();
     expect(await readFile(join(project.root, '.claude/settings.json'), 'utf8'))
@@ -1814,7 +1815,7 @@ describe('normalize practice layer', () => {
     ]));
     expect(result.practices?.skills.created)
       .not.toContain('.agents/skills/dab-doc-writing/SKILL.md');
-    expect(result.practices?.skills.created).toHaveLength(2);
+    expect(result.practices?.skills.created).toHaveLength(3);
     expect(await readlink(join(project.root, '.claude/skills/dab-doc-writing')))
       .toBe('../../.agents/skills/dab-doc-writing');
   });
@@ -1871,7 +1872,7 @@ describe('normalize practice layer', () => {
     expect(result.practices?.created).toEqual(
       expect.arrayContaining(['docs/AGENTS.md', 'docs/architecture.md']),
     );
-    expect(result.practices?.skills.created).toHaveLength(3);
+    expect(result.practices?.skills.created).toHaveLength(4);
     expect(await lstatOrNull(join(project.root, 'docs'))).toBeNull();
     expect(await lstatOrNull(join(project.root, '.agents/skills/dab-doc-writing')))
       .toBeNull();
@@ -1898,7 +1899,7 @@ describe('normalize practice layer', () => {
     expect(result.practices?.created).toEqual(
       expect.arrayContaining(['docs/AGENTS.md', 'docs/architecture.md']),
     );
-    expect(result.practices?.skills.created).toHaveLength(3);
+    expect(result.practices?.skills.created).toHaveLength(4);
     expect(await lstatOrNull(join(project.root, 'docs'))).toBeNull();
     expect(await lstatOrNull(join(project.root, '.agents/skills/dab-doc-writing')))
       .toBeNull();
@@ -1919,7 +1920,7 @@ describe('normalize practice layer', () => {
     expect(result.practices?.created).toEqual(
       expect.arrayContaining(['docs/AGENTS.md', 'docs/architecture.md']),
     );
-    expect(result.practices?.skills.created).toHaveLength(3);
+    expect(result.practices?.skills.created).toHaveLength(4);
     expect(await lstatOrNull(join(root, 'AGENTS.md'))).toBeNull();
     expect(await lstatOrNull(join(root, 'docs/AGENTS.md'))).toBeNull();
     expect(await lstatOrNull(join(root, '.agents/skills/dab-doc-writing'))).toBeNull();
@@ -1946,7 +1947,8 @@ describe('normalize managed skills', () => {
   const docWriting = 'dab-doc-writing' as const;
   const architecture = 'dab-architecture-writing' as const;
   const decisionNotes = 'dab-decision-notes' as const;
-  const allSkills = [docWriting, architecture, decisionNotes] as const;
+  const agentsWriting = 'dab-agents-writing' as const;
+  const allSkills = [docWriting, architecture, decisionNotes, agentsWriting] as const;
 
   function managedFile(name: AuthoringSkillName): string {
     return `.agents/skills/${name}/SKILL.md`;
@@ -1995,7 +1997,7 @@ describe('normalize managed skills', () => {
       .toHaveLength(1);
     // The directory without SKILL.md is managed, never planned by the authoring pack.
     expect(actions).not.toContain(`create ${managedFile(docWriting)}`);
-    for (const name of [architecture, decisionNotes]) {
+    for (const name of [architecture, decisionNotes, agentsWriting]) {
       expect(actions.filter((action) => action === `create ${managedFile(name)}`))
         .toHaveLength(1);
       expect(actions).not.toContain(`create skill ${managedFile(name)}`);
@@ -2047,7 +2049,7 @@ describe('normalize managed skills', () => {
     const root = await tempDir('dab-managed-concurrent-');
     const stale = await renderAuthoringSkill(docWriting, '0.1.0');
     const file = await writeManaged(root, docWriting, stale);
-    for (const name of [architecture, decisionNotes]) {
+    for (const name of [architecture, decisionNotes, agentsWriting]) {
       await writeManaged(root, name, await renderAuthoringSkill(name, DAB_VERSION));
     }
     const preparation = await prepareNormalizeAdoption({
@@ -2152,7 +2154,7 @@ describe('normalize managed skills', () => {
     expect(result.ok).toBe(true);
     expect(result.practices?.mode).toBe('converge');
     expect(result.practices?.skills.updated).toEqual([file]);
-    expect(result.practices?.skills.created).toHaveLength(2);
+    expect(result.practices?.skills.created).toHaveLength(3);
     expect(result.adoption?.sourceActions).toContain(`update skill ${file}`);
     expectCurrentManaged(await readFile(join(project.root, file), 'utf8'));
   });
@@ -2207,7 +2209,7 @@ describe('normalize managed skills', () => {
     expect(result.adoption?.sourceActions).toContain(`skip skill ${file} (modified)`);
     expect(await readFile(join(project.root, file), 'utf8')).toBe(modified);
     // The other missing authoring skills and Claude targets still converge.
-    expect(result.practices?.skills.created).toHaveLength(2);
+    expect(result.practices?.skills.created).toHaveLength(3);
     expect(result.targets).toHaveLength(1);
     expect(await lstatOrNull(join(project.root, '.claude/settings.json'))).not.toBeNull();
   });

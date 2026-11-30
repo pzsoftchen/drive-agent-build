@@ -1,0 +1,39 @@
+version: 1
+source: .agents/notes/implemented/architecture/2026-11-30-agents-writing-skill.md
+translation: .agents/notes/implemented/architecture/2026-11-30-agents-writing-skill.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - index: 1
+    level: 1
+    source: 773024e4c7ec3b44fb3bc8fbe1c381219f763ae3d1f0fa81bde0f1071649e400
+    translation: e378014b371da8f3ec68bee4889c4dec4e85c4148a42e882884fa7089b2252f2
+  - index: 2
+    level: 2
+    source: 54fead3079f74eb67d211f5dc9692edc067d168fa5da170f8421666bec4a0396
+    translation: 18fd3a4cfccef966c44feb95fdd1391daa5b318011734f5060ac7cf7275fa007
+  - index: 3
+    level: 2
+    source: 0c968d15de0fdd54dd3935ef23701d3e9c98fdf98f1669e1b5e36e0ab327776f
+    translation: d921744b724c668d2502428fe076bc1197fa068ba0c3a6c34c500ffef44eeef8
+  - index: 4
+    level: 2
+    source: 346db3e3ba47ff51eced7ec014e5b52bc7bb79186a70a0664ace1cfab8f7f434
+    translation: 846591e2b26d86b1b51ef7174b2fea16aef66e5dd37aa3cf251885ad8b26db5c
+  - index: 5
+    level: 2
+    source: 63702e0ef02857558a2228706e37ea5db8f1b95bb6ab495e289dbadbea3f2602
+    translation: 527cce76748bddc00faa7c5a0df2f2634158d2dc66f7726879dd5957bb0717f8
+  - index: 6
+    level: 2
+    source: 5e9ddddbdb168ff2333d29aa8025b144914bf8e0344233acf49ba0088d7d8f26
+    translation: 5254c9d7d2e09180777542d7102fd4ffb07925d9cebb6a34e9c70579f69432ad
+  - index: 7
+    level: 2
+    source: f98b7a3cbb48145fa2acc523ea619c55200ae7e01c37b158921aab4b806fef03
+    translation: 4f1105ab492c1a6b9acda8db50e5e7035deac2cc21983c9369f6ccbb3780ac1c

@@ -52,6 +52,7 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 6. Run `pnpm doc-sync` before committing documentation changes.
 7. Record important decisions in `.agents/notes/` with alternatives, consequences and verification.
 8. Use `feature-delivery` for scoped work and `doc-sync` when changing paired docs.
+9. Use `dab-agents-writing` to keep root `AGENTS.md` project facts and commands evidence-backed.
 
 ## Documentation
 
@@ -74,3 +75,4 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 - [Agent Note 0007](.agents/notes/implemented/architecture/2026-11-25-g1-gates.md)
 - [Agent Note 0008](.agents/notes/implemented/process/2026-11-27-bilingual-release-notes.md)
 - [Agent Note 0009](.agents/notes/implemented/architecture/2026-11-28-g9-change-gate.md)
+- [Agent Note 0010](.agents/notes/implemented/architecture/2026-11-30-agents-writing-skill.md)

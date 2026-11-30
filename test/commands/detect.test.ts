@@ -370,6 +370,35 @@ describe('detectProject', () => {
     expect(broken.diagnostics.map((item) => item.code)).toContain('agents-md.broken-link');
   });
 
+  it('points root AGENTS TODO markers at the agents-writing skill without failing strict', async () => {
+    const project = await initialized();
+    await completePractice(project);
+    await writeFile(
+      join(project.root, 'AGENTS.md'),
+      '# Project\n\n## Commands\n\n- Build: `TODO: add a command`\n',
+    );
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    const result = await detectProject(detectOptions(project));
+    expect(result.exitCode).toBe(0);
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'agents-md.todo',
+      severity: 'warning',
+      file: 'AGENTS.md',
+      line: 5,
+    }));
+    expect(result.checklist).toContainEqual(expect.objectContaining({
+      group: 'Instructions',
+      label: 'AGENTS.md',
+      status: 'warn',
+      next: 'use dab-agents-writing',
+    }));
+    expect(result.nextActions).toContain('use dab-agents-writing');
+
+    const strict = await detectProject({ ...detectOptions(project), strict: true });
+    expect(strict.exitCode).toBe(0);
+  });
+
   it('flags agent memory artifacts in the repository', async () => {
     const project = await initialized();
     await mkdir(join(project.root, '.claude/agent-memory'), { recursive: true });

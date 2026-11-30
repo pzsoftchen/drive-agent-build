@@ -28,6 +28,12 @@ import type {
   Projection,
 } from '../model/types.ts';
 import { findAncestorInstructionFiles } from './ancestor-claude-md.ts';
+import { todoMarkerLines } from './practice.ts';
+
+/** Instructions warnings that describe project state rather than broken wiring. */
+export const INSTRUCTIONS_NON_STRICT_WARNING_CODES: ReadonlySet<string> = new Set([
+  'agents-md.todo',
+]);
 
 function relativeFile(root: string, absolute: string): string {
   return toPosix(relative(root, absolute));
@@ -602,6 +608,16 @@ export async function checkAgentsMdState(
         line: link.line,
       });
     }
+  }
+  for (const line of todoMarkerLines(text, { inline: true })) {
+    diagnostics.push({
+      code: 'agents-md.todo',
+      severity: 'warning',
+      message: 'AGENTS.md still contains project-specific TODO markers',
+      file,
+      line,
+      hint: 'Use the dab-agents-writing skill to initialize project facts and real commands from repository evidence.',
+    });
   }
   return diagnostics;
 }

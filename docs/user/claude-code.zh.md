@@ -62,7 +62,7 @@ targets:
 
 ## Authoring skills
 
-- `dab-doc-writing`、`dab-architecture-writing` 和 `dab-decision-notes` 是安装在 `.agents/skills/<name>/SKILL.md` 的 authored 副本，并以逐项符号链接投影到 `.claude/skills/<name>`。
+- `dab-doc-writing`、`dab-architecture-writing`、`dab-decision-notes` 和 `dab-agents-writing` 是安装在 `.agents/skills/<name>/SKILL.md` 的 authored 副本，并以逐项符号链接投影到 `.claude/skills/<name>`。
 - Canonical 模板位于 `skills/<name>/SKILL.md`，它包含在已安装 `@saydone/dab` 包的 npm `files` 中。DAB 从 package root 读取它们；从不调用 `npx skills`、网络安装器或远程 registry。
 - 每个已安装副本带 `<!-- dab-skill: <name>@<version> sha256=<hash> -->` 标记。`dab init` 只安装缺失 skills。`dab normalize` 更新 marker 版本较旧且未修改的副本，并在无 hash 的 legacy marker 去掉后 body 与当前模板一致时迁移它。已修改副本、较新或无法比较的版本、缺失 marker、marker 不匹配和 body 不同的 legacy marker 会保留并警告；受管更新不创建备份。
 - `dab detect` 报告 current、stale、newer、modified、legacy、unversioned 和 marker-mismatch 状态。`practice.skill-stale` 会让 `--strict` 失败；保留类状态不会。
