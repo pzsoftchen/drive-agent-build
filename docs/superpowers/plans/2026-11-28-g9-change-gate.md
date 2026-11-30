@@ -125,16 +125,16 @@ git commit -m "feat: add optional change gate config"
 export const DEFAULT_CHANGE_PATHS = {
   code: ['src/**', 'app/**', 'lib/**', 'packages/**', 'cmd/**', 'server/**'],
   tests: [
-    'test/**', 'tests/**', '__tests__/**', '**/*.test.*', '**/*.spec.*',
-    'src/test/**', 'app/src/test/**', 'androidTest/**',
+    '**/test/**', '**/tests/**', '**/__tests__/**', '**/*.test.*', '**/*.spec.*',
+    '**/androidTest/**',
   ],
-  docs: ['docs/**', 'README*', 'CHANGELOG*', 'AGENTS.md', 'CONTRIBUTING*'],
+  docs: ['**/docs/**', '**/README*', '**/CHANGELOG*', '**/AGENTS.md', '**/CONTRIBUTING*'],
   notes: ['.agents/notes/**'],
 } as const;
 
 export const DEFAULT_CHANGE_IGNORE = [
-  '.claude/**', 'dist/**', 'build/**', 'node_modules/**',
-  'scripts/dab-check.mjs', 'scripts/dab-gates.json',
+  '**/dist/**', '**/build/**', '**/node_modules/**',
+  '.claude/**', 'scripts/dab-check.mjs', 'scripts/dab-gates.json',
   '.agents/skills/dab-*/**', 'dab.yaml', 'pnpm-lock.yaml',
   'package-lock.json', 'yarn.lock', 'bun.lockb',
 ] as const;
