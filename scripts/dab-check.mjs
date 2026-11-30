@@ -1,4 +1,4 @@
-// dab-gate-runner: 0.1.4 sha256=8c60f98f794e5d546ede3a383bd32ae66240dfc57a26361c44300d8a38cfa4b5
+// dab-gate-runner: 0.1.4 sha256=b697d633de909ad9e2aa77dabc5b47f1db2cf0e17209c4d5acba09076c5cd1f1
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -451,7 +451,7 @@ async function runGate(gate, name, command, mode, needs) {
 }
 
 function toPosixPath(value) {
-  let path = value.split(BACKSLASH).join('/');
+  let path = process.platform === 'win32' ? value.split(BACKSLASH).join('/') : value;
   if (path.startsWith('./')) {
     path = path.slice(2);
   }
@@ -489,6 +489,16 @@ function classifyChangePaths(paths, change) {
     }
   }
   return changes;
+}
+
+function displayUnclassified(paths) {
+  const shown = paths.slice(0, 5).map(function (path) {
+    return JSON.stringify(path);
+  });
+  const suffix = paths.length > shown.length
+    ? ' and ' + (paths.length - shown.length) + ' more'
+    : '';
+  return shown.join(', ') + suffix;
 }
 
 function readGit(args) {
@@ -538,24 +548,25 @@ function collectChangePaths(change) {
     {
       label: 'committed changes',
       args: [
-        '-c', 'core.quotePath=false',
-        'diff', '--name-only', '--diff-filter=ACMR', '--relative',
+        'diff', '--name-only', '-z', '--diff-filter=ACMR', '--relative',
         mergeBase + '...HEAD',
       ],
     },
     {
       label: 'staged changes',
       args: [
-        '-c', 'core.quotePath=false',
-        'diff', '--cached', '--name-only', '--diff-filter=ACMR', '--relative',
+        'diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR', '--relative',
       ],
     },
     {
       label: 'unstaged changes',
       args: [
-        '-c', 'core.quotePath=false',
-        'diff', '--name-only', '--diff-filter=ACMR', '--relative',
+        'diff', '--name-only', '-z', '--diff-filter=ACMR', '--relative',
       ],
+    },
+    {
+      label: 'untracked changes',
+      args: ['ls-files', '--others', '--exclude-standard', '-z'],
     },
   ];
   const names = [];
@@ -564,8 +575,7 @@ function collectChangePaths(change) {
     if (outcome.error !== undefined) {
       return { paths: [], error: 'cannot read ' + diff.label + ': ' + outcome.error };
     }
-    for (const line of outcome.stdout.split('\n')) {
-      const name = line.replace(/\r/g, '');
+    for (const name of outcome.stdout.split('\0')) {
       if (name.length > 0) {
         names.push(name);
       }
@@ -606,45 +616,49 @@ function runChangeGate(change) {
     });
   }
   const changes = classifyChangePaths(collected.paths, change);
-  if (changes.code.length === 0) {
-    return result({
-      gate: 'change',
-      mode: change.mode,
-      command: 'git diff',
-      status: 'PASS',
-      exitCode: 0,
-      durationMs: durationMs,
-      message: 'no code changes; change checks skipped',
-    });
-  }
+  const hasCode = changes.code.length > 0;
   const configured = [];
   for (const check of CHANGE_CHECKS) {
     if (change.checks.includes(check)) {
       configured.push(check);
     }
   }
-  const missing = configured.filter(function (check) {
-    return changes[check].length === 0;
-  });
-  if (missing.length === 0) {
+  const missing = hasCode
+    ? configured.filter(function (check) {
+      return changes[check].length === 0;
+    })
+    : [];
+  const parts = [];
+  if (missing.length > 0) {
+    parts.push('missing ' + missing.join(', ') + ' changes for code changes');
+  }
+  if (changes.other.length > 0) {
+    parts.push(
+      'unclassified changes: ' + displayUnclassified(changes.other)
+      + '; add them to change.paths or change.ignore',
+    );
+  }
+  if (parts.length > 0) {
     return result({
       gate: 'change',
       mode: change.mode,
       command: 'git diff',
-      status: 'PASS',
+      status: change.mode === 'required' ? 'FAIL' : 'WARN',
       exitCode: 0,
       durationMs: durationMs,
-      message: 'code changes include configured ' + configured.join(', ') + ' changes',
+      message: parts.join('; '),
     });
   }
   return result({
     gate: 'change',
     mode: change.mode,
     command: 'git diff',
-    status: change.mode === 'required' ? 'FAIL' : 'WARN',
+    status: 'PASS',
     exitCode: 0,
     durationMs: durationMs,
-    message: 'missing ' + missing.join(', ') + ' changes for code changes',
+    message: hasCode
+      ? 'code changes include configured ' + configured.join(', ') + ' changes'
+      : 'no code changes; change checks skipped',
   });
 }
 
