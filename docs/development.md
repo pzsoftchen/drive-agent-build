@@ -38,7 +38,7 @@ pnpm test
 
 `.claude/` is generated and gitignored. After changing `.agents/`, run `node dist/cli.js normalize`. Use `--dry-run` first to inspect the plan and `--fix` only for reviewed conflicts.
 
-`.agents/gates.yaml` is authored and committed. `scripts/dab-check.mjs` and `scripts/dab-gates.json` are generated and committed so CI and other checkouts get the same runner without a normalize step. Normalize updates an unmodified older runner or stale snapshot and preserves modified, unversioned and newer files with warnings. The dogfood config runs the optional change dimension with `mode: advisory` and tests plus docs checks. The runner compares committed, staged and unstaged paths with a base ref; untracked files are excluded until staged. DAB does not generate CI files; wire `node scripts/dab-check.mjs --strict` into the provider manually.
+`.agents/gates.yaml` is authored and committed. `scripts/dab-check.mjs` and `scripts/dab-gates.json` are generated and committed so CI and other checkouts get the same runner without a normalize step. Normalize updates an unmodified older runner or stale snapshot and preserves modified, unversioned and newer files with warnings. The dogfood config runs the optional change dimension with `mode: advisory` and tests plus docs checks. The runner compares committed, staged, unstaged and untracked paths with a base ref; untracked files are visible locally without staging. DAB does not generate CI files; wire `node scripts/dab-check.mjs --strict` into the provider manually.
 
 ## Tests
 
