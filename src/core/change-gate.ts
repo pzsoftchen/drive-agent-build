@@ -1,0 +1,263 @@
+import { posix } from 'node:path';
+import { runCommand, type CommandRunner } from './command.ts';
+import {
+  GATE_CHANGE_CHECKS,
+  type AuthoredGateChangeConfig,
+  type GateChangeCheck,
+  type GateMode,
+} from '../model/gates.ts';
+
+export const DEFAULT_CHANGE_PATHS = {
+  code: ['src/**', 'app/**', 'lib/**', 'packages/**', 'cmd/**', 'server/**'],
+  tests: [
+    '**/test/**', '**/tests/**', '**/__tests__/**', '**/androidTest/**',
+    '**/*.test.*', '**/*.spec.*',
+  ],
+  docs: ['**/docs/**', '**/README*', '**/CHANGELOG*', '**/AGENTS.md', '**/CONTRIBUTING*'],
+  notes: ['.agents/notes/**'],
+} as const;
+
+export const DEFAULT_CHANGE_IGNORE = [
+  '.claude/**', '**/dist/**', '**/build/**', '**/node_modules/**',
+  'scripts/dab-check.mjs', 'scripts/dab-gates.json',
+  '.agents/skills/dab-*/**', 'dab.yaml', 'pnpm-lock.yaml',
+  'package-lock.json', 'yarn.lock', 'bun.lockb',
+] as const;
+
+const DEFAULT_CHANGE_CHECKS: readonly GateChangeCheck[] = ['tests', 'docs'];
+const DEFAULT_CHANGE_BASE = 'origin/main';
+
+export interface ResolvedGateChangeConfig {
+  mode: GateMode;
+  checks: GateChangeCheck[];
+  base: string;
+  paths: { code: string[]; tests: string[]; docs: string[]; notes: string[] };
+  ignore: string[];
+}
+
+export interface ChangePathSet {
+  code: string[];
+  tests: string[];
+  docs: string[];
+  notes: string[];
+  ignored: string[];
+  other: string[];
+}
+
+export interface ChangeFinding {
+  check: GateChangeCheck;
+  status: 'pass' | 'warn' | 'skip';
+  message: string;
+}
+
+/**
+ * Resolve the optional authored `change` section into a complete config.
+ * Path groups are overridden field by field; an explicit `ignore` replaces the
+ * defaults entirely so projects can opt out of an ignore rule.
+ */
+export function resolveGateChangeConfig(
+  config: AuthoredGateChangeConfig,
+): ResolvedGateChangeConfig {
+  const paths = config.paths;
+  return {
+    mode: config.mode,
+    checks: [...(config.checks ?? DEFAULT_CHANGE_CHECKS)],
+    base: config.base ?? DEFAULT_CHANGE_BASE,
+    paths: {
+      code: [...(paths?.code ?? DEFAULT_CHANGE_PATHS.code)],
+      tests: [...(paths?.tests ?? DEFAULT_CHANGE_PATHS.tests)],
+      docs: [...(paths?.docs ?? DEFAULT_CHANGE_PATHS.docs)],
+      notes: [...(paths?.notes ?? DEFAULT_CHANGE_PATHS.notes)],
+    },
+    ignore: [...(config.ignore ?? DEFAULT_CHANGE_IGNORE)],
+  };
+}
+
+function toPosixPath(value: string): string {
+  return value.replaceAll('\\', '/').replace(/^\.\//, '');
+}
+
+function matchesAny(path: string, patterns: readonly string[]): boolean {
+  return patterns.some((pattern) => posix.matchesGlob(path, toPosixPath(pattern)));
+}
+
+/**
+ * Classify changed paths using ignore → tests → docs → notes → code. Tests and
+ * docs win over code so `src/foo.test.ts` and `.agents/notes/**` are not
+ * double-counted as source changes.
+ */
+export function classifyChangePaths(
+  paths: readonly string[],
+  config: ResolvedGateChangeConfig,
+): ChangePathSet {
+  const changes: ChangePathSet = {
+    code: [],
+    tests: [],
+    docs: [],
+    notes: [],
+    ignored: [],
+    other: [],
+  };
+
+  for (const raw of paths) {
+    const path = toPosixPath(raw);
+    if (path.length === 0) {
+      continue;
+    }
+    if (matchesAny(path, config.ignore)) {
+      changes.ignored.push(path);
+    } else if (matchesAny(path, config.paths.tests)) {
+      changes.tests.push(path);
+    } else if (matchesAny(path, config.paths.docs)) {
+      changes.docs.push(path);
+    } else if (matchesAny(path, config.paths.notes)) {
+      changes.notes.push(path);
+    } else if (matchesAny(path, config.paths.code)) {
+      changes.code.push(path);
+    } else {
+      changes.other.push(path);
+    }
+  }
+
+  return changes;
+}
+
+/**
+ * Evaluate configured change checks without applying mode severity. The
+ * runner converts warnings to FAIL/WARN based on `mode`.
+ */
+export function evaluateChange(
+  changes: ChangePathSet,
+  config: ResolvedGateChangeConfig,
+): ChangeFinding[] {
+  const hasCode = changes.code.length > 0;
+  const configured = new Set(config.checks);
+  const checks = GATE_CHANGE_CHECKS.filter((check) => configured.has(check));
+
+  return checks.map((check) => {
+    if (!hasCode) {
+      return { check, status: 'skip', message: 'no code changes to evaluate' };
+    }
+    if (changes[check].length > 0) {
+      return { check, status: 'pass', message: `${check} changes accompany code changes` };
+    }
+    return { check, status: 'warn', message: `missing ${check} changes for code changes` };
+  });
+}
+
+interface GitReadResult {
+  stdout: string;
+  error?: string;
+}
+
+async function readGit(
+  runner: CommandRunner,
+  root: string,
+  args: string[],
+): Promise<GitReadResult> {
+  try {
+    const result = await runner('git', args, { cwd: root });
+    if (result.exitCode !== 0) {
+      const detail = result.stderr.replaceAll('\r', '').trim()
+        || result.stdout.replaceAll('\r', '').trim()
+        || `git exited with code ${result.exitCode}`;
+      return { stdout: '', error: detail };
+    }
+    return { stdout: result.stdout };
+  } catch (error) {
+    return {
+      stdout: '',
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+function parseNameOnly(stdout: string): string[] {
+  return stdout
+    .split('\n')
+    .map((line) => line.replace(/\r$/, ''))
+    .filter((line) => line.length > 0);
+}
+
+/**
+ * Collect committed, staged and unstaged changed paths relative to `root`.
+ * Read-only git only: no fetch, no network and no working-tree writes.
+ * Expected git failures are returned as a string error instead of throwing.
+ * `DAB_CHANGE_BASE` from the explicit env (or `process.env` by default)
+ * overrides `config.base`.
+ */
+export async function collectChangePaths(input: {
+  root: string;
+  config: ResolvedGateChangeConfig;
+  env?: NodeJS.ProcessEnv;
+  runner?: CommandRunner;
+}): Promise<{ paths: string[]; error?: string }> {
+  const runner = input.runner ?? runCommand;
+
+  const env = input.env ?? process.env;
+  const override = env.DAB_CHANGE_BASE;
+  let base = input.config.base;
+  if (override !== undefined) {
+    const trimmed = override.trim();
+    if (trimmed.length === 0) {
+      return { paths: [], error: 'DAB_CHANGE_BASE is empty' };
+    }
+    base = trimmed;
+  }
+
+  // `--` makes an option-like configured base a revision that fails loudly as
+  // CONFIG instead of being parsed as a merge-base option and silently passing.
+  const mergeBaseResult = await readGit(runner, input.root, ['merge-base', '--', base, 'HEAD']);
+  if (mergeBaseResult.error !== undefined) {
+    return {
+      paths: [],
+      error: `cannot resolve change base '${base}': ${mergeBaseResult.error}`,
+    };
+  }
+  const mergeBase = mergeBaseResult.stdout.replaceAll('\r', '').trim();
+  if (mergeBase.length === 0) {
+    return {
+      paths: [],
+      error: `cannot resolve change base '${base}': git merge-base produced no commit`,
+    };
+  }
+
+  const diffs: Array<{ label: string; args: string[] }> = [
+    {
+      label: 'committed changes',
+      args: [
+        '-c', 'core.quotePath=false',
+        'diff', '--name-only', '--diff-filter=ACMR', '--relative',
+        `${mergeBase}...HEAD`,
+      ],
+    },
+    {
+      label: 'staged changes',
+      args: [
+        '-c', 'core.quotePath=false',
+        'diff', '--cached', '--name-only', '--diff-filter=ACMR', '--relative',
+      ],
+    },
+    {
+      label: 'unstaged changes',
+      args: [
+        '-c', 'core.quotePath=false',
+        'diff', '--name-only', '--diff-filter=ACMR', '--relative',
+      ],
+    },
+  ];
+
+  const names: string[] = [];
+  for (const diff of diffs) {
+    const result = await readGit(runner, input.root, diff.args);
+    if (result.error !== undefined) {
+      return {
+        paths: [],
+        error: `cannot read ${diff.label}: ${result.error}`,
+      };
+    }
+    names.push(...parseNameOnly(result.stdout));
+  }
+
+  return { paths: [...new Set(names)].sort() };
+}

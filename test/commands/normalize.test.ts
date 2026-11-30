@@ -1077,6 +1077,52 @@ describe('normalize managed gates', () => {
     expect(result.diagnostics).toEqual([]);
   });
 
+  it('preserves an old authored config without change and refreshes its snapshot', async () => {
+    const project = await projectFixture();
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+    const configPath = join(project.root, GATE_CONFIG);
+    const generated = await readFile(configPath, 'utf8');
+    const oldConfig = generated.replace(/  change:\n(?:    .*\n)+/, '');
+    expect(oldConfig).not.toBe(generated);
+    expect(oldConfig).not.toContain('change:');
+    await writeFile(configPath, oldConfig);
+
+    const result = await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    expect(result.ok).toBe(true);
+    // An existing authored config is authoritative: normalize never backfills
+    // the new optional change section.
+    expect(await readFile(configPath, 'utf8')).toBe(oldConfig);
+    expect(result.practices?.gates?.updated).toContain(GATE_SNAPSHOT);
+    expect(result.practices?.gates?.updated).not.toContain(GATE_CONFIG);
+    const snapshot = JSON.parse(
+      await readFile(join(project.root, GATE_SNAPSHOT), 'utf8'),
+    ) as { gates: Record<string, unknown> };
+    expect(snapshot.gates).not.toHaveProperty('change');
+
+    const detected = await detectProject({
+      cwd: project.root,
+      home: dirname(project.root),
+      runner: goodRunner,
+    });
+
+    expect(detected.diagnostics.map((item) => item.code))
+      .not.toContain('verification.snapshot-stale');
+    expect(detected.checklist).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        group: 'Verification',
+        label: 'change',
+        status: 'ok',
+        detail: 'SKIP: change gate off',
+      }),
+      expect.objectContaining({
+        group: 'Verification',
+        label: GATE_SNAPSHOT,
+        status: 'ok',
+      }),
+    ]));
+  });
+
   it('preserves modified runner and snapshot bytes with warnings', async () => {
     const project = await projectFixture();
     await normalizeProject({ cwd: project.root, runner: goodRunner });

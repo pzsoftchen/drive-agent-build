@@ -6,6 +6,17 @@ export type GateMode = (typeof GATE_MODES)[number];
 export const GATE_COMMAND_NAMES = ['test', 'typecheck', 'lint', 'build'] as const;
 export type GateCommandName = (typeof GATE_COMMAND_NAMES)[number];
 
+export const GATE_CHANGE_CHECKS = ['tests', 'docs', 'notes'] as const;
+export type GateChangeCheck = (typeof GATE_CHANGE_CHECKS)[number];
+
+export interface AuthoredGateChangeConfig {
+  mode: GateMode;
+  checks?: GateChangeCheck[];
+  base?: string;
+  paths?: Partial<Record<GateChangeCheck | 'code', string[]>>;
+  ignore?: string[];
+}
+
 export interface XcodeBuildConfig {
   project?: string;
   workspace?: string;
@@ -27,6 +38,7 @@ export interface GateConfig {
     source: { mode: 'required' };
     code: { commands: Partial<Record<GateCommandName, GateCommandConfig>> };
     docs: { mode: GateMode; command?: string };
+    change?: AuthoredGateChangeConfig;
   };
 }
 
@@ -100,6 +112,44 @@ export const GateCommandsSchema = z
   })
   .strict();
 
+const ChangePathListSchema = z.array(NonBlankStringSchema).min(1);
+
+export const GateChangeCheckSchema = z.enum(GATE_CHANGE_CHECKS);
+
+export const GateChangePathsSchema = z
+  .object({
+    code: ChangePathListSchema.optional(),
+    tests: ChangePathListSchema.optional(),
+    docs: ChangePathListSchema.optional(),
+    notes: ChangePathListSchema.optional(),
+  })
+  .strict();
+
+/**
+ * The optional change gate. Defaults are resolved here so consumers receive a
+ * complete config: tests and docs are checked against `origin/main` while
+ * notes stay opt-in. Only `mode: off` may disable every check.
+ */
+export const GateChangeConfigSchema = z
+  .object({
+    mode: GateModeSchema,
+    checks: z.array(GateChangeCheckSchema)
+      .default((): GateChangeCheck[] => ['tests', 'docs']),
+    base: NonBlankStringSchema.default('origin/main'),
+    paths: GateChangePathsSchema.optional(),
+    ignore: ChangePathListSchema.optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.mode !== 'off' && value.checks.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['checks'],
+        message: 'must contain at least one change check unless mode is off',
+      });
+    }
+  });
+
 export const GateConfigSchema = z
   .object({
     version: z.literal(1),
@@ -117,6 +167,7 @@ export const GateConfigSchema = z
             command: RunnableCommandSchema.optional(),
           })
           .strict(),
+        change: GateChangeConfigSchema.optional(),
       })
       .strict(),
   })

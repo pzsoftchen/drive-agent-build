@@ -72,7 +72,7 @@ node scripts/dab-check.mjs --strict
 node scripts/dab-check.mjs --json
 ```
 
-- The runner executes `source` first, then every configured code and docs command. It does not short-circuit after a failure.
+- The runner executes `source` first, then every configured code and docs command, then the optional `change` gate. It does not short-circuit after a failure.
 - Human output prints one `GATE <id> <STATUS>` line per gate and a final `GATE RESULT PASS|FAIL exit <code>` line.
 - `--json` prints `{ schemaVersion, gates, ok }`. Each gate has `id`, `status`, `required`, `command`, `exitCode` and `durationMs`; command output is streamed only in human mode and is not included in JSON.
 - `0`: every required gate passed; check and advisory gates may warn.
@@ -80,6 +80,34 @@ node scripts/dab-check.mjs --json
 - `2`: invalid or missing snapshot, an unresolved command, a missing DAB binary or another runner error.
 
 Every gate status is one of `PASS`, `FAIL`, `WARN`, `SKIP`, `CONFIG` or `ERROR`. `CONFIG` covers a `command: null` entry and an invalid or missing snapshot; a missing DAB binary is `ERROR`. Both exit `2`, and `CONFIG` exits `2` regardless of the entry mode. Use `mode: off` to waive a command explicitly.
+
+## Change gate
+
+The `change` gate is an optional fourth dimension. It compares changed paths with a git base and reports when code changes are not accompanied by the configured tests, docs or notes.
+
+```yaml
+  change:
+    mode: advisory
+    checks: [tests, docs]
+    base: origin/main
+```
+
+- `change` is optional. A config without it is off, and an old snapshot without it is also off. DAB's generated starter writes an advisory `change` section, but no existing config is rewritten. The starter uses `base: origin/main`; a new or local repository may not have that remote-tracking ref, so the first run reports `CONFIG` and exit `2`. Choose an existing ref with `change.base` or `DAB_CHANGE_BASE` (for example `main`), or fetch the remote, before promoting the gate.
+- `mode` is required when `change` is present. `off` is the only explicit waiver; `check` and `advisory` remain warnings, and `required` fails with exit `1`.
+- `checks` defaults to `[tests, docs]`; `notes` is opt-in. At least one check is required unless `mode` is `off`.
+- `base` defaults to `origin/main`. `DAB_CHANGE_BASE` overrides it for local or CI experiments. A base that cannot resolve is `CONFIG` and exit `2`, never a pass.
+- `paths` overrides one or more default groups field by field. `ignore` replaces the default ignore list entirely; the replacement must be a non-empty list, so `ignore: []` is rejected. Ignore is applied before classification.
+- The default `code` group is `src/**`, `app/**`, `lib/**`, `packages/**`, `cmd/**` and `server/**`. A project laid out under `backend/`, `apps/` or another directory must add `paths.code`; otherwise its source changes are classified as `other` and can report `PASS` with `no code changes` (a false pass).
+- The default tests, docs and ignore globs are any-depth, so changes matching those patterns stay out of `code` and cannot fail a `required` gate for missing tests or docs. Tests match `**/test/**`, `**/tests/**`, `**/__tests__/**`, `**/androidTest/**`, `**/*.test.*` and `**/*.spec.*`; docs match `**/docs/**`, `**/README*`, `**/CHANGELOG*`, `**/AGENTS.md` and `**/CONTRIBUTING*`; ignore covers `**/dist/**`, `**/build/**` and `**/node_modules/**`. Paths such as `packages/foo/test/setup.ts`, `packages/foo/docs/guide.md`, `packages/foo/dist/out.js`, `app/src/androidTest/...` and `src/docs/...` are classified by these groups instead of the broad code globs; root paths such as `test/app.test.ts` and `docs/guide.md` still match. A real source tree under `build/`, `dist/` or `node_modules/` is ignored by default; add a narrower `ignore` or explicit `paths.code` if that is source. `.claude/**`, the generated gate runner and snapshot, DAB managed skills and lockfiles remain root-anchored ignores.
+- Classification order is ignore, tests, docs, notes, code, other. Test paths win over code, so `src/foo.test.ts` is a test; `.agents/notes/**` is a note, not source.
+- Checks run only when at least one `code` path changed. A docs-only, tests-only or generated-only change reports one aggregated `PASS` with `no code changes`; it does not print a row per check.
+- When code changed, each configured check passes if its group has a path, and the gate reports one `WARN` (under `required` it becomes `FAIL`) listing the missing groups.
+- The diff is the union of committed paths since `merge-base(base, HEAD)`, staged paths and unstaged paths, deduplicated and sorted. Rename and copy entries use the new path; deletions are excluded. Local runs include committed, staged and unstaged changes to avoid a false local pass; CI sees committed branch changes relative to the base.
+- Untracked files are excluded: an added file must be staged or committed before the gate can see it. This is a deliberate limit of the three read-only diffs.
+- Known limitations: wildcard globs do not match dotfiles or hidden path segments, so test, docs or generated files under directories such as `.github/` need explicit `paths` or `ignore` entries. Git still C-style quotes names containing control characters, quotes or backslashes even with `core.quotePath=false`; those quoted names do not match ordinary globs and fall into `other` unless a pattern matches the quoted form.
+- The runner never fetches. In GitHub Actions, use `actions/checkout` with `fetch-depth: 0` so the base ref exists; other providers set `DAB_CHANGE_BASE` or `change.base`.
+- `dab detect` does not run `git diff`; it only reports the configured mode, checks and base. The runner is the only place the diff executes.
+- No `dab` command is added. The change gate runs inside `scripts/dab-check.mjs`, and DAB still generates no CI file.
 
 ## Detect integration
 
@@ -91,6 +119,7 @@ Every gate status is one of `PASS`, `FAIL`, `WARN`, `SKIP`, `CONFIG` or `ERROR`.
 - An unresolved command is `verification.command-needs-config`, a warning that fails `--strict`; the runner reports `CONFIG`.
 - Modified, unversioned and newer runner or snapshot files are preserved and stay non-strict: `verification.runner-modified`, `runner-unversioned`, `runner-newer`, `snapshot-modified`, `snapshot-unversioned` and `snapshot-newer`.
 - A missing CI reference is `verification.ci-missing`, non-strict. No commands at all is `verification.commands-empty`, non-strict.
+- The `Verification` group adds one `change` row. A config without `change` reports `SKIP: change gate off` and stays non-strict; a valid config reports `mode`, checks and base. An invalid `change` section is `verification.config-invalid`. Detect never executes `git diff`.
 - `verification.artifact-path` is an error when a managed gate path is not a regular file or would escape the project; `verification.artifact-concurrent-change` is a normalize-time warning when a file changed between planning and writing.
 - `verification.starter-invalid` means scanner defaults produced an invalid starter; report it as a DAB bug.
 
@@ -146,6 +175,9 @@ If the project uses Fastlane, write a normal command instead:
 DAB does not generate CI files. Add the same runner to the CI provider manually so local and CI behavior match:
 
 ```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
 - run: node scripts/dab-check.mjs --strict
 ```
 
@@ -165,3 +197,4 @@ gate:
 - [Claude Code integration](claude-code.md)
 - [Architecture](../architecture.md)
 - [G1 Gate design](../superpowers/specs/2026-11-25-g1-gate-design.md)
+- [G9 Change gate design](../superpowers/specs/2026-11-27-g9-change-gate-design.md)

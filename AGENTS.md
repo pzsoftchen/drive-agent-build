@@ -11,9 +11,10 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 - `src/model/scope.ts`: scope and source-root resolution.
 - `src/model/facts.ts`: common fact discovery without provider overlays.
 - `src/model/policy.ts`: common policy and Claude adapter policy loaders.
-- `src/model/gates.ts`: gate configuration schema.
+- `src/model/gates.ts`: gate configuration schema, including the optional change gate.
 - `src/core/gate-config.ts` and `src/core/gate-artifacts.ts`: gate config loading, snapshot canonicalization and hashing.
-- `src/init/gate-templates.ts`, `src/init/gate-artifacts.ts` and `src/init/gate-runner-template.ts`: gate starter, generated artifact planning and stable runner.
+- `src/core/change-gate.ts`: change path classification, git diff collection and evaluation.
+- `src/init/gate-templates.ts`, `src/init/gate-artifacts.ts` and `src/init/gate-runner-template.ts`: gate starter, generated artifact planning and stable runner with the change gate.
 - `src/detect/verification.ts`: gate Verification checks.
 - `src/core/skill-marker.ts`: managed skill marker parsing, insertion and body hashing.
 - `src/adapter/types.ts`: target adapter contract.
@@ -72,3 +73,4 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 - [Agent Note 0006](.agents/notes/implemented/architecture/2026-11-25-cross-agent-contract.md)
 - [Agent Note 0007](.agents/notes/implemented/architecture/2026-11-25-g1-gates.md)
 - [Agent Note 0008](.agents/notes/implemented/process/2026-11-27-bilingual-release-notes.md)
+- [Agent Note 0009](.agents/notes/implemented/architecture/2026-11-28-g9-change-gate.md)

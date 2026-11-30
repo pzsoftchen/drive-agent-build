@@ -76,7 +76,7 @@ DAB 存在，是因为 Agent 能力和项目配置本身不会自动产生可靠
 
 ## 当前状态
 
-当前发布 `0.1.3` 包含 Claude Code 治理基础、实践层、项目门禁和双语发布日志。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
+当前发布 `0.1.3` 包含 Claude Code 治理基础、实践层、项目门禁和双语发布日志。可选的同变更门禁已实现，待发布。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
 
 ## 快速开始
 
@@ -145,6 +145,7 @@ node scripts/dab-check.mjs --json
 
 - `.agents/gates.yaml` 是 authored、project-only；`scripts/dab-check.mjs` 和 `scripts/dab-gates.json` 是生成文件。runner 读取快照，不内嵌项目命令。
 - 固定 `source` gate 运行 `dab detect --strict`。`code` gate 按配置运行项目 test、typecheck、lint 和 build 命令。`docs` gate 需要 `mode`；只有 `docs.command` 可选。Mode 为 `required`、`check`、`advisory` 和 `off`。
+- 可选的 `change` gate 用 git base 比较已提交、已暂存和未暂存路径，在 code 变更缺少配置的 tests 或 docs 时产生 warning。没有 `change` 的配置视为 off；生成的 starter 使用 `mode: advisory`；`mode: required` 是显式的硬门禁。`DAB_CHANGE_BASE` 覆盖 base，未跟踪文件不进入 diff。
 - 退出码 `0` 表示 required gate 通过，`1` 表示 required 失败或 strict warning，`2` 表示配置、快照或 runner 错误。未解析命令是 `CONFIG`，永不视为通过；`mode: off` 是显式豁免。
 - scanner 在不执行构建工具的情况下检测 Node、Python、Go、Rust、Java Maven、Java Gradle、Android、iOS SwiftPM 和 iOS Xcode。Xcode 需要显式的 `project` 或 `workspace`、shared `scheme` 和 `destination`，或 Fastlane 命令；否则 runner 报告 `CONFIG`。
 - `dab detect` 增加 project-only 的 `Verification` 组。缺失或过期产物会让 `--strict` 失败；被修改、无版本和较新的生成文件、空命令集以及缺少 CI 接线保持非 strict。
@@ -189,6 +190,7 @@ node scripts/dab-check.mjs --json
 - [Agent 决策记录 0006](.agents/notes/implemented/architecture/2026-11-25-cross-agent-contract.zh.md)
 - [Agent 决策记录 0007](.agents/notes/implemented/architecture/2026-11-25-g1-gates.zh.md)
 - [Agent 决策记录 0008](.agents/notes/implemented/process/2026-11-27-bilingual-release-notes.zh.md)
+- [Agent 决策记录 0009](.agents/notes/implemented/architecture/2026-11-28-g9-change-gate.zh.md)
 
 ## 许可证
 

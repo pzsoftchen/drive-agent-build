@@ -1,6 +1,7 @@
-import { spawn } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
 import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
 import {
@@ -11,11 +12,18 @@ import {
 } from '../../src/init/gate-artifacts.ts';
 import type { ScanResult } from '../../src/init/scanner.ts';
 import type {
+  AuthoredGateChangeConfig,
   GateCommandConfig,
   GateCommandName,
   GateConfig,
 } from '../../src/model/gates.ts';
+import {
+  CHANGE_GATE_FIXTURE_CASES,
+  expectedChangeStatus,
+} from '../helpers/change-gate-cases.ts';
 import { makeTempDir, removeTempDir } from '../helpers/tmp.ts';
+
+const exec = promisify(execFile);
 
 const VERSION = '0.1.2';
 
@@ -70,15 +78,17 @@ function logCommand(name: string, exitCode = 0): string {
 function config(
   commands: Partial<Record<GateCommandName, GateCommandConfig>>,
   docs: GateConfig['gates']['docs'] = { mode: 'check' },
+  change?: AuthoredGateChangeConfig,
 ): GateConfig {
-  return {
-    version: 1,
-    gates: {
-      source: { mode: 'required' },
-      code: { commands },
-      docs,
-    },
+  const gates: GateConfig['gates'] = {
+    source: { mode: 'required' },
+    code: { commands },
+    docs,
   };
+  if (change !== undefined) {
+    gates.change = change;
+  }
+  return { version: 1, gates };
 }
 
 async function write(relative: string, content: string, mode?: number): Promise<void> {
@@ -122,12 +132,16 @@ function runRunner(
   env: Record<string, string> = {},
 ): Promise<RunResult> {
   return new Promise((resolve) => {
+    const childEnv: NodeJS.ProcessEnv = { ...process.env, DAB_LOG: dabLog };
+    // Keep ambient DAB_CHANGE_BASE out of every runner test; scenarios opt in.
+    delete childEnv.DAB_CHANGE_BASE;
+    Object.assign(childEnv, env);
     const child = spawn(
       process.execPath,
       [join(root, GATE_RUNNER_PATH), ...args],
       {
         cwd: root,
-        env: { ...process.env, DAB_LOG: dabLog, ...env },
+        env: childEnv,
       },
     );
     let stdout = '';
@@ -157,6 +171,62 @@ async function patchSnapshot(
     Record<string, unknown>;
   mutate(snapshot);
   await write(GATE_SNAPSHOT_PATH, `${JSON.stringify(snapshot, null, 2)}\n`);
+}
+
+async function git(...args: string[]): Promise<void> {
+  await exec('git', args, { cwd: root });
+}
+
+/**
+ * Commit the current tree as `main`, then switch to a feature branch. Generated
+ * gate artifacts are committed as part of the base so the runner can read the
+ * snapshot while change collection only sees the fixture paths.
+ */
+async function initGitRepo(): Promise<void> {
+  await git('init', '-b', 'main');
+  await git('config', 'user.name', 'DAB Test');
+  await git('config', 'user.email', 'dab-test@example.com');
+  await git('config', 'commit.gpgsign', 'false');
+  // Force quoting so the runner must pass `-c core.quotePath=false`.
+  await git('config', 'core.quotePath', 'true');
+  await git('add', '-A');
+  await git('commit', '-m', 'base');
+  await git('checkout', '-b', 'feature');
+}
+
+async function commitChanges(paths: string[]): Promise<void> {
+  for (const path of paths) {
+    await write(path, `changed ${path}\n`);
+  }
+  await git('add', '-A');
+  await git('commit', '-m', 'feature');
+}
+
+async function installChange(
+  change: AuthoredGateChangeConfig,
+  commands: Partial<Record<GateCommandName, GateCommandConfig>> = {
+    test: { command: logCommand('test'), mode: 'required' },
+  },
+  docs: GateConfig['gates']['docs'] = { mode: 'check' },
+): Promise<void> {
+  await install(config(commands, docs, change));
+}
+
+async function codeOnlyScenario(
+  change: AuthoredGateChangeConfig,
+): Promise<void> {
+  await installChange(change);
+  await initGitRepo();
+  await commitChanges(['src/app.ts']);
+}
+
+function jsonChange(stdout: string): Record<string, unknown> {
+  const payload = JSON.parse(stdout) as {
+    gates: Array<Record<string, unknown>>;
+  };
+  const entry = payload.gates.find((item) => item.id === 'change');
+  expect(entry).toBeDefined();
+  return entry as Record<string, unknown>;
 }
 
 describe('generated gate runner', () => {
@@ -437,5 +507,331 @@ describe('generated gate runner', () => {
 
     expect(result.code).toBe(2);
     expect(result.stdout).toContain('GATE source ERROR');
+  });
+});
+
+// Every case initializes a git repository and commits real paths, so it is
+// I/O-bound rather than CPU-bound. Give the suite a CI-safe timeout instead of
+// relying on the global 10s budget that fits the pure unit suites.
+describe('generated gate runner change gate', { timeout: 60_000 }, () => {
+  for (const fixture of CHANGE_GATE_FIXTURE_CASES) {
+    it(`matches shared classification for ${fixture.name}`, async () => {
+      await installChange(fixture.change);
+      await initGitRepo();
+      await commitChanges(fixture.changed);
+      const dab = await fakeDab(0);
+
+      const result = await runRunner(['--json'], { DAB_BIN: dab });
+
+      expect(result.code).toBe(0);
+      expect(jsonChange(result.stdout)).toMatchObject({
+        id: 'change',
+        status: expectedChangeStatus(fixture).toLowerCase(),
+        required: fixture.change.mode === 'required',
+        command: 'git diff',
+        exitCode: 0,
+      });
+    });
+  }
+
+  it('warns for code-only changes and runs change after source, code and docs', async () => {
+    await codeOnlyScenario({ mode: 'advisory', base: 'main' });
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change WARN');
+    expect(result.stdout).toContain('missing tests, docs changes for code changes');
+    const source = result.stdout.indexOf('GATE source PASS');
+    const code = result.stdout.indexOf('GATE code.test PASS');
+    const docs = result.stdout.indexOf('GATE docs SKIP');
+    const change = result.stdout.indexOf('GATE change WARN');
+    expect(source).toBeGreaterThanOrEqual(0);
+    expect(code).toBeGreaterThan(source);
+    expect(docs).toBeGreaterThan(code);
+    expect(change).toBeGreaterThan(docs);
+  });
+
+  it('passes when code changes include configured tests and docs', async () => {
+    await installChange({ mode: 'advisory', base: 'main' });
+    await initGitRepo();
+    await commitChanges(['src/app.ts', 'test/app.test.ts', 'docs/app.md']);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change PASS');
+    expect(result.stdout).toContain('code changes include configured tests, docs changes');
+  });
+
+  it('passes code and tests when only tests are checked', async () => {
+    await installChange({ mode: 'advisory', base: 'main', checks: ['tests'] });
+    await initGitRepo();
+    await commitChanges(['src/app.ts', 'test/app.test.ts']);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change PASS');
+  });
+
+  it('warns for code and docs when tests are the only check', async () => {
+    await installChange({ mode: 'advisory', base: 'main', checks: ['tests'] });
+    await initGitRepo();
+    await commitChanges(['src/app.ts', 'docs/app.md']);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change WARN');
+    expect(result.stdout).toContain('missing tests changes for code changes');
+  });
+
+  it('passes code and docs when only docs are checked', async () => {
+    await installChange({ mode: 'advisory', base: 'main', checks: ['docs'] });
+    await initGitRepo();
+    await commitChanges(['src/app.ts', 'docs/app.md']);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change PASS');
+  });
+
+  it('fails required change when configured checks are missing', async () => {
+    await codeOnlyScenario({ mode: 'required', base: 'main' });
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('GATE change FAIL');
+    expect(result.stdout).toContain('missing tests, docs changes for code changes');
+    const changeLine = result.stdout
+      .split('\n')
+      .find((line) => line.startsWith('GATE change FAIL'));
+    expect(changeLine).toBeDefined();
+    expect(changeLine).not.toContain(' exit ');
+
+    const json = await runRunner(['--json'], { DAB_BIN: dab });
+    expect(jsonChange(json.stdout)).toMatchObject({
+      status: 'fail',
+      required: true,
+    });
+  });
+
+  it('promotes advisory change warnings only under --strict', async () => {
+    await codeOnlyScenario({ mode: 'advisory', base: 'main' });
+    const dab = await fakeDab(0);
+
+    const relaxed = await runRunner([], { DAB_BIN: dab });
+    expect(relaxed.code).toBe(0);
+    expect(relaxed.stdout).toContain('GATE change WARN');
+
+    const strict = await runRunner(['--strict'], { DAB_BIN: dab });
+    expect(strict.code).toBe(1);
+    expect(strict.stdout).toContain('GATE change WARN');
+  });
+
+  it('passes without code changes for docs-only changes', async () => {
+    await installChange({ mode: 'advisory', base: 'main' });
+    await initGitRepo();
+    await commitChanges(['docs/app.md', 'README.md']);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change PASS');
+    expect(result.stdout).toContain('no code changes');
+  });
+
+  it('skips change with mode off without running git', async () => {
+    await installChange({ mode: 'off', checks: [], base: 'does-not-exist' });
+    const dab = await fakeDab(0);
+
+    const result = await runRunner(['--json'], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(jsonChange(result.stdout)).toMatchObject({
+      status: 'skip',
+      required: false,
+      command: null,
+    });
+    const human = await runRunner([], { DAB_BIN: dab });
+    expect(human.stdout).toContain('GATE change SKIP');
+  });
+
+  it('skips an old snapshot with no change section', async () => {
+    await install(config({ test: { command: logCommand('test'), mode: 'required' } }));
+    const snapshot = JSON.parse(await readFile(join(root, GATE_SNAPSHOT_PATH), 'utf8')) as {
+      gates: Record<string, unknown>;
+    };
+    expect(snapshot.gates.change).toBeUndefined();
+    const dab = await fakeDab(0);
+
+    const result = await runRunner(['--json'], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(jsonChange(result.stdout)).toMatchObject({ status: 'skip' });
+    const human = await runRunner([], { DAB_BIN: dab });
+    expect(human.stdout).toContain('GATE change SKIP');
+  });
+
+  it('reports CONFIG and exit 2 when the change base cannot be resolved', async () => {
+    await codeOnlyScenario({ mode: 'advisory', base: 'missing-base' });
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(2);
+    expect(result.stdout).toContain('GATE change CONFIG');
+    expect(result.stdout).toContain('missing-base');
+    expect(await logLines()).toEqual(['source detect --strict', 'test']);
+  });
+
+  it('treats an option-like base as CONFIG instead of a merge-base option', async () => {
+    await installChange({ mode: 'advisory', base: '--octopus', checks: ['tests'] });
+    await initGitRepo();
+    await commitChanges(['src/app.ts']);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(2);
+    expect(result.stdout).toContain('GATE change CONFIG');
+    expect(result.stdout).toContain('--octopus');
+  });
+
+  it('rejects a tampered change snapshot', async () => {
+    await install(config(
+      { test: { command: logCommand('test'), mode: 'required' } },
+      { mode: 'check' },
+      { mode: 'advisory', base: 'main', checks: ['tests'] },
+    ));
+    await patchSnapshot((snapshot) => {
+      const gates = snapshot.gates as { change: { base: string } };
+      gates.change.base = 'tampered';
+    });
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(2);
+    expect(result.stdout).toContain('CONFIG');
+    expect(result.stdout).toContain('hash');
+    expect(await logLines()).toEqual(['source detect --strict']);
+  });
+
+  it('lets DAB_CHANGE_BASE override a missing configured base', async () => {
+    await installChange({ mode: 'advisory', base: 'missing-base', checks: ['tests'] });
+    await initGitRepo();
+    await commitChanges(['src/app.ts', 'test/app.test.ts']);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab, DAB_CHANGE_BASE: 'main' });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change PASS');
+  });
+
+  it('reports CONFIG for a blank DAB_CHANGE_BASE', async () => {
+    await codeOnlyScenario({ mode: 'advisory', base: 'main' });
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab, DAB_CHANGE_BASE: '   ' });
+
+    expect(result.code).toBe(2);
+    expect(result.stdout).toContain('GATE change CONFIG');
+    expect(result.stdout).toContain('DAB_CHANGE_BASE is empty');
+  });
+
+  it('collects staged and unstaged changes alongside committed ones', async () => {
+    await installChange({ mode: 'advisory', base: 'main', checks: ['tests'] });
+    await write('src/app.ts', 'base\n');
+    await write('test/app.test.ts', 'base\n');
+    await initGitRepo();
+    await write('src/app.ts', 'staged\n');
+    await git('add', 'src/app.ts');
+    await write('test/app.test.ts', 'unstaged\n');
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE change PASS');
+  });
+
+  it('adds a stable change entry to the JSON payload', async () => {
+    await codeOnlyScenario({ mode: 'advisory', base: 'main' });
+    const dab = await fakeDab(0);
+
+    const result = await runRunner(['--json'], { DAB_BIN: dab });
+
+    expect(jsonChange(result.stdout)).toEqual({
+      id: 'change',
+      status: 'warn',
+      required: false,
+      command: 'git diff',
+      exitCode: 0,
+      durationMs: expect.any(Number),
+    });
+  });
+
+  it('omits the synthetic change exit code from human output but keeps JSON stable', async () => {
+    await codeOnlyScenario({ mode: 'advisory', base: 'main' });
+    const dab = await fakeDab(0);
+
+    const human = await runRunner([], { DAB_BIN: dab });
+
+    const changeLine = human.stdout
+      .split('\n')
+      .find((line) => line.startsWith('GATE change WARN'));
+    expect(changeLine).toBeDefined();
+    expect(changeLine).not.toContain(' exit ');
+    const codeLine = human.stdout
+      .split('\n')
+      .find((line) => line.startsWith('GATE code.test PASS'));
+    expect(codeLine).toContain(' exit 0 ');
+
+    const json = await runRunner(['--json'], { DAB_BIN: dab });
+    expect(jsonChange(json.stdout)).toEqual({
+      id: 'change',
+      status: 'warn',
+      required: false,
+      command: 'git diff',
+      exitCode: 0,
+      durationMs: expect.any(Number),
+    });
+  });
+
+  it('still runs docs and change after a failing code gate', async () => {
+    await installChange(
+      { mode: 'advisory', base: 'main' },
+      {
+        test: { command: logCommand('test', 1), mode: 'required' },
+      },
+      { mode: 'required', command: logCommand('docs') },
+    );
+    await initGitRepo();
+    await commitChanges(['src/app.ts']);
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(1);
+    expect(await logLines()).toEqual([
+      'source detect --strict',
+      'test',
+      'docs',
+    ]);
+    expect(result.stdout).toContain('GATE code.test FAIL');
+    expect(result.stdout).toContain('GATE docs PASS');
+    expect(result.stdout).toContain('GATE change WARN');
   });
 });

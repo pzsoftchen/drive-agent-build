@@ -98,6 +98,11 @@ export function renderGateStarter(scan: ScanResult): string {
       source: { mode: 'required' },
       code: { commands: starterCommands(selectGateStack(scan)) },
       docs: { mode: 'check' },
+      change: {
+        mode: 'advisory',
+        checks: ['tests', 'docs'],
+        base: 'origin/main',
+      },
     },
   };
   const text = stringify(config, { lineWidth: 0 });

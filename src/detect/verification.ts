@@ -1,5 +1,6 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { resolveGateChangeConfig } from '../core/change-gate.ts';
 import type { Diagnostic, DiagnosticSeverity } from '../core/diagnostics.ts';
 import { readTextFile } from '../core/fs-atomic.ts';
 import { resolveGateCommand } from '../core/gate-artifacts.ts';
@@ -447,6 +448,32 @@ function commandEntries(
 }
 
 /**
+ * Report the optional change gate from the authored config. Detect never runs
+ * git diff: local uncommitted state is a runner/CI concern, so this row only
+ * proves the wiring and shows the resolved mode, checks and base. A config
+ * without `change` is equivalent to off and stays non-strict.
+ */
+function changeEntry(config: GateConfig): ChecklistEntry {
+  const change = config.gates.change;
+  if (change === undefined) {
+    return {
+      group: 'Verification',
+      label: 'change',
+      status: 'ok',
+      detail: 'SKIP: change gate off',
+    };
+  }
+  const resolved = resolveGateChangeConfig(change);
+  const checks = resolved.checks.length === 0 ? 'none' : resolved.checks.join(',');
+  return {
+    group: 'Verification',
+    label: 'change',
+    status: 'ok',
+    detail: `${resolved.mode}; ${checks}; base ${resolved.base}`,
+  };
+}
+
+/**
  * Read-only inspection of `.agents/gates.yaml`, the generated runner and the
  * generated snapshot for the project-scope Verification checklist group.
  *
@@ -547,6 +574,9 @@ export async function inspectVerification(input: {
   const commandRows = plan.config === undefined
     ? []
     : commandEntries(plan.config, input.scan, diagnostics);
+  // An invalid authored config has no parsed change state; the config row
+  // already reports the error, so no change row is invented for it.
+  const changeRows = plan.config === undefined ? [] : [changeEntry(plan.config)];
 
   const ciFile = await findCiWiring(input.root);
   let ciEntry: ChecklistEntry;
@@ -588,7 +618,7 @@ export async function inspectVerification(input: {
       ...(row.next === undefined ? {} : { next: row.next }),
     });
   }
-  entries.push(...extraEntries, ...commandRows, ciEntry);
+  entries.push(...extraEntries, ...commandRows, ...changeRows, ciEntry);
 
   return { entries, diagnostics };
 }

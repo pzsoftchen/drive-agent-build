@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import {
   compileGateSnapshot,
+  hashGateGates,
   hashGateRunnerBody,
   parseGateSnapshot,
   parseGateRunnerMarker,
@@ -519,6 +520,54 @@ describe('planGateArtifacts', () => {
     }
     expect(planned.files[GATE_SNAPSHOT_PATH]).not.toContain('pnpm typecheck');
     expect(planned.files[GATE_SNAPSHOT_PATH]).not.toContain('pnpm lint');
+  });
+
+  it('compiles the resolved change config into the generated snapshot', async () => {
+    await write(CONFIG_PATH, `${VALID_CONFIG}  change:
+    mode: advisory
+    checks: [tests]
+    paths:
+      tests: [spec/**]
+`);
+    const planned = await plan();
+    const parsed = parseGateSnapshot(planned.files[GATE_SNAPSHOT_PATH] ?? '');
+
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.snapshot.gates.change).toMatchObject({
+        mode: 'advisory',
+        checks: ['tests'],
+        base: 'origin/main',
+        paths: { tests: ['spec/**'] },
+      });
+      expect(parsed.snapshot.gates.change?.paths.code).toEqual([
+        'src/**', 'app/**', 'lib/**', 'packages/**', 'cmd/**', 'server/**',
+      ]);
+    }
+  });
+
+  it('keeps an old snapshot without change current', async () => {
+    await write(CONFIG_PATH, VALID_CONFIG);
+    const gates = {
+      source: { mode: 'required' as const },
+      code: {
+        commands: {
+          test: { command: 'pnpm test', mode: 'required' as const },
+        },
+      },
+      docs: { mode: 'check' as const },
+    };
+    await write(GATE_SNAPSHOT_PATH, `${JSON.stringify({
+      version: 1,
+      generated: { dabVersion: VERSION, sha256: hashGateGates(gates) },
+      gates,
+    }, null, 2)}\n`);
+
+    const planned = await plan();
+
+    expect(planned.states.find((state) => state.path === GATE_SNAPSHOT_PATH)?.status)
+      .toBe('current');
+    expect(planned.files[GATE_SNAPSHOT_PATH]).toBeUndefined();
   });
 
   it('keeps an Xcode needs-config command unresolved in the snapshot', async () => {

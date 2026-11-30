@@ -70,7 +70,7 @@ targets:
 ## Project gates
 
 - `dab init` and `dab normalize` generate project-only `.agents/gates.yaml`, `scripts/dab-check.mjs` and `scripts/dab-gates.json`. Claude Code does not read these files; they are the project's local and CI gate entry point.
-- The runner calls `dab detect --strict` for the fixed `source` gate, then the project's code and docs commands. `dab detect` reports the same files in a project-only `Verification` group.
+- The runner calls `dab detect --strict` for the fixed `source` gate, then the project's code and docs commands, then the optional `change` gate. `dab detect` reports the same files in a project-only `Verification` group.
 - Xcode projects keep `command: null` with a `needs` explanation until a shared scheme and destination or a Fastlane command is configured. The runner reports `CONFIG`; it never reports a fake pass.
 - CI wiring is manual, for example `node scripts/dab-check.mjs --strict`. DAB does not write `.github/workflows/` or any other CI file.
 - The full model is in [Project gates](gates.md).

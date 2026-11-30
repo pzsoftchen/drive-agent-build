@@ -1,4 +1,5 @@
 import {
+  GATE_CHANGE_CHECKS,
   GATE_COMMAND_NAMES,
   GATE_MODES,
   type GateCommandConfig,
@@ -8,6 +9,10 @@ import {
   type XcodeBuildConfig,
 } from '../model/gates.ts';
 import type { ScanResult } from '../init/scanner.ts';
+import {
+  resolveGateChangeConfig,
+  type ResolvedGateChangeConfig,
+} from './change-gate.ts';
 import { sha256 } from './hash.ts';
 
 export interface ResolvedGateCommand {
@@ -23,6 +28,7 @@ export interface GateSnapshot {
     source: { mode: 'required' };
     code: { commands: Partial<Record<GateCommandName, ResolvedGateCommand>> };
     docs: { mode: GateMode; command?: string };
+    change?: ResolvedGateChangeConfig;
   };
 }
 
@@ -93,11 +99,15 @@ export function canonicalGateGates(config: GateConfig): GateSnapshotGates {
   if (config.gates.docs.command !== undefined) {
     docs.command = config.gates.docs.command;
   }
-  return {
+  const gates: GateSnapshotGates = {
     source: { mode: 'required' },
     code: { commands },
     docs,
   };
+  if (config.gates.change !== undefined) {
+    gates.change = resolveGateChangeConfig(config.gates.change);
+  }
+  return gates;
 }
 
 /** SHA-256 over the canonical `gates` object, excluding `generated` metadata. */
@@ -221,11 +231,79 @@ function isHex64(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 }
 
+function isNonBlankString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function isChangeCheck(value: unknown): value is (typeof GATE_CHANGE_CHECKS)[number] {
+  return typeof value === 'string'
+    && (GATE_CHANGE_CHECKS as readonly string[]).includes(value);
+}
+
+/**
+ * Validate the fully resolved change config stored in a snapshot. Unlike the
+ * authored schema this requires every field: the snapshot is generated, so a
+ * missing path group or base means the file was tampered with or written by an
+ * unknown producer. An empty `ignore` is valid because the resolved config may
+ * intentionally replace the defaults with nothing.
+ */
+function parseChange(value: unknown): ResolvedGateChangeConfig | string {
+  if (!isRecord(value)) {
+    return 'gates.change must be an object';
+  }
+  if (!hasOnlyKeys(value, ['mode', 'checks', 'base', 'paths', 'ignore'])) {
+    return 'gates.change contains unknown keys';
+  }
+  const { mode, checks, base, paths, ignore } = value;
+  if (!isGateMode(mode)) {
+    return 'gates.change.mode is invalid';
+  }
+  if (!Array.isArray(checks) || !checks.every(isChangeCheck)) {
+    return 'gates.change.checks is invalid';
+  }
+  if (mode !== 'off' && checks.length === 0) {
+    return 'gates.change.checks must not be empty unless mode is off';
+  }
+  if (!isNonBlankString(base)) {
+    return 'gates.change.base is invalid';
+  }
+  if (
+    !isRecord(paths)
+    || !hasOnlyKeys(paths, ['code', 'tests', 'docs', 'notes'])
+  ) {
+    return 'gates.change.paths is invalid';
+  }
+  const groups: Array<keyof ResolvedGateChangeConfig['paths']> = [
+    'code', 'tests', 'docs', 'notes',
+  ];
+  for (const group of groups) {
+    const list = paths[group];
+    if (!Array.isArray(list) || list.length === 0 || !list.every(isNonBlankString)) {
+      return `gates.change.paths.${group} is invalid`;
+    }
+  }
+  if (!Array.isArray(ignore) || !ignore.every(isNonBlankString)) {
+    return 'gates.change.ignore is invalid';
+  }
+  return {
+    mode,
+    checks: [...checks],
+    base,
+    paths: {
+      code: [...(paths.code as string[])],
+      tests: [...(paths.tests as string[])],
+      docs: [...(paths.docs as string[])],
+      notes: [...(paths.notes as string[])],
+    },
+    ignore: [...ignore],
+  };
+}
+
 function parseGates(value: unknown): GateSnapshotGates | string {
   if (!isRecord(value)) {
     return 'gates must be an object';
   }
-  if (!hasOnlyKeys(value, ['source', 'code', 'docs'])) {
+  if (!hasOnlyKeys(value, ['source', 'code', 'docs', 'change'])) {
     return 'gates contains unknown keys';
   }
   const source = value.source;
@@ -276,6 +354,14 @@ function parseGates(value: unknown): GateSnapshotGates | string {
   ) {
     return 'gates.docs.command is invalid';
   }
+  let change: ResolvedGateChangeConfig | undefined;
+  if (value.change !== undefined) {
+    const parsedChange = parseChange(value.change);
+    if (typeof parsedChange === 'string') {
+      return parsedChange;
+    }
+    change = parsedChange;
+  }
 
   const commands: Partial<Record<GateCommandName, ResolvedGateCommand>> = {};
   for (const name of GATE_COMMAND_NAMES) {
@@ -299,11 +385,15 @@ function parseGates(value: unknown): GateSnapshotGates | string {
   if (docs.command !== undefined) {
     canonicalDocs.command = docs.command as string;
   }
-  return {
+  const gates: GateSnapshotGates = {
     source: { mode: 'required' },
     code: { commands },
     docs: canonicalDocs,
   };
+  if (change !== undefined) {
+    gates.change = change;
+  }
+  return gates;
 }
 
 /**
