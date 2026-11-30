@@ -67,6 +67,15 @@ targets:
 - Each installed copy carries a `<!-- dab-skill: <name>@<version> sha256=<hash> -->` marker. `dab init` installs missing skills only. `dab normalize` updates an unmodified copy whose marker version is older, and migrates a legacy marker without a hash when the body matches the current template. Modified copies, newer or uncomparable versions, missing markers, mismatched markers and legacy markers whose body differs are preserved with warnings; managed updates create no backups.
 - `dab detect` reports the current, stale, newer, modified, legacy, unversioned and marker-mismatch states. `practice.skill-stale` fails `--strict`; the preserved states do not.
 
+## Recommended plugin: superpowers
+
+- DAB recommends the `superpowers` Claude Code plugin but does not require it. `dab detect` checks `claude plugin list --json` for `superpowers@claude-plugins-official`.
+- Installed and enabled reports `[OK] superpowers`; missing or disabled reports a non-strict warning with a `next` command:
+  - missing: `claude plugin install superpowers@claude-plugins-official`
+  - disabled: `claude plugin enable superpowers@claude-plugins-official`
+- The warning does not fail `--strict`; a project with a different workflow can ignore it.
+- DAB never installs plugins, never calls the network and never stores plugin state in the project. The plugin list command is read-only and machine-local; if it is unavailable, `dab detect` omits the row instead of claiming the plugin is missing.
+
 ## Project gates
 
 - `dab init` and `dab normalize` generate project-only `.agents/gates.yaml`, `scripts/dab-check.mjs` and `scripts/dab-gates.json`. Claude Code does not read these files; they are the project's local and CI gate entry point.

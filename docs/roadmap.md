@@ -74,6 +74,7 @@ A status is a snapshot, not a gate. The evidence gate decides whether a layer is
 - Advances: L2.
 - The `change` gate reports unclassified paths instead of silently passing, includes untracked files in local diffs, reads NUL-separated git paths and keeps governance files explicit.
 - DAB runs the generated project runner in its own CI with a locally built binary; generated project CI remains outside the product.
+- `dab detect` recommends the `superpowers@claude-plugins-official` Claude Code plugin with a non-strict install or enable hint; it never installs plugins.
 - Status: released as `v0.1.5` on 2026-11-30.
 
 ### v0.2 DAD Task Evidence

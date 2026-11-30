@@ -6,6 +6,7 @@ English | [中文](CHANGELOG.zh.md)
 
 - Hardened the optional `change` gate. Unclassified paths now fail `required` and warn under `check`/`advisory`; local diffs include untracked files; git paths use NUL separators; governance files are not default-ignored. Run `dab normalize` to update an unmodified older runner; modified, newer and unversioned runners keep their old behavior.
 - DAB's own CI now runs `node scripts/dab-check.mjs --strict` with a locally built binary. Projects still own their CI wiring; DAB does not generate CI files.
+- `dab detect` recommends the `superpowers@claude-plugins-official` plugin. Installed and enabled reports OK; missing or disabled reports a non-strict warning with an install or enable command. DAB never installs plugins or stores plugin state.
 - Changing `change.mode` to `off` or removing the CI runner remains possible; `paths.code` is not branch protection or an external audit boundary.
 - No schema change and no new `dab` command.
 

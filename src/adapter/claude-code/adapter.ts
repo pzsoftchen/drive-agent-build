@@ -42,6 +42,7 @@ import {
 } from './settings-plan.ts';
 import { renderSettings } from './settings.ts';
 import { checkClaudeCode } from './version.ts';
+import { checkSuperpowersPlugin } from './superpowers.ts';
 
 function describeProjectionAction(action: ProjectionAction): string {
   switch (action.type) {
@@ -279,6 +280,9 @@ async function detect(input: TargetContext): Promise<TargetDetectOutcome> {
   const targetPolicy = await loadClaudeCodePolicy(input.paths);
   const backend = await checkClaudeCode(options.minVersion, input.runner);
   diagnostics.push(...backend.diagnostics);
+  if (backend.info.installed && backend.info.compatible) {
+    diagnostics.push(...await checkSuperpowersPlugin(input.runner));
+  }
 
   const discovered = await discoverProjections(input.paths.root, input.paths, {
     agents: input.facts.agents.items,
