@@ -118,14 +118,17 @@ node scripts/dab-check.mjs --json
 - `checks` 默认 `[tests, docs]`；`notes` 需要显式加入。除非 `mode` 为 `off`，否则至少需要一个检查。
 - `base` 默认 `origin/main`。`DAB_CHANGE_BASE` 可在本地或 CI 实验中覆盖。无法解析的 base 是 `CONFIG` 和退出码 `2`，绝不是通过。
 - `paths` 按字段覆盖一个或多个默认分组。`ignore` 完全替换默认 ignore 列表；替换列表必须非空，因此 `ignore: []` 会被拒绝。ignore 在分类前应用。
-- 默认 `code` 分组是 `src/**`、`app/**`、`lib/**`、`packages/**`、`cmd/**` 和 `server/**`。布局在 `backend/`、`apps/` 或其他目录下的项目必须加入 `paths.code`；否则其源码变更会被归类为 `other`，并可能报告 `PASS`，detail 为 `no code changes`（假通过）。
+- 默认 `code` 分组是 `src/**`、`app/**`、`lib/**`、`packages/**`、`cmd/**` 和 `server/**`。布局在 `backend/`、`apps/` 或其他目录下的项目必须加入 `paths.code`；否则其源码变更会被归类为 `other`。未分类路径会让 `required` change gate 失败，在 `check`/`advisory` 下产生 warning，并提示加入 `paths` 或 `ignore`。
 - 默认 tests、docs 和 ignore glob 都是任意深度，因此匹配这些模式的变更不会进入 `code`，也不会因缺少 tests 或 docs 让 `required` gate 假 FAIL。测试匹配 `**/test/**`、`**/tests/**`、`**/__tests__/**`、`**/androidTest/**`、`**/*.test.*` 和 `**/*.spec.*`；docs 匹配 `**/docs/**`、`**/README*`、`**/CHANGELOG*`、`**/AGENTS.md` 和 `**/CONTRIBUTING*`；ignore 覆盖 `**/dist/**`、`**/build/**` 和 `**/node_modules/**`。诸如 `packages/foo/test/setup.ts`、`packages/foo/docs/guide.md`、`packages/foo/dist/out.js`、`app/src/androidTest/...` 和 `src/docs/...` 的路径会由这些分组分类，而不是宽泛的 code glob；根路径如 `test/app.test.ts` 和 `docs/guide.md` 仍然匹配。位于 `build/`、`dist/` 或 `node_modules/` 下的真实源码默认会被 ignore；如果那是源码，请添加更窄的 `ignore` 或显式 `paths.code`。`.claude/**`、生成的 gate runner 和快照、DAB 受管 skills 和 lockfile 保持根锚定 ignore。
 - 分类顺序为 ignore、tests、docs、notes、code、other。测试路径优先于 code，因此 `src/foo.test.ts` 是 test；`.agents/notes/**` 是 note，不是 source。
-- 只有至少一个 `code` 路径变化时才评估检查。docs-only、tests-only 或 generated-only 变更报告一条聚合 `PASS`，detail 为 `no code changes`；不打印每个 check 一行。
+- 只有至少一个 `code` 路径变化时才评估检查。未分类路径即使没有 code 变化也会被评估。没有未分类路径的 docs-only、tests-only 或 generated-only 变更报告一条聚合 `PASS`，detail 为 `no code changes`；不打印每个 check 一行。
 - code 变化时，每个配置的检查在该分组有路径时通过，gate 报告一条 `WARN`（`required` 下变为 `FAIL`），列出缺失的分组。
-- diff 是 `merge-base(base, HEAD)` 以来的已提交路径、已暂存路径和未暂存路径的并集，去重并排序。rename 和 copy 使用新路径；删除不计入。本地运行纳入已提交、已暂存和未暂存变更，避免本地假通过；CI 只看到相对 base 的已提交分支变更。
-- 未跟踪文件不进入 diff：新增文件必须先暂存或提交，gate 才能看到它。这是三种只读 diff 的有意限制。
-- 已知限制：通配 glob 不匹配 dotfile 或以点开头的隐藏路径段，因此 `.github/` 等目录下的 test、docs 或生成文件需要显式 `paths` 或 `ignore` 条目。即使设置 `core.quotePath=false`，Git 仍会对含控制字符、引号或反斜杠的文件名使用 C 风格引用；这些被引用的名称不匹配普通 glob，会落入 `other`，除非 pattern 匹配引用后的形式。
+- diff 是 `merge-base(base, HEAD)` 以来的已提交路径、已暂存路径、未暂存路径和 `git ls-files --others --exclude-standard` 的未跟踪路径的并集，去重并排序。rename 和 copy 使用新路径；删除不计入。本地运行纳入未跟踪变更；CI 只看到相对 base 的已提交分支变更。
+- Git 路径使用 NUL 分隔（`-z`）读取，因此引号、反斜杠、控制字符和换行都会保留。POSIX 上的反斜杠是字面字符；Windows 反斜杠归一化为 `/`。人类输出在打印前会转义换行和控制字符。
+- 已知限制：通配 glob 不匹配 dotfile 或以点开头的隐藏路径段，因此 `.github/` 等目录下的 test、docs 或生成文件需要显式 `paths` 或 `ignore` 条目。`.github/**`、`**/package.json` 和 `.agents/gates.yaml` 不会默认 ignore；除非项目显式分类，否则进入 `other`。未分类路径会失败或 warning，而不是静默通过。
+- DAB dogfood 通过把 `.github/**`、`"**/package.json"` 和 `.agents/gates.yaml` 放进 `change.paths.code` 来显式分类治理路径；项目可以按需选择不同的 `paths` 或 `ignore`。
+- 加固后的行为位于生成的 `scripts/dab-check.mjs`；运行 `dab normalize` 更新未修改的较旧 runner。被修改、较新和无版本的 runner 保留旧行为，`dab detect` 会报告这些状态。
+- 项目仍可把 `change.mode: off` 或移除 CI runner 步骤。Branch protection、required workflows 和外部审计不属于 DAB，也不由 `paths.code` 保证。
 - runner 从不 fetch。在 GitHub Actions 中使用 `actions/checkout` 并设置 `fetch-depth: 0`，保证 base ref 存在；其他 provider 设置 `DAB_CHANGE_BASE` 或 `change.base`。
 - `dab detect` 不运行 `git diff`；它只报告配置的 mode、checks 和 base。runner 是唯一执行 diff 的地方。
 - 不新增 `dab` 命令。同变更门禁在 `scripts/dab-check.mjs` 内运行，DAB 仍然不生成 CI 文件。

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generated": {
-    "dabVersion": "0.1.4",
+    "dabVersion": "0.1.5",
     "sha256": "c352bb0506be8d3146b3a85498ff9992949c20a44d653eb80d9cbcff6964cc11"
   },
   "gates": {

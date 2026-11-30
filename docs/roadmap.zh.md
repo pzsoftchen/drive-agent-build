@@ -11,7 +11,7 @@ DAB 是长期方向。产品路线先走 DAD：先证明单个开发任务能够
 | 层 | 问题 | DAB 的机制 | 证据门禁 | 状态 |
 |---|---|---|---|---|
 | L1 配置治理与目标隔离 | 配置在多个 target 之间漂移，生成文件被手改，target 专属语义混进共享指令。 | 编写源、逐 target 投影、所有权记录、漂移检测、adapter overlay。 | `detect --strict` 干净；`normalize` 幂等；外部手改能被发现且不静默覆盖；公共事实发现不读取 provider overlay；provider 专属事实声明 `providers`；共享指令原样透传，不注入 target 专属内容；跨 Agent 合同测试通过。 | Claude Code 实现已发布；公共事实发现与 provider 无关，provider 专属事实已在 0.1.4 scoped 并发布，跨 Agent 合同测试通过。 |
-| L2 工程纪律 | 规则只存在于提示词和对话中，无法复现。 | 带强制级别的显式规则；docs、notes、受管 skills 和项目门禁。 | 每条规则都有强制级别；每条 gate 规则都有检查；行为约定有标注；target 专属规则放在 adapter overlay。 | 实践层和项目门禁已发布；同变更门禁已在 0.1.4 发布；强制矩阵记录在 [工程纪律](concepts/engineering-discipline.zh.md)。 |
+| L2 工程纪律 | 规则只存在于提示词和对话中，无法复现。 | 带强制级别的显式规则；docs、notes、受管 skills 和项目门禁。 | 每条规则都有强制级别；每条 gate 规则都有检查；行为约定有标注；target 专属规则放在 adapter overlay。 | 实践层和项目门禁已发布；同变更门禁已在 0.1.4 发布并在 0.1.5 加固；强制矩阵记录在 [工程纪律](concepts/engineering-discipline.zh.md)。 |
 | L3 单任务交付 | Agent 活动被误认为已接受的工作；验收不可复现。 | 任务证据、固定任务集、基线对比和稳定的 harness 事件。 | 三个存量仓库任务、确定性测试和 feature map；证据产物和验证深度；基线对比；记录耗时、尝试次数、生成/验证成本拆分、人工干预、范围越界、revert rate 和 follow-up 修复。 | 计划在 v0.2。 |
 | L4 目标级交付 | 拆解、集成、整体验收和跨任务学习没有模型。 | 只在 L3 证据之后启动的 DAB 目标循环。 | 真实 DAD 使用产生反复出现的目标级失败；最小原型能解决这些失败。 | 研究阶段；未排期。 |
 
@@ -40,8 +40,8 @@ DAB 是长期方向。产品路线先走 DAD：先证明单个开发任务能够
 - 生成输出：`.claude/`。
 - 命令：`dab init`、`dab detect`、`dab normalize`、`dab policy explain`。
 - 双语文档门禁。
-- 状态：已于 2026-11-30 发布 `v0.1.4`。
-- 发布：[npm](https://www.npmjs.com/package/@saydone/dab) · [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.1.4)
+- 状态：已于 2026-11-30 发布 `v0.1.5`。
+- 发布：[npm](https://www.npmjs.com/package/@saydone/dab) · [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.1.5)
 
 ### v0.1.x DAD 基础层
 
@@ -67,7 +67,14 @@ DAB 是长期方向。产品路线先走 DAD：先证明单个开发任务能够
 - GitHub Release 正文把英文和中文 changelog 的对应章节组合为一份双语正文；该能力已在 `0.1.3` 发布。
 - 可选的同变更门禁为项目门禁增加已提交、已暂存和未暂存路径检查；它在 `0.1.4` 发布。
 - 工程纪律文档记录 `behavioral` → `check` → `required` 的提升路径，以及重复 review 纠正如何转成检查。
-- 状态：实践层在 `0.1.2` 发布；项目门禁和双语发布日志在 `0.1.3` 发布；同变更门禁、根 AGENTS authoring 和 provider-scoped facts 在 `0.1.4` 发布。
+- 状态：实践层在 `0.1.2` 发布；项目门禁和双语发布日志在 `0.1.3` 发布；同变更门禁、根 AGENTS authoring 和 provider-scoped facts 在 `0.1.4` 发布；change gate 在 `0.1.5` 加固。
+
+### v0.1.5 DAD 门禁加固
+
+- 推进：L2。
+- `change` gate 对未分类路径报告，而不是静默通过；本地 diff 纳入未跟踪文件；使用 NUL 读取 git 路径；治理文件保持显式分类。
+- DAB 在自己的 CI 中用本地构建的 binary 运行生成的项目 runner；生成项目 CI 仍不在产品范围内。
+- 状态：已于 2026-11-30 发布 `v0.1.5`。
 
 ### v0.2 DAD 任务证据
 

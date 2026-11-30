@@ -16,4 +16,5 @@
 - [Practice Layer 差距登记](specs/2026-11-23-practice-layer-gap-register.md)（记录，迭代 A 进行中）
 - [Managed Skills](specs/2026-11-24-managed-skills-design.md)（已批准，0.1.2 已实现）
 - [G1 Gate](specs/2026-11-25-g1-gate-design.md)（已批准，计划已实现，随 `0.1.3` 发布）
-- [G9 同变更门禁](specs/2026-11-27-g9-change-gate-design.md)（已批准，计划已实现，待发布）
+- [G9 同变更门禁](specs/2026-11-27-g9-change-gate-design.md)（已批准，计划已实现，随 `0.1.4` 发布）
+- [0.1.5 门禁加固](specs/2026-11-30-0.1.5-gate-hardening-design.md)（已批准，计划已实现，待 0.1.5 发布）

@@ -76,7 +76,7 @@ The evidence gates and release mapping are in [Roadmap](docs/roadmap.md).
 
 ## Current status
 
-The current release `0.1.4` includes the Claude Code governance foundation, provider-scoped facts, the practice layer, project gates with the optional same-change gate, the root `AGENTS.md` authoring skill and bilingual release notes. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
+The current release `0.1.5` includes the Claude Code governance foundation, provider-scoped facts, the practice layer, project gates with the hardened same-change gate, the root `AGENTS.md` authoring skill and bilingual release notes. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
 
 ## Quick start
 
@@ -193,6 +193,7 @@ Full documentation: [docs](https://github.com/pzsoftchen/drive-agent-build/tree/
 - [Agent Note 0009](.agents/notes/implemented/architecture/2026-11-28-g9-change-gate.md)
 - [Agent Note 0010](.agents/notes/implemented/architecture/2026-11-30-agents-writing-skill.md)
 - [Agent Note 0011](.agents/notes/implemented/architecture/2026-11-30-provider-scoped-facts.md)
+- [Agent Note 0012](.agents/notes/implemented/architecture/2026-11-30-g9-hardening.md)
 
 ## License
 

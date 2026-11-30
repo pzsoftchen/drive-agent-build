@@ -172,17 +172,17 @@ Agents
   [OK] reviewer
 
 Skills
-  [OK] dab-doc-writing (version 0.1.4)
-  [OK] dab-architecture-writing (version 0.1.4)
-  [OK] dab-decision-notes (version 0.1.4)
-  [OK] dab-agents-writing (version 0.1.4)
+  [OK] dab-doc-writing (version 0.1.5)
+  [OK] dab-architecture-writing (version 0.1.5)
+  [OK] dab-decision-notes (version 0.1.5)
+  [OK] dab-agents-writing (version 0.1.5)
   [OK] doc-sync
   [OK] feature-delivery
 
 Verification
   [OK] .agents/gates.yaml (version 1)
-  [OK] scripts/dab-check.mjs (version 0.1.4)
-  [OK] scripts/dab-gates.json (version 0.1.4)
+  [OK] scripts/dab-check.mjs (version 0.1.5)
+  [OK] scripts/dab-gates.json (version 0.1.5)
   [OK] code.test (npm test)
   [OK] code.typecheck (npm run typecheck)
   [OK] change (advisory; tests,docs; base origin/main)

@@ -49,6 +49,8 @@ jobs:
         run: node dist/cli.js detect --strict --json
       - name: Normalize dry run
         run: node dist/cli.js normalize --dry-run --json
+      - name: Project gates
+        run: node scripts/dab-check.mjs --strict
       - name: Explain policy
         run: node dist/cli.js policy explain --json
       - name: Pack and smoke test

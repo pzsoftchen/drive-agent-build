@@ -2,6 +2,13 @@ English | [中文](CHANGELOG.zh.md)
 
 # Changelog
 
+## 0.1.5 — 2026-11-30
+
+- Hardened the optional `change` gate. Unclassified paths now fail `required` and warn under `check`/`advisory`; local diffs include untracked files; git paths use NUL separators; governance files are not default-ignored. Run `dab normalize` to update an unmodified older runner; modified, newer and unversioned runners keep their old behavior.
+- DAB's own CI now runs `node scripts/dab-check.mjs --strict` with a locally built binary. Projects still own their CI wiring; DAB does not generate CI files.
+- Changing `change.mode` to `off` or removing the CI runner remains possible; `paths.code` is not branch protection or an external audit boundary.
+- No schema change and no new `dab` command.
+
 ## 0.1.4 — 2026-11-30
 
 - Added provider-scoped facts. Agents, skills and rules accept an optional `providers` list; a fact without it is common, and a fact with it applies only to the listed targets. The Claude adapter now projects only applicable facts and reports excluded ones as `not-applicable`.

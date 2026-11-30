@@ -76,7 +76,7 @@ DAB 存在，是因为 Agent 能力和项目配置本身不会自动产生可靠
 
 ## 当前状态
 
-当前发布 `0.1.4` 包含 Claude Code 治理基础、provider-scoped facts、实践层、带可选同变更门禁的项目门禁、根 `AGENTS.md` authoring skill 和双语发布日志。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
+当前发布 `0.1.5` 包含 Claude Code 治理基础、provider-scoped facts、实践层、带加固同变更门禁的项目门禁、根 `AGENTS.md` authoring skill 和双语发布日志。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
 
 ## 快速开始
 
@@ -193,6 +193,7 @@ node scripts/dab-check.mjs --json
 - [Agent 决策记录 0009](.agents/notes/implemented/architecture/2026-11-28-g9-change-gate.zh.md)
 - [Agent 决策记录 0010](.agents/notes/implemented/architecture/2026-11-30-agents-writing-skill.zh.md)
 - [Agent 决策记录 0011](.agents/notes/implemented/architecture/2026-11-30-provider-scoped-facts.zh.md)
+- [Agent 决策记录 0012](.agents/notes/implemented/architecture/2026-11-30-g9-hardening.zh.md)
 
 ## 许可证
 

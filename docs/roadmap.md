@@ -11,7 +11,7 @@ The route has four layers. A layer is not complete because a release shipped; it
 | Layer | Problem | DAB mechanism | Evidence gate | Status |
 |---|---|---|---|---|
 | L1 Config governance and target isolation | Configuration drifts across targets, generated files are edited by hand, and target-specific semantics leak into shared instructions. | Authored source, per-target projections, ownership records, drift detection, adapter overlays. | `detect --strict` is clean; `normalize` is idempotent; foreign edits are detected without silent overwrite; common fact discovery does not read provider overlays; provider-specific facts declare `providers`; shared instructions are passed through without target-specific injection; the cross-agent contract test passes. | Claude Code implementation released; common fact discovery is provider-independent, provider-specific facts are scoped and released in 0.1.4, and the cross-agent contract test passes. |
-| L2 Engineering discipline | Rules live in prompts and conversations and cannot be reproduced. | Explicit rules with enforcement levels; docs, notes and managed skills; project gates where possible. | Every rule has an enforcement level; every gate rule has a check; behavioral rules are labeled; target-specific rules live in adapter overlays. | Practice layer and project gates released; same-change gate released in 0.1.4; enforcement matrix documented in [Engineering discipline](concepts/engineering-discipline.md). |
+| L2 Engineering discipline | Rules live in prompts and conversations and cannot be reproduced. | Explicit rules with enforcement levels; docs, notes and managed skills; project gates where possible. | Every rule has an enforcement level; every gate rule has a check; behavioral rules are labeled; target-specific rules live in adapter overlays. | Practice layer and project gates released; same-change gate released in 0.1.4 and hardened in 0.1.5; enforcement matrix documented in [Engineering discipline](concepts/engineering-discipline.md). |
 | L3 Single-task delivery | Agent activity is confused with accepted work; acceptance is not reproducible. | Task evidence, fixed task suite, baseline comparison and stable harness events. | Three existing-repository tasks with deterministic tests and a feature map; evidence artifacts and verification depth; baseline comparison; recorded time, attempts, generation/verification cost split, interventions, scope violations, revert rate and follow-up fixes. | Planned for v0.2. |
 | L4 Goal-level delivery | Decomposition, integration, overall acceptance and cross-task learning have no model. | DAB goal loop, only after L3 evidence. | Real DAD use produces recurring goal-level failures; a minimal prototype addresses them. | Research; not scheduled. |
 
@@ -40,8 +40,8 @@ A status is a snapshot, not a gate. The evidence gate decides whether a layer is
 - Generated output: `.claude/`.
 - Commands: `dab init`, `dab detect`, `dab normalize`, `dab policy explain`.
 - Bilingual documentation gates.
-- Status: released as `v0.1.4` on 2026-11-30.
-- Release: [npm](https://www.npmjs.com/package/@saydone/dab) · [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.1.4)
+- Status: released as `v0.1.5` on 2026-11-30.
+- Release: [npm](https://www.npmjs.com/package/@saydone/dab) · [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.1.5)
 
 ### v0.1.x DAD Foundation
 
@@ -67,7 +67,14 @@ A status is a snapshot, not a gate. The evidence gate decides whether a layer is
 - GitHub Release notes compose the paired English and Chinese changelog sections into one bilingual body; they are released in `0.1.3`.
 - The optional same-change gate extends project gates with committed, staged and unstaged path checks; it is released in `0.1.4`.
 - Engineering discipline documents the `behavioral` → `check` → `required` promotion path and how recurring review corrections become checks.
-- Status: practice layer released in `0.1.2`; project gates and bilingual release notes released in `0.1.3`; same-change gate, root AGENTS authoring and provider-scoped facts released in `0.1.4`.
+- Status: practice layer released in `0.1.2`; project gates and bilingual release notes released in `0.1.3`; same-change gate, root AGENTS authoring and provider-scoped facts released in `0.1.4`; change gate hardened in `0.1.5`.
+
+### v0.1.5 DAD Gate Hardening
+
+- Advances: L2.
+- The `change` gate reports unclassified paths instead of silently passing, includes untracked files in local diffs, reads NUL-separated git paths and keeps governance files explicit.
+- DAB runs the generated project runner in its own CI with a locally built binary; generated project CI remains outside the product.
+- Status: released as `v0.1.5` on 2026-11-30.
 
 ### v0.2 DAD Task Evidence
 
