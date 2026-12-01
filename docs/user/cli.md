@@ -2,7 +2,7 @@ English | [中文](cli.zh.md)
 
 # CLI
 
-The public command is `dab`. All commands support `--json`, and exit codes distinguish usage, validation and backend problems.
+The public command is `dab`. All commands support `--json`, and exit codes distinguish usage, validation and backend problems. Task evidence commands are documented in [Task evidence](task-evidence.md).
 
 ## Install
 
@@ -172,17 +172,17 @@ Agents
   [OK] reviewer
 
 Skills
-  [OK] dab-doc-writing (version 0.1.5)
-  [OK] dab-architecture-writing (version 0.1.5)
-  [OK] dab-decision-notes (version 0.1.5)
-  [OK] dab-agents-writing (version 0.1.5)
+  [OK] dab-doc-writing (version 0.2.0)
+  [OK] dab-architecture-writing (version 0.2.0)
+  [OK] dab-decision-notes (version 0.2.0)
+  [OK] dab-agents-writing (version 0.2.0)
   [OK] doc-sync
   [OK] feature-delivery
 
 Verification
   [OK] .agents/gates.yaml (version 1)
-  [OK] scripts/dab-check.mjs (version 0.1.5)
-  [OK] scripts/dab-gates.json (version 0.1.5)
+  [OK] scripts/dab-check.mjs (version 0.2.0)
+  [OK] scripts/dab-gates.json (version 0.2.0)
   [OK] code.test (npm test)
   [OK] code.typecheck (npm run typecheck)
   [OK] change (advisory; tests,docs; base origin/main)

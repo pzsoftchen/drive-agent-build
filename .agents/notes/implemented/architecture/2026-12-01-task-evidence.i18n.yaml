@@ -1,0 +1,39 @@
+version: 1
+source: .agents/notes/implemented/architecture/2026-12-01-task-evidence.md
+translation: .agents/notes/implemented/architecture/2026-12-01-task-evidence.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - index: 1
+    level: 1
+    source: 56a2c6430edb542d73940af5d9bf59fc94c4d60ab0088910edd989482b0926ec
+    translation: c562f2729a7641cba72a24ed376be3835150157835be866640ee37f8ab59790b
+  - index: 2
+    level: 2
+    source: 7a876593d495b062fa28f52d67702df5e3aaeee105cd014b919f8b2cf6b1d860
+    translation: 987770390204a8bf960d984c10e92ecaafc41ac83d7e1215e3508a1768fd579e
+  - index: 3
+    level: 2
+    source: 98c3736ce9faa3077ff603d08c158e9d229418e33a9104571e465259f07ffd44
+    translation: bbe9eecdddc6d9ce00945d3dbf27f1101772639071b0e35716e34a68b1ccd0fb
+  - index: 4
+    level: 2
+    source: a2990a9027b4bfbe2dd550eacaa77698efb19fb7e5fa7e92a40c506acf60676d
+    translation: 26cb460a6f1072df2d6f08813c2384aab4ac460146a92f7f1a3dc7a5e2b05ead
+  - index: 5
+    level: 2
+    source: 24bd60a217fea491c3002e37f50cffcf6a9b1f479643741b0aa6f74d398cee0e
+    translation: ace26e4c11a10918f0ff786286ffc876110e11a012f1fc501a149e4aaeabed18
+  - index: 6
+    level: 2
+    source: 08045b9c7e96c6d10ad42f0f24f5bd26c2c3e7c11f5d02560fc30af818917f13
+    translation: 02578de1ebc2e9ca075edcc7d3267d0e25c9b8fa43b01b73ab114f492699f0a5
+  - index: 7
+    level: 2
+    source: d89e21cc328e1112cdd3def6965aa0ced403d31b3817529769649a867869d3f5
+    translation: b6b88ce41d826b04277361532be545fbc610c09dbff20c556a205d3ae755a9cc

@@ -2,6 +2,13 @@
 
 # 变更日志
 
+## 0.2.0 — 2026-12-01
+
+- 新增 `dab run --record`，记录单个项目任务。它在 detached task worktree 和 clean verification worktree 中运行项目提供的 harness，校验 JSONL harness 事件，并记录尝试、工具、权限、预算、人工干预、diff、scope、protected change、setup 和 evidence。
+- 新增 `dab eval --suite <id> --compare baseline` 和 `--write-baseline`。它选择每个 task 的最新 run，不回退；只有 verification/scope/feature coverage 完整时才为 `complete`，并派生 canonical `EvidenceReport`。
+- 新增 authored `evals/suites/` task suite，包含 feature map、setup、allowed/protected scope、automated verification 和 reference tasks。验证使用 base-safe 的 tests/helpers/fixtures，并把 protected change 标记为 `untrusted`。
+- DAB 仍是控制面：不运行模型、agent loop、goal loop 或 PR 集成。Reference tasks 只验证 recorder/eval 契约；L3 evidence gate 仍待真实 harness 运行和人工 review。
+
 ## 0.1.5 — 2026-11-30
 
 - 加固可选的 `change` gate。未分类路径现在会让 `required` 失败，并在 `check`/`advisory` 下产生 warning；本地 diff 纳入未跟踪文件；git 路径使用 NUL 分隔；治理文件不再默认 ignore。运行 `dab normalize` 更新未修改的较旧 runner；被修改、较新和无版本的 runner 保留旧行为。

@@ -76,7 +76,7 @@ The evidence gates and release mapping are in [Roadmap](docs/roadmap.md).
 
 ## Current status
 
-The current release `0.1.5` includes the Claude Code governance foundation, provider-scoped facts, the practice layer, project gates with the hardened same-change gate, the root `AGENTS.md` authoring skill, recommended superpowers plugin detection and bilingual release notes. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
+The current release `0.2.0` adds the task evidence recorder and evaluator: `dab run --record` records isolated harness events and independent verification, while `dab eval` compares latest runs with a committed baseline. The L3 evidence gate remains pending real harness runs; DAB does not claim L3 is passed. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
 
 ## Quick start
 
@@ -181,6 +181,7 @@ Full documentation: [docs](https://github.com/pzsoftchen/drive-agent-build/tree/
 - [CLI](docs/user/cli.md)
 - [Project gates](docs/user/gates.md)
 - [Claude Code integration](docs/user/claude-code.md)
+- [Task evidence](docs/user/task-evidence.md)
 - [Superpowers docs](docs/superpowers/README.md)
 - [Agent Note 0001](.agents/notes/implemented/architecture/2026-11-16-agents-source-tree.md)
 - [Agent Note 0002](.agents/notes/implemented/architecture/2026-11-16-claude-md-compat-shim.md)
@@ -195,6 +196,7 @@ Full documentation: [docs](https://github.com/pzsoftchen/drive-agent-build/tree/
 - [Agent Note 0011](.agents/notes/implemented/architecture/2026-11-30-provider-scoped-facts.md)
 - [Agent Note 0012](.agents/notes/implemented/architecture/2026-11-30-g9-hardening.md)
 - [Agent Note 0013](.agents/notes/implemented/architecture/2026-11-30-superpowers-plugin.md)
+- [Agent Note 0014](.agents/notes/implemented/architecture/2026-12-01-task-evidence.md)
 
 ## License
 

@@ -32,3 +32,12 @@ gates:
         - .github/**
         - "**/package.json"
         - .agents/gates.yaml
+      tests:
+        - "**/test/**"
+        - "**/tests/**"
+        - "**/__tests__/**"
+        - "**/androidTest/**"
+        - "**/*.test.*"
+        - "**/*.spec.*"
+        - "test/fixtures/**"
+        - "test/fixtures/**/.*"

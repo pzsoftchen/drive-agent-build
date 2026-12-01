@@ -76,7 +76,7 @@ DAB 存在，是因为 Agent 能力和项目配置本身不会自动产生可靠
 
 ## 当前状态
 
-当前发布 `0.1.5` 包含 Claude Code 治理基础、provider-scoped facts、实践层、带加固同变更门禁的项目门禁、根 `AGENTS.md` authoring skill、推荐的 superpowers 插件检测和双语发布日志。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
+当前发布 `0.2.0` 新增任务证据记录器和 evaluator：`dab run --record` 记录隔离的 harness 事件和独立验证，`dab eval` 将最新运行与提交的 baseline 比较。L3 evidence gate 仍待真实 harness 运行；DAB 不宣称 L3 已通过。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
 
 ## 快速开始
 
@@ -181,6 +181,7 @@ node scripts/dab-check.mjs --json
 - [CLI](docs/user/cli.zh.md)
 - [项目门禁](docs/user/gates.zh.md)
 - [Claude Code 集成](docs/user/claude-code.zh.md)
+- [任务证据](docs/user/task-evidence.zh.md)
 - [Superpowers 文档](docs/superpowers/README.md)
 - [Agent 决策记录 0001](.agents/notes/implemented/architecture/2026-11-16-agents-source-tree.zh.md)
 - [Agent 决策记录 0002](.agents/notes/implemented/architecture/2026-11-16-claude-md-compat-shim.zh.md)
@@ -195,6 +196,7 @@ node scripts/dab-check.mjs --json
 - [Agent 决策记录 0011](.agents/notes/implemented/architecture/2026-11-30-provider-scoped-facts.zh.md)
 - [Agent 决策记录 0012](.agents/notes/implemented/architecture/2026-11-30-g9-hardening.zh.md)
 - [Agent 决策记录 0013](.agents/notes/implemented/architecture/2026-11-30-superpowers-plugin.zh.md)
+- [Agent 决策记录 0014](.agents/notes/implemented/architecture/2026-12-01-task-evidence.zh.md)
 
 ## 许可证
 

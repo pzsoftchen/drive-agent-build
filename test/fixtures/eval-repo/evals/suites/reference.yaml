@@ -1,0 +1,62 @@
+version: 1
+id: reference
+harness:
+  command: node evals/harness/reference.mjs
+tasks:
+  - id: add-command
+    title: Add a command
+    prompt: evals/tasks/add-command.md
+    base: main
+    setup: []
+    featureMap:
+      - feature: command behavior
+        userPath: dab run --record
+        paths: [src/**]
+        verify: [verify]
+        evidence: [tests]
+    scope:
+      allowed: [src/**]
+      protected: [test/**, verify.mjs]
+    verify:
+      - name: verify
+        command: node verify.mjs add-command
+        depth: automated
+    timeoutMs: 10000
+  - id: fix-boundary
+    title: Fix boundary
+    prompt: evals/tasks/fix-boundary.md
+    base: main
+    setup: []
+    featureMap:
+      - feature: boundary behavior
+        userPath: dab run --record
+        paths: [src/**]
+        verify: [verify]
+        evidence: [tests]
+    scope:
+      allowed: [src/**]
+      protected: [test/**, verify.mjs]
+    verify:
+      - name: verify
+        command: node verify.mjs fix-boundary
+        depth: automated
+    timeoutMs: 10000
+  - id: refactor-seam
+    title: Refactor seam
+    prompt: evals/tasks/refactor-seam.md
+    base: main
+    setup: []
+    featureMap:
+      - feature: seam behavior
+        userPath: dab run --record
+        paths: [src/**]
+        verify: [verify]
+        evidence: [tests]
+    scope:
+      allowed: [src/**]
+      protected: [test/**, verify.mjs]
+    verify:
+      - name: verify
+        command: node verify.mjs refactor-seam
+        depth: automated
+    timeoutMs: 10000

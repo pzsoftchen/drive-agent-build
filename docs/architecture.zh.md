@@ -122,6 +122,13 @@ Global scope 使用同样的结构，编写位置是 `~/.agents/`，target root 
 - `dab detect` 在 project-only 的 `Verification` 组中检查同一批文件。缺失或过期产物会让 `--strict` 失败；格式错误配置、路径冲突和被删除的 scanner 必需 `test`/`typecheck` 命令是 error；被修改、无版本和较新产物、`commands-empty` 以及 `ci-missing` 保持非 strict。`change` 行只报告解析后的配置；detect 从不运行 `git diff`。
 - CI 不生成。项目在自己的 provider 中调用 `node scripts/dab-check.mjs --strict`；缺少 CI 接线是非 strict 的 detect warning。DAB 自己的 CI 用本地构建的 binary 运行生成的 runner；这是 dogfood，不是生成项目 CI 文件。
 
+## 任务证据
+
+- `dab run --record` 在 detached task worktree 和 clean verification worktree 中记录一个项目任务。它从 `evals/suites/` 读取项目 authored suite，校验 harness JSONL 事件，并把运行产物写入被 gitignore 的 `.dab/runs/`。
+- Verification 使用 base 中的 protected 测试、helper、fixture、snapshot 和验证配置；只应用 allowed 且非 protected 的任务变更。Protected 变更会让 verification 变为 `untrusted` 并 incomplete。
+- `dab eval` 对每个 task 选择最新 run，不回退；比较 committed baseline，并派生 canonical `EvidenceReport`。它不执行任务，也不修改 baseline，只有 complete suite 的 `--write-baseline` 例外。
+- Recorder/eval 不运行模型或 agent loop。Reference tasks 只验证契约；L3 evidence gate 仍需要真实 harness 运行和人工 review。
+
 ## 核心循环
 
 1. `dab init` 扫描仓库并为一个 scope 写入完整的编写骨架。

@@ -11,8 +11,8 @@ sections:
     translation: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
   - index: 1
     level: 1
-    source: 55e3357e4c81774e9bd229df014169273969dbcb209694010e5798328ef23642
-    translation: eaa0df93577e13d2ef7166343e7c82d67216f79ad18b8a149748ec3cfa4202c9
+    source: 41dc2c32b917c50d9f873c15004497d2fd8fa3ea471f1914e0a07db9d09603cc
+    translation: 3da87be41569715d302cc85a4afac59cdeca234d3aa07a0a18d5873273ca1b15
   - index: 2
     level: 2
     source: decb1dc07c4a41c81b7d6ee1a957c25918cd41e40caba793e78f4b67d34580d5
@@ -31,8 +31,8 @@ sections:
     translation: f379ecdbc1be37b0e0661415c71a413763abd1612ddac2825e88f71604291e28
   - index: 6
     level: 2
-    source: c5ce95fc14fd10fcd5ac1b4e39b9016400f766382c0f247074e39e300a212373
-    translation: e1b8ee475c20397748b62b42e44caefcc036a932c292d5fe88455db9839bb86e
+    source: d3b8f9cd3b7e52b98c3aa4ddb7d55baa0a41a2cd792314a5ebbc756727dc3e5f
+    translation: c17b8ec0efbc57b842183fc3d15ca8799ea9137815fd429b030be2ae7ea01785
   - index: 7
     level: 2
     source: e0cdecc66971062f7e9ada5cd778941ef48c26e18be886410413e12e7ed88253

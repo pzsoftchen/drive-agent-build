@@ -122,6 +122,13 @@ The same shape applies at global scope with `~/.agents/` as the authored home an
 - `dab detect` inspects the same files in a project-only `Verification` group. Missing or stale artifacts fail `--strict`; malformed config, path conflicts and dropped scanner-required `test`/`typecheck` commands are errors; modified, unversioned and newer artifacts, `commands-empty` and `ci-missing` stay non-strict. The `change` row reports only the resolved configuration; detect never runs `git diff`.
 - CI is not generated. Projects call `node scripts/dab-check.mjs --strict` from their own provider; missing CI wiring is a non-strict detect warning. DAB's own CI runs the generated runner with its locally built binary; that is dogfood, not a generated project CI file.
 
+## Task evidence
+
+- `dab run --record` records one project task in a detached task worktree and a clean verification worktree. It reads project-authored suites from `evals/suites/`, validates harness JSONL events and writes run artifacts under the gitignored `.dab/runs/`.
+- Verification runs against base protected tests, helpers, fixtures, snapshots and verification configuration; only allowed non-protected task changes are applied. Protected changes make verification `untrusted` and incomplete.
+- `dab eval` selects the latest run per task without fallback, compares committed baselines and derives a canonical `EvidenceReport`. It never executes tasks or modifies baseline files except through `--write-baseline` for complete suites.
+- The recorder/eval do not run a model or an agent loop. Reference tasks validate the contract; the L3 evidence gate still requires real harness runs and human review.
+
 ## Core loop
 
 1. `dab init` scans a repository and writes the full authored skeleton for one scope.

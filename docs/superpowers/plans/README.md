@@ -11,7 +11,8 @@ Spec 批准后在此编写实现计划。
 - [Managed Skills Pack](2026-11-24-managed-skills.md)：设计已批准，计划已实现（`skills/` 模板、hash marker、managed update、apply-time revalidation 和 0.1.2 发布准备）。
 - [G1 Gate](2026-11-25-g1-gate.md)：设计已批准，计划已实现并随 `0.1.3` 发布（stable runner、gate snapshot、Java/iOS/Android 检测、init/normalize/detect、文档和 dogfood）。
 - [G9 同变更门禁](2026-11-28-g9-change-gate.md)：设计已批准，计划已实现（change schema、diff 分类、runner、detect、文档和 dogfood）；随 `0.1.4` 发布。
-- [0.1.5 门禁加固](2026-11-30-0.1.5-gate-hardening.md)：设计已批准，计划已实现（未分类路径阻断、untracked、NUL 路径和 DAB CI dogfood）；待 0.1.5 发布。
+- [0.1.5 门禁加固](2026-11-30-0.1.5-gate-hardening.md)：设计已批准，计划已实现并随 `0.1.5` 发布。
+- [v0.2.0 任务证据](2026-11-30-v0.2.0-task-evidence.md)：设计已批准，计划已实现（harness 事件契约、隔离 run、eval/baseline 和 reference tasks）；待 0.2.0 发布，L3 evidence gate 仍 pending。
 - Codex adapter：待 adapter contract 实现后编写。
 - DSH adapter：待 Codex adapter 完成后编写。
 - Global settings adoption/merge：待 spec 的 open question 解决后编写。

@@ -34,7 +34,7 @@ describe('release metadata', () => {
     };
 
     expect(pkg.name).toBe('@saydone/dab');
-    expect(pkg.version).toMatch(/^0\.1\.\d+$/);
+    expect(pkg.version).toMatch(/^0\.2\.\d+$/);
     expect(pkg.license).toBe('MIT');
     expect(pkg.engines.node).toBe('>=24.9');
     expect(pkg.bin.dab).toBe('dist/cli.js');

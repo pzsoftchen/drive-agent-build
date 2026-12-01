@@ -1,0 +1,10 @@
+version: 2
+scope: project
+project:
+  id: eval-reference
+  name: Eval Reference
+profile: generic
+docs:
+  language: en
+targets:
+  - provider: claude-code
