@@ -1108,6 +1108,13 @@ describe('runDetect', () => {
       checklist: Array<{ group: string; label: string; status: string; next?: string }>;
       score: { ok: number; total: number; percent: number };
       nextActions: string[];
+      agentActions: Array<{
+        action: string;
+        kind: string;
+        command?: string;
+        mutating: boolean;
+        requiresApproval: boolean;
+      }>;
     };
     expect(payload.schemaVersion).toBe(1);
     expect(payload.ok).toBe(true);
@@ -1138,6 +1145,13 @@ describe('runDetect', () => {
     expect(payload.score.ok).toBeGreaterThan(0);
     expect(payload.score.total).toBeGreaterThanOrEqual(payload.score.ok);
     expect(payload.nextActions).toEqual(['dab normalize']);
+    expect(payload.agentActions).toContainEqual(expect.objectContaining({
+      action: 'dab normalize',
+      kind: 'command',
+      command: 'dab normalize --json',
+      mutating: true,
+      requiresApproval: false,
+    }));
 
     await writeProjectFile(project.root, 'CLAUDE.md', '# user\n');
     const failing: string[] = [];

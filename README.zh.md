@@ -76,7 +76,7 @@ DAB 存在，是因为 Agent 能力和项目配置本身不会自动产生可靠
 
 ## 当前状态
 
-当前发布 `0.2.0` 新增任务证据记录器和 evaluator：`dab run --record` 记录隔离的 harness 事件和独立验证，`dab eval` 将最新运行与提交的 baseline 比较。L3 evidence gate 仍待真实 harness 运行；DAB 不宣称 L3 已通过。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
+当前发布 `0.2.0` 新增任务证据记录器、evaluator 和面向 Agent 的自我治理 skill：`dab run --record` 记录隔离的 harness 事件和独立验证，`dab eval` 将最新运行与提交的 baseline 比较，`dab-self-governance` 让 Agent 在人工审批边界内执行 detect、normalize 和 gate 循环。L3 evidence gate 仍待真实 harness 运行；DAB 不宣称 L3 已通过。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
 
 ## 快速开始
 
@@ -99,6 +99,14 @@ dab --version
 ```
 
 npm 包名是 `@saydone/dab`；`npx dab` 会解析到另一个包。
+
+## Agent 自我治理
+
+DAB 会安装受管的 `dab-self-governance` skill，让 coding agent 执行日常治理循环，developer 不需要记住具体命令。给 Agent 这条指令：
+
+> 使用 `npx @saydone/dab detect --json`，并遵循本仓库的 `dab-self-governance` skill。首次采纳前用 `normalize --dry-run --json` 预览，并在策略、baseline、破坏性操作或 publish/merge 变更前停下来等待审批。
+
+Agent 会运行 `detect`，在未初始化或 partial 项目上预览 `normalize`，在第一次产生写入的采纳前请求批准，然后用 `detect --strict` 验证。Developer 保留策略、baseline 验收和外部操作职责。参见 [Agent 自我治理](docs/user/agent-governance.zh.md)。
 
 ## 升级 DAB
 
@@ -181,6 +189,7 @@ node scripts/dab-check.mjs --json
 - [CLI](docs/user/cli.zh.md)
 - [项目门禁](docs/user/gates.zh.md)
 - [Claude Code 集成](docs/user/claude-code.zh.md)
+- [Agent 自我治理](docs/user/agent-governance.zh.md)
 - [任务证据](docs/user/task-evidence.zh.md)
 - [Superpowers 文档](docs/superpowers/README.md)
 - [Agent 决策记录 0001](.agents/notes/implemented/architecture/2026-11-16-agents-source-tree.zh.md)
@@ -197,6 +206,7 @@ node scripts/dab-check.mjs --json
 - [Agent 决策记录 0012](.agents/notes/implemented/architecture/2026-11-30-g9-hardening.zh.md)
 - [Agent 决策记录 0013](.agents/notes/implemented/architecture/2026-11-30-superpowers-plugin.zh.md)
 - [Agent 决策记录 0014](.agents/notes/implemented/architecture/2026-12-01-task-evidence.zh.md)
+- [Agent 决策记录 0015](.agents/notes/implemented/architecture/2026-12-01-agent-self-governance.zh.md)
 
 ## 许可证
 

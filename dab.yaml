@@ -23,7 +23,7 @@ generated:
       instructions:
         path: .claude/CLAUDE.md
         mode: symlink
-        sha256: 9193de3a9873e122637a553402d383b6ca23eaf5d63e639bd6c36370bba45b69
+        sha256: f0157589639fa6e5669157f63165a0016399d83309e39a414091a2d72ba3a52a
       projections:
         - kind: agent
           name: implementer
@@ -61,6 +61,12 @@ generated:
           target: .claude/skills/dab-doc-writing
           link: symlink
           sourceSha256: 6a947ba8dccf169642d88e0d8decd81de3b4bc26da69065ea7710259562fc5e1
+        - kind: skill
+          name: dab-self-governance
+          source: .agents/skills/dab-self-governance
+          target: .claude/skills/dab-self-governance
+          link: symlink
+          sourceSha256: 31b00fd4b2e2068a2b57f3edd12f97322c67c9b97a783c99dc461314602ee383
         - kind: skill
           name: doc-sync
           source: .agents/skills/doc-sync

@@ -12,6 +12,7 @@ import { DAB_VERSION } from '../../src/core/version.ts';
 import { renderGateRunner } from '../../src/init/gate-runner-template.ts';
 import { scanProject } from '../../src/init/scanner.ts';
 import {
+  AUTHORING_SKILL_NAMES,
   loadAuthoringSkillTemplate,
   renderAuthoringSkill,
 } from '../../src/init/skill-templates.ts';
@@ -231,8 +232,8 @@ describe('normalizeProject', () => {
       path: '.claude/CLAUDE.md',
       mode: 'symlink',
     });
-    // doc-sync plus the four authoring skills, one agent and one rule.
-    expect(generated?.projections).toHaveLength(7);
+    // doc-sync, the managed authoring skills, one agent and one rule.
+    expect(generated?.projections).toHaveLength(AUTHORING_SKILL_NAMES.length + 3);
 
     const gitignore = await readFile(join(project.root, '.gitignore'), 'utf8');
     expect(gitignore).toContain('# >>> dab managed >>>');
@@ -794,7 +795,7 @@ Unsafe.
         '.agents/skills/dab-decision-notes',
       ]),
     );
-    expect(payload.practices?.skills.created).toHaveLength(4);
+    expect(payload.practices?.skills.created).toHaveLength(AUTHORING_SKILL_NAMES.length);
     expect(payload.practices?.skills.skipped).toEqual([]);
     expect(payload.practices?.diagnostics).toEqual([]);
   });
@@ -882,7 +883,7 @@ describe('normalize managed skill reporting', () => {
     };
     expect(payload.schemaVersion).toBe(1);
     expect(payload.practices?.skills.updated).toEqual([file]);
-    expect(payload.practices?.skills.created).toHaveLength(3);
+    expect(payload.practices?.skills.created).toHaveLength(AUTHORING_SKILL_NAMES.length - 1);
     expect(payload.practices?.skills.migrated).toEqual([]);
     expect(payload.practices?.skills.modified).toEqual([]);
     expect(payload.practices?.skills.newer).toEqual([]);

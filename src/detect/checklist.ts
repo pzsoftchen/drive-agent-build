@@ -13,6 +13,21 @@ export interface ChecklistEntry {
   next?: string;
 }
 
+export type AgentActionKind = 'command' | 'skill' | 'edit' | 'manual';
+
+export interface AgentAction {
+  action: string;
+  kind: AgentActionKind;
+  command?: string;
+  skill?: string;
+  file?: string;
+  reason: string;
+  targets: string[];
+  mutating: boolean;
+  requiresApproval: boolean;
+  blocked?: string;
+}
+
 export interface Checklist {
   scope: Scope;
   root: string;
@@ -21,6 +36,7 @@ export interface Checklist {
   entries: ChecklistEntry[];
   score: { ok: number; total: number; percent: number };
   nextActions: string[];
+  agentActions: AgentAction[];
 }
 
 export interface ChecklistInput {
@@ -105,6 +121,118 @@ function dedupeEntries(entries: readonly ChecklistEntry[]): ChecklistEntry[] {
   });
 }
 
+function actionReason(entries: readonly ChecklistEntry[]): string {
+  return entries
+    .map((entry) => entry.detail ?? `${entry.status}: ${entry.label}`)
+    .join('; ');
+}
+
+function actionTargets(entries: readonly ChecklistEntry[]): string[] {
+  return [...new Set(entries.map((entry) => entry.label))];
+}
+
+function agentAction(
+  action: string,
+  entries: readonly ChecklistEntry[],
+  phase: AdoptionPhase,
+): AgentAction {
+  const common = {
+    action,
+    reason: actionReason(entries),
+    targets: actionTargets(entries),
+  };
+  if (action === 'dab normalize' || action.startsWith('dab normalize ')) {
+    const dryRun = action.includes('--dry-run');
+    return {
+      ...common,
+      kind: 'command',
+      command: action.endsWith('--json') ? action : `${action} --json`,
+      mutating: !dryRun,
+      requiresApproval: !dryRun && phase !== 'initialized',
+    };
+  }
+  if (action === 'dab init') {
+    return {
+      ...common,
+      kind: 'command',
+      command: 'dab init',
+      mutating: true,
+      requiresApproval: true,
+    };
+  }
+  if (action.startsWith('use ')) {
+    return {
+      ...common,
+      kind: 'skill',
+      skill: action.slice('use '.length),
+      mutating: false,
+      requiresApproval: false,
+    };
+  }
+  if (action.startsWith('edit ')) {
+    return {
+      ...common,
+      kind: 'edit',
+      file: action.slice('edit '.length),
+      mutating: true,
+      requiresApproval: true,
+    };
+  }
+  if (/^claude plugin (?:install|enable) /.test(action)) {
+    return {
+      ...common,
+      kind: 'command',
+      command: action,
+      mutating: true,
+      requiresApproval: true,
+    };
+  }
+  if (action === 'resolve the path conflict manually') {
+    return {
+      ...common,
+      kind: 'manual',
+      mutating: true,
+      requiresApproval: true,
+      blocked: 'path conflict must be resolved manually',
+    };
+  }
+  if (action === 'fix the link') {
+    return {
+      ...common,
+      kind: 'manual',
+      mutating: true,
+      requiresApproval: false,
+    };
+  }
+  return {
+    ...common,
+    kind: 'manual',
+    mutating: false,
+    requiresApproval: true,
+    blocked: 'no structured command is available; ask the developer before acting',
+  };
+}
+
+function buildAgentActions(
+  entries: readonly ChecklistEntry[],
+  phase: AdoptionPhase,
+): AgentAction[] {
+  const grouped = new Map<string, ChecklistEntry[]>();
+  for (const entry of entries) {
+    if (entry.status === 'ok' || entry.next === undefined) {
+      continue;
+    }
+    const group = grouped.get(entry.next);
+    if (group === undefined) {
+      grouped.set(entry.next, [entry]);
+    } else {
+      group.push(entry);
+    }
+  }
+  return [...grouped.entries()].map(([action, group]) =>
+    agentAction(action, group, phase));
+}
+
 /**
  * Builds a read-only detect checklist. The score counts only `ok` entries;
  * every other status (including `importable`) is not OK. Next actions are the
@@ -134,6 +262,7 @@ export function buildChecklist(input: ChecklistInput): Checklist {
     entries,
     score: { ok, total, percent },
     nextActions,
+    agentActions: buildAgentActions(entries, input.phase),
   };
 }
 

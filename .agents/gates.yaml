@@ -24,6 +24,7 @@ gates:
     paths:
       code:
         - src/**
+        - skills/**
         - app/**
         - lib/**
         - packages/**

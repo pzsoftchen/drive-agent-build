@@ -92,6 +92,96 @@ describe('buildChecklist', () => {
     expect(checklist.nextActions).toEqual(['dab normalize', 'dab normalize --dry-run']);
   });
 
+  it('derives structured agent actions with approval and blocked metadata', () => {
+    const checklist = buildChecklist({
+      scope: 'project',
+      root: '/tmp/p',
+      phase: 'partial',
+      entries: [
+        { group: 'Instructions', label: 'AGENTS.md', status: 'missing', detail: 'missing', next: 'dab normalize' },
+        { group: 'Documentation', label: 'docs/AGENTS.md', status: 'error', detail: 'path conflict', next: 'resolve the path conflict manually' },
+        { group: 'Documentation', label: 'docs/link.md', status: 'warn', detail: 'broken link', next: 'fix the link' },
+        { group: 'Skills', label: 'dab-agents-writing', status: 'warn', detail: 'TODO markers', next: 'use dab-agents-writing' },
+        { group: 'Skills', label: 'superpowers', status: 'warn', detail: 'plugin missing', next: 'claude plugin install superpowers@claude-plugins-official' },
+        { group: 'Skills', label: '.agents/skills', status: 'missing', detail: 'missing', next: 'dab normalize' },
+        { group: 'Verification', label: '.agents/gates.yaml', status: 'error', detail: 'invalid gate config', next: 'edit .agents/gates.yaml' },
+      ],
+    });
+
+    expect(checklist.agentActions).toEqual([
+      {
+        action: 'dab normalize',
+        kind: 'command',
+        command: 'dab normalize --json',
+        reason: 'missing; missing',
+        targets: ['AGENTS.md', '.agents/skills'],
+        mutating: true,
+        requiresApproval: true,
+      },
+      {
+        action: 'resolve the path conflict manually',
+        kind: 'manual',
+        reason: 'path conflict',
+        targets: ['docs/AGENTS.md'],
+        mutating: true,
+        requiresApproval: true,
+        blocked: 'path conflict must be resolved manually',
+      },
+      {
+        action: 'fix the link',
+        kind: 'manual',
+        reason: 'broken link',
+        targets: ['docs/link.md'],
+        mutating: true,
+        requiresApproval: false,
+      },
+      {
+        action: 'use dab-agents-writing',
+        kind: 'skill',
+        skill: 'dab-agents-writing',
+        reason: 'TODO markers',
+        targets: ['dab-agents-writing'],
+        mutating: false,
+        requiresApproval: false,
+      },
+      {
+        action: 'claude plugin install superpowers@claude-plugins-official',
+        kind: 'command',
+        command: 'claude plugin install superpowers@claude-plugins-official',
+        reason: 'plugin missing',
+        targets: ['superpowers'],
+        mutating: true,
+        requiresApproval: true,
+      },
+      {
+        action: 'edit .agents/gates.yaml',
+        kind: 'edit',
+        file: '.agents/gates.yaml',
+        reason: 'invalid gate config',
+        targets: ['.agents/gates.yaml'],
+        mutating: true,
+        requiresApproval: true,
+      },
+    ]);
+  });
+
+  it('does not require approval for routine normalize once initialized', () => {
+    const checklist = buildChecklist({
+      scope: 'project',
+      root: '/tmp/p',
+      phase: 'initialized',
+      entries: [
+        { group: 'Skills', label: '.agents/skills', status: 'missing', next: 'dab normalize' },
+      ],
+    });
+
+    expect(checklist.agentActions).toContainEqual(expect.objectContaining({
+      action: 'dab normalize',
+      mutating: true,
+      requiresApproval: false,
+    }));
+  });
+
   it('collapses identical rows and keeps distinct rows with the same label', () => {
     const checklist = buildChecklist({
       scope: 'project',

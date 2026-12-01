@@ -45,6 +45,7 @@ import {
 import {
   buildChecklist,
   formatChecklist,
+  type AgentAction,
   type ChecklistEntry,
   type ChecklistStatus,
 } from '../detect/checklist.ts';
@@ -97,6 +98,7 @@ export interface DetectResult {
   checklist: ChecklistEntry[];
   score: { ok: number; total: number; percent: number };
   nextActions: string[];
+  agentActions: AgentAction[];
   profile?: string;
 }
 
@@ -425,6 +427,7 @@ function assembleResult(input: {
     checklist: checklist.entries,
     score: checklist.score,
     nextActions: checklist.nextActions,
+    agentActions: checklist.agentActions,
     ...(input.profile === undefined ? {} : { profile: input.profile }),
   };
 }

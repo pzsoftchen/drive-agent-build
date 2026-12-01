@@ -17,10 +17,11 @@ This file is an AGENTS file: it is written in English only and is exempt from tr
 - [docs/user/gates.md](user/gates.md) — project gate files, configuration, runner, exit codes, stack detection and CI snippets. Paired.
 - [docs/user/claude-code.md](user/claude-code.md) — Claude Code integration behavior. Paired.
 - [docs/user/task-evidence.md](user/task-evidence.md) — task evidence recording, eval, baselines and the L3 release boundary. Paired.
+- [docs/user/agent-governance.md](user/agent-governance.md) — AI-facing bootstrap, self-governance workflow and human approval boundaries. Paired.
 - `docs/i18n/` — terminology and style rules, maintained directly in both languages and excluded from the pairing gate.
 - [docs/superpowers/README.md](superpowers/README.md) — Chinese-only specs and plans for the superpowers workflow; [.agents/rules/docs-bilingual.md](../.agents/rules/docs-bilingual.md) exempts them from pairing while link and wrap checks still apply.
 - `.agents/notes/` — decision records; write them with the [notes guide](../.agents/notes/AGENTS.md).
-- `.agents/skills/` — agent skills, including the managed `dab-doc-writing`, `dab-architecture-writing`, `dab-decision-notes` and `dab-agents-writing` authoring copies.
+- `.agents/skills/` — agent skills, including the managed `dab-doc-writing`, `dab-architecture-writing`, `dab-decision-notes`, `dab-agents-writing` and `dab-self-governance` authoring copies.
 
 ## Placement
 
