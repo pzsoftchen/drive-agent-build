@@ -7,11 +7,27 @@ import { ConfigError } from '../core/errors.ts';
 import { lstatOrNull, readTextFile, writeFileAtomic } from '../core/fs-atomic.ts';
 import { isPathInside, toPosix } from '../core/paths.ts';
 import { loadProjectManifest } from '../model/project-manifest.ts';
-import { summarizeRun, type EvidenceEntry, type RunSummary, type ScopeViolation } from './events.ts';
+import {
+  RUN_RECORD_VERSION,
+  mergeScopeViolations,
+  summarizeRun,
+  type EvidenceEntry,
+  type RunEvent,
+  type RunSummary,
+  type ScopeViolation,
+} from './events.ts';
 import { parseRunEvents } from './events.ts';
-import { loadTaskSuite, type TaskSpec, type TaskSuite } from './suite.ts';
+import {
+  loadTaskSuite,
+  parseTaskSuite,
+  taskSuiteRelativePath,
+  type FeatureReport,
+  type TaskSpec,
+} from './suite.ts';
 
 const RUNS_DIR = '.dab/runs';
+export const RUN_OUTPUT_LIMIT_BYTES = 256 * 1024;
+export const RUN_EVENTS_LIMIT_BYTES = 1024 * 1024;
 
 export interface RecordRunOptions {
   cwd: string;
@@ -25,9 +41,11 @@ export interface RecordedRun {
   runId: string;
   runDir: string;
   status: 'recorded' | 'failed' | 'incomplete';
+  validationFailed: boolean;
   summary: RunSummary;
   verificationStatus: 'passed' | 'failed' | 'unknown' | 'untrusted';
   featureCoverage: Record<string, 'covered' | 'partial' | 'missing' | 'unknown'>;
+  features: FeatureReport[];
   scopeViolations: ScopeViolation[];
   protectedChanges: string[];
   setupChanges: string[];
@@ -51,7 +69,7 @@ interface ChangeSet {
   patch: string;
 }
 
-function digest(value: string): string {
+function digest(value: string | Uint8Array): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
@@ -77,7 +95,12 @@ async function runShell(
   timeoutMs: number,
 ): Promise<{ stdout: string; stderr: string; exitCode: number; timedOut: boolean }> {
   const shell = shellCommand(command);
-  const result = await runner(shell.cmd, shell.args, { cwd, env, timeoutMs });
+  const result = await runner(shell.cmd, shell.args, {
+    cwd,
+    env,
+    timeoutMs,
+    maxOutputBytes: RUN_OUTPUT_LIMIT_BYTES,
+  });
   return {
     stdout: result.stdout,
     stderr: result.stderr,
@@ -116,47 +139,40 @@ function parseNul(value: string): string[] {
 async function collectChanges(
   runner: CommandRunner,
   worktree: string,
+  base: string,
 ): Promise<ChangeSet> {
   const tracked = await git(runner, worktree, [
-    'diff', '--name-only', '-z', '--diff-filter=ACMRD',
-  ]);
-  const staged = await git(runner, worktree, [
-    'diff', '--cached', '--name-only', '-z', '--diff-filter=ACMRD',
+    'diff', '--name-only', '-z', '--no-renames', '--diff-filter=ACDMRT', base,
   ]);
   const untracked = await git(runner, worktree, [
     'ls-files', '--others', '--exclude-standard', '-z',
   ]);
-  if (tracked.error !== undefined || staged.error !== undefined || untracked.error !== undefined) {
+  if (tracked.error !== undefined || untracked.error !== undefined) {
     throw new ConfigError(
-      `cannot read task changes: ${tracked.error ?? staged.error ?? untracked.error}`,
+      `cannot read task changes: ${tracked.error ?? untracked.error}`,
       'eval.diff-failed',
     );
   }
   const paths = [...new Set([
     ...parseNul(tracked.stdout),
-    ...parseNul(staged.stdout),
     ...parseNul(untracked.stdout),
   ])].sort();
-  const patch = await git(runner, worktree, ['diff', '--binary']);
-  const stagedPatch = await git(runner, worktree, ['diff', '--cached', '--binary']);
+  const patch = await git(runner, worktree, ['diff', '--binary', '--no-renames', base]);
   const untrackedSections: string[] = [];
   for (const path of parseNul(untracked.stdout)) {
     const absolute = join(worktree, path);
     if (isPathInside(worktree, absolute)) {
-      try {
-        untrackedSections.push(
-          `diff --git a/${path} b/${path}\n--- /dev/null\n+++ b/${path}\n`
-          + (await readFile(absolute, 'utf8')).split('\n').map((line) => `+${line}`).join('\n'),
-        );
-      } catch {
-        // A non-text untracked file is still represented by its path in the
-        // file list; patch content is best effort.
+      const section = await git(runner, worktree, [
+        'diff', '--no-index', '--binary', '--no-renames', '/dev/null', path,
+      ]);
+      if (section.stdout.length > 0) {
+        untrackedSections.push(section.stdout);
       }
     }
   }
   return {
     paths,
-    patch: `${patch.stdout}${stagedPatch.stdout}${untrackedSections.join('\n')}\n`,
+    patch: `${patch.stdout}${untrackedSections.join('')}\n`,
   };
 }
 
@@ -233,6 +249,20 @@ function featureCoverage(
   return result;
 }
 
+function featureReports(
+  task: TaskSpec,
+  coverage: Record<string, 'covered' | 'partial' | 'missing' | 'unknown'>,
+): FeatureReport[] {
+  return task.featureMap.map((feature) => ({
+    feature: feature.feature,
+    userPath: feature.userPath,
+    paths: [...feature.paths],
+    verify: [...feature.verify],
+    evidence: [...feature.evidence],
+    coverage: coverage[feature.feature] ?? 'unknown',
+  }));
+}
+
 function declaredDepth(task: TaskSpec): RunSummary['declaredVerificationDepth'] {
   if (task.verify.some((verify) => verify.depth === 'automated')) {
     return 'automated';
@@ -246,20 +276,65 @@ function declaredDepth(task: TaskSpec): RunSummary['declaredVerificationDepth'] 
   return 'none';
 }
 
-function environmentFingerprint(
+const LOCKFILES = [
+  'pnpm-lock.yaml',
+  'package-lock.json',
+  'yarn.lock',
+  'bun.lockb',
+  'Cargo.lock',
+  'go.sum',
+  'poetry.lock',
+  'uv.lock',
+] as const;
+
+const TOOL_COMMANDS = [
+  ['git', '--version'],
+  ['node', '--version'],
+  ['pnpm', '--version'],
+] as const;
+
+async function environmentFingerprint(
+  runner: CommandRunner,
   root: string,
+  harnessCommand: string,
   task: TaskSpec,
+  baseCommit: string,
   worktree: string,
   verifyWorktree: string,
-): Record<string, string> {
-  return {
+): Promise<Record<string, string>> {
+  const environment: Record<string, string> = {
     base: task.base,
+    baseCommit,
     root,
     worktree,
     verifyWorktree,
     node: process.version,
     platform: process.platform,
+    harnessCommandHash: digest(harnessCommand),
   };
+  for (const lockfile of LOCKFILES) {
+    try {
+      environment[`lockfile:${lockfile}`] = digest(await readFile(join(worktree, lockfile)));
+    } catch {
+      // A project may use a different package manager or no lockfile.
+    }
+  }
+  for (const [tool, ...args] of TOOL_COMMANDS) {
+    try {
+      const result = await runner(tool, args, {
+        cwd: worktree,
+        env: process.env,
+        timeoutMs: 5_000,
+        maxOutputBytes: 4_096,
+      });
+      environment[`tool:${tool}`] = result.exitCode === 0
+        ? result.stdout.trim() || result.stderr.trim() || 'unknown'
+        : 'unknown';
+    } catch {
+      environment[`tool:${tool}`] = 'unknown';
+    }
+  }
+  return environment;
 }
 
 async function runSetup(
@@ -279,9 +354,36 @@ async function runSetup(
   return { failed: false, text: output.join('\n') };
 }
 
-async function currentTrackedChanges(runner: CommandRunner, cwd: string): Promise<string[]> {
+async function currentTrackedChanges(
+  runner: CommandRunner,
+  cwd: string,
+  base: string,
+): Promise<string[]> {
+  const worktree = await git(runner, cwd, [
+    'diff', '--name-only', '-z', '--no-renames', '--diff-filter=ACDMRT', base,
+  ]);
+  const index = await git(runner, cwd, [
+    'diff', '--cached', '--name-only', '-z', '--no-renames',
+    '--diff-filter=ACDMRT', base,
+  ]);
+  if (worktree.error !== undefined || index.error !== undefined) {
+    throw new ConfigError(
+      `cannot check setup changes: ${worktree.error ?? index.error}`,
+      'eval.diff-failed',
+    );
+  }
+  return [...new Set([
+    ...parseNul(worktree.stdout),
+    ...parseNul(index.stdout),
+  ])].sort();
+}
+
+async function currentUntrackedChanges(
+  runner: CommandRunner,
+  cwd: string,
+): Promise<string[]> {
   const result = await git(runner, cwd, [
-    'diff', '--name-only', '-z', '--diff-filter=ACMRD',
+    'ls-files', '--others', '--exclude-standard', '-z',
   ]);
   if (result.error !== undefined) {
     throw new ConfigError(`cannot check setup changes: ${result.error}`, 'eval.diff-failed');
@@ -289,8 +391,19 @@ async function currentTrackedChanges(runner: CommandRunner, cwd: string): Promis
   return parseNul(result.stdout).sort();
 }
 
+async function currentSetupChanges(
+  runner: CommandRunner,
+  cwd: string,
+  base: string,
+): Promise<string[]> {
+  const tracked = await currentTrackedChanges(runner, cwd, base);
+  const untracked = await currentUntrackedChanges(runner, cwd);
+  return [...new Set([...tracked, ...untracked])].sort();
+}
+
 function result(
-  input: Omit<RecordedRun, 'summary' | 'verificationStatus' | 'featureCoverage' | 'scopeViolations' | 'protectedChanges' | 'setupChanges' | 'environment' | 'diagnostics'> & {
+  input: Omit<RecordedRun, 'validationFailed' | 'summary' | 'verificationStatus' | 'featureCoverage' | 'scopeViolations' | 'protectedChanges' | 'setupChanges' | 'environment' | 'diagnostics'> & {
+    validationFailed?: boolean;
     summary: RunSummary;
     verificationStatus: RecordedRun['verificationStatus'];
     featureCoverage: RecordedRun['featureCoverage'];
@@ -303,6 +416,7 @@ function result(
 ): RecordedRun {
   return {
     ...input,
+    validationFailed: input.validationFailed ?? false,
     scopeViolations: input.scopeViolations ?? [],
     protectedChanges: input.protectedChanges ?? [],
     setupChanges: input.setupChanges ?? [],
@@ -320,9 +434,9 @@ export async function recordTaskRun(options: RecordRunOptions): Promise<Recorded
   const root = resolve(options.cwd);
   const runner = options.runner ?? runCommand;
   const now = options.now ?? (() => new Date());
-  const suite = await loadTaskSuite(root, options.suiteId);
-  const task = suite.tasks.find((item) => item.id === options.taskId);
-  if (task === undefined) {
+  const authoredSuite = await loadTaskSuite(root, options.suiteId);
+  const authoredTask = authoredSuite.tasks.find((item) => item.id === options.taskId);
+  if (authoredTask === undefined) {
     throw new ConfigError(
       `eval task not found: ${options.taskId} in suite ${options.suiteId}`,
       'eval.task-missing',
@@ -338,18 +452,45 @@ export async function recordTaskRun(options: RecordRunOptions): Promise<Recorded
       { hint: 'Run dab normalize to add .dab/ to .gitignore before recording.' },
     );
   }
-  const baseCheck = await git(runner, root, ['rev-parse', '--verify', `${task.base}^{commit}`]);
+  const baseCheck = await git(runner, root, ['rev-parse', '--verify', `${authoredTask.base}^{commit}`]);
   if (baseCheck.error !== undefined) {
     throw new ConfigError(
-      `cannot resolve task base ${task.base}: ${baseCheck.error}`,
+      `cannot resolve task base ${authoredTask.base}: ${baseCheck.error}`,
       'eval.base-missing',
     );
   }
-  for (const path of [`evals/suites/${suite.id}.yaml`, task.prompt]) {
-    const exists = await git(runner, root, ['cat-file', '-e', `${task.base}:${path}`]);
-    if (exists.exitCode !== 0) {
+  const baseCommit = baseCheck.stdout.trim();
+  const suitePath = taskSuiteRelativePath(options.suiteId);
+  const suiteSource = await git(runner, root, ['show', `${baseCommit}:${suitePath}`]);
+  if (suiteSource.error !== undefined) {
+    throw new ConfigError(
+      `task suite is not present at base ${authoredTask.base}: ${suitePath}`,
+      'run.task-not-at-base',
+      { hint: 'Commit the authored suite before recording a task.' },
+    );
+  }
+  const suite = parseTaskSuite(suiteSource.stdout, options.suiteId, suitePath);
+  const task = suite.tasks.find((item) => item.id === options.taskId);
+  if (task === undefined) {
+    throw new ConfigError(
+      `eval task not found at base ${authoredTask.base}: ${options.taskId}`,
+      'run.task-not-at-base',
+    );
+  }
+  const prompt = await git(runner, root, ['show', `${baseCommit}:${task.prompt}`]);
+  if (prompt.error !== undefined) {
+    throw new ConfigError(
+      `task prompt is not present at base ${authoredTask.base}: ${task.prompt}`,
+      'run.task-not-at-base',
+    );
+  }
+  if (suite.harness.entrypoint !== undefined) {
+    const entrypoint = await git(runner, root, [
+      'cat-file', '-e', `${baseCommit}:${suite.harness.entrypoint}`,
+    ]);
+    if (entrypoint.exitCode !== 0) {
       throw new ConfigError(
-        `task source is not present at base ${task.base}: ${path}`,
+        `harness entrypoint is not present at base ${authoredTask.base}: ${suite.harness.entrypoint}`,
         'run.task-not-at-base',
       );
     }
@@ -362,10 +503,9 @@ export async function recordTaskRun(options: RecordRunOptions): Promise<Recorded
   const verifyWorktree = join(runDir, 'verify-worktree');
   await mkdir(runDir, { recursive: true });
   const taskFile = join(runDir, 'task.md');
-  await writeFileAtomic(taskFile, await readTextFile(join(root, task.prompt)));
-
+  await writeFileAtomic(taskFile, prompt.stdout);
   const worktreeResult = await git(runner, root, [
-    'worktree', 'add', '--detach', worktree, task.base,
+    'worktree', 'add', '--detach', worktree, baseCommit,
   ]);
   if (worktreeResult.error !== undefined) {
     throw new ConfigError(
@@ -373,36 +513,96 @@ export async function recordTaskRun(options: RecordRunOptions): Promise<Recorded
       'eval.worktree-failed',
     );
   }
+  const environment = await environmentFingerprint(
+    runner,
+    root,
+    suite.harness.command,
+    task,
+    baseCommit,
+    worktree,
+    verifyWorktree,
+  );
+  const initialCoverage = Object.fromEntries(
+    task.featureMap.map((feature) => [feature.feature, 'unknown']),
+  ) as Record<string, 'unknown'>;
+  const initialFeatures = featureReports(task, initialCoverage);
+  const initialSummary = summarizeRun([], {
+    startedAt,
+    endedAt: timestamp(now),
+    verificationDurationMs: 0,
+    declaredVerificationDepth: declaredDepth(task),
+    verificationStatus: 'unknown',
+    featureCoverage: initialCoverage,
+    setupChanges: [],
+    evidence: [],
+  });
+  const initialRunJson = {
+    version: RUN_RECORD_VERSION,
+    runId: id,
+    suiteId: suite.id,
+    taskId: task.id,
+    status: 'incomplete' as const,
+    startedAt,
+    endedAt: timestamp(now),
+    base: task.base,
+    baseCommit,
+    environment,
+    summary: initialSummary,
+    verificationStatus: 'unknown' as const,
+    featureCoverage: initialCoverage,
+    features: initialFeatures,
+    scopeViolations: [],
+    protectedChanges: [],
+    setupChanges: [],
+    verifyWorktree: null,
+    evidence: [],
+    validationFailed: false,
+    diagnostics: [],
+  };
+  await writeFileAtomic(join(runDir, 'run.json'), stableJson(initialRunJson));
 
   const setupText = await runSetup(runner, task.setup, worktree, task.timeoutMs);
   await writeFileAtomic(join(runDir, 'setup.log'), setupText.text);
-  const setupChanges = setupText.failed ? [] : await currentTrackedChanges(runner, worktree);
-  if (setupText.failed || setupChanges.length > 0) {
+  const taskSetupChanges = setupText.failed
+    ? []
+    : await currentSetupChanges(runner, worktree, baseCommit);
+  if (setupText.failed || taskSetupChanges.length > 0) {
     const diagnostics: Diagnostic[] = [{
       code: setupText.failed ? 'eval.setup-failed' : 'eval.setup-changed-files',
       severity: 'error',
       message: setupText.failed
         ? 'task setup failed'
-        : `task setup modified tracked files: ${setupChanges.join(', ')}`,
+        : `task setup modified tracked or unignored untracked files: ${taskSetupChanges.join(', ')}`,
       file: 'setup.log',
     }];
+    const summary = summarizeRun([], {
+      startedAt,
+      endedAt: timestamp(now),
+      verificationDurationMs: 0,
+      declaredVerificationDepth: declaredDepth(task),
+      verificationStatus: 'unknown',
+      featureCoverage: initialCoverage,
+      setupChanges: taskSetupChanges,
+      evidence: [],
+    });
+    const runJson = {
+      ...initialRunJson,
+      endedAt: timestamp(now),
+      summary,
+      setupChanges: taskSetupChanges,
+      diagnostics,
+    };
+    await writeFileAtomic(join(runDir, 'run.json'), stableJson(runJson));
     return result({
       runId: id,
       runDir,
       status: 'incomplete',
-      summary: summarizeRun([], {
-        startedAt,
-        endedAt: timestamp(now),
-        verificationDurationMs: 0,
-        declaredVerificationDepth: declaredDepth(task),
-        verificationStatus: 'unknown',
-        featureCoverage: {},
-        setupChanges,
-      }),
+      summary,
       verificationStatus: 'unknown',
-      featureCoverage: {},
-      setupChanges,
-      environment: environmentFingerprint(root, task, worktree, verifyWorktree),
+      featureCoverage: initialCoverage,
+      features: initialFeatures,
+      setupChanges: taskSetupChanges,
+      environment,
       diagnostics,
     });
   }
@@ -429,27 +629,67 @@ export async function recordTaskRun(options: RecordRunOptions): Promise<Recorded
   await writeFileAtomic(join(runDir, 'stdout.log'), harness.stdout);
   await writeFileAtomic(join(runDir, 'stderr.log'), harness.stderr);
 
-  const changes = await collectChanges(runner, worktree);
+  const changes = await collectChanges(runner, worktree, baseCommit);
   await writeFileAtomic(join(runDir, 'diff.patch'), changes.patch);
-  const scopeViolations: ScopeViolation[] = changes.paths
+  const dabScopeViolations: ScopeViolation[] = changes.paths
     .filter((path) => !isAllowed(path, task))
     .map((path) => ({ path, reason: `outside scope.allowed`, source: 'dab' }));
   const protectedChanges = changes.paths.filter((path) => isProtected(path, task));
 
-  let eventsText = '';
+  let events: RunEvent[] = [];
+  const eventDiagnostics: Diagnostic[] = [];
+  let eventInfo: Awaited<ReturnType<typeof lstatOrNull>> = null;
+  let eventInfoUnreadable = false;
   try {
-    eventsText = await readTextFile(eventsPath);
-  } catch {
-    eventsText = '';
+    eventInfo = await lstatOrNull(eventsPath);
+  } catch (error) {
+    eventInfoUnreadable = true;
+    eventDiagnostics.push({
+      code: 'eval.events-unreadable',
+      severity: 'error',
+      message: error instanceof Error ? error.message : String(error),
+      file: 'events.jsonl',
+    });
   }
-  const parsed = parseRunEvents(eventsText, {
-    runId: id,
-    taskId: task.id,
-    allowedRoots: [worktree, runDir],
-  });
-  const eventDiagnostics = [...parsed.diagnostics];
+  if (eventInfo?.isSymbolicLink()) {
+    eventDiagnostics.push({
+      code: 'eval.events-unreadable',
+      severity: 'error',
+      message: 'events.jsonl must be a regular file, not a symbolic link',
+      file: 'events.jsonl',
+    });
+  } else if (!eventInfoUnreadable && eventInfo !== null && eventInfo.size > RUN_EVENTS_LIMIT_BYTES) {
+    events = [];
+    eventDiagnostics.push({
+      code: 'eval.events-too-large',
+      severity: 'error',
+      message: `events.jsonl exceeds the ${RUN_EVENTS_LIMIT_BYTES}-byte limit`,
+      file: 'events.jsonl',
+    });
+  } else if (!eventInfoUnreadable) {
+    let eventsText = '';
+    try {
+      eventsText = await readTextFile(eventsPath, RUN_EVENTS_LIMIT_BYTES);
+    } catch (error) {
+      eventDiagnostics.push({
+        code: 'eval.events-unreadable',
+        severity: 'error',
+        message: error instanceof Error ? error.message : String(error),
+        file: 'events.jsonl',
+      });
+    }
+    if (eventDiagnostics.length === 0) {
+      const parsed = parseRunEvents(eventsText, {
+        runId: id,
+        taskId: task.id,
+        allowedRoots: [worktree, runDir],
+      });
+      events = parsed.events;
+      eventDiagnostics.push(...parsed.diagnostics);
+    }
+  }
 
-  if (parsed.events.length === 0 && eventDiagnostics.length === 0) {
+  if (events.length === 0 && eventDiagnostics.length === 0) {
     eventDiagnostics.push({
       code: 'eval.events-missing',
       severity: 'error',
@@ -458,17 +698,26 @@ export async function recordTaskRun(options: RecordRunOptions): Promise<Recorded
     });
   }
 
+  const scopeViolations = mergeScopeViolations(dabScopeViolations, events);
+
   const verifyResult = await recordVerification({
     runner,
     root,
     runDir,
-    base: task.base,
+    base: baseCommit,
     worktree,
     verifyWorktree,
     changes: changes.paths,
     task,
   });
+  if (verifyResult.checkpointTree !== undefined) {
+    environment.verifyCheckpointTree = verifyResult.checkpointTree;
+  }
   const verifyWorktreePath = verifyResult.created ? verifyWorktree : undefined;
+  const setupChanges = [...new Set([
+    ...taskSetupChanges,
+    ...verifyResult.setupChanges,
+  ])].sort();
   const verificationStatus = protectedChanges.length > 0
     ? 'untrusted'
     : task.scope.protected.length === 0
@@ -479,6 +728,7 @@ export async function recordTaskRun(options: RecordRunOptions): Promise<Recorded
           ? 'passed'
           : 'unknown';
   const coverage = featureCoverage(task, changes.paths, verifyResult.results);
+  const features = featureReports(task, coverage);
   const timedOut = harness.timedOut || verifyResult.timedOut;
   const automated = verifyResult.results.filter((item) => item.depth === 'automated');
   const verifyFailed = automated.some((item) => !item.passed);
@@ -504,7 +754,7 @@ export async function recordTaskRun(options: RecordRunOptions): Promise<Recorded
         trust: 'independent',
       })),
   );
-  const summary = summarizeRun(parsed.events, {
+  const summary = summarizeRun(events, {
     startedAt,
     endedAt: timestamp(now),
     verificationDurationMs: verifyResult.durationMs,
@@ -526,8 +776,9 @@ export async function recordTaskRun(options: RecordRunOptions): Promise<Recorded
     }] : []),
     ...verifyResult.diagnostics,
   ];
+  const validationFailed = eventDiagnostics.length > 0;
   const runJson = {
-    version: 1,
+    version: RUN_RECORD_VERSION,
     runId: id,
     suiteId: suite.id,
     taskId: task.id,
@@ -535,30 +786,36 @@ export async function recordTaskRun(options: RecordRunOptions): Promise<Recorded
     startedAt,
     endedAt: timestamp(now),
     base: task.base,
-    environment: environmentFingerprint(root, task, worktree, verifyWorktree),
+    baseCommit,
+    environment,
     summary,
     verificationStatus,
     featureCoverage: coverage,
+    features,
     scopeViolations,
     protectedChanges,
     setupChanges,
     verifyWorktree: verifyWorktreePath ?? null,
+    evidence: summary.evidence,
+    validationFailed,
     diagnostics,
   };
   await writeFileAtomic(join(runDir, 'run.json'), stableJson(runJson));
-  await writeFileAtomic(join(runDir, 'evidence.json'), stableJson(evidence));
+  await writeFileAtomic(join(runDir, 'evidence.json'), stableJson(summary.evidence));
   return result({
     runId: id,
     runDir,
     status,
+    validationFailed,
     summary,
     verificationStatus,
     featureCoverage: coverage,
+    features,
     scopeViolations,
     protectedChanges,
     setupChanges,
     ...(verifyWorktreePath === undefined ? {} : { verifyWorktree: verifyWorktreePath }),
-    environment: environmentFingerprint(root, task, worktree, verifyWorktree),
+    environment,
     diagnostics,
   });
 }
@@ -577,6 +834,8 @@ async function recordVerification(input: {
   results: VerifyResult[];
   durationMs: number;
   timedOut: boolean;
+  setupChanges: string[];
+  checkpointTree?: string;
   diagnostics: Diagnostic[];
 }> {
   const created = await git(input.runner, input.root, [
@@ -588,6 +847,7 @@ async function recordVerification(input: {
       results: [],
       durationMs: 0,
       timedOut: false,
+      setupChanges: [],
       diagnostics: [{
         code: 'eval.verify-worktree-failed',
         severity: 'error',
@@ -596,13 +856,50 @@ async function recordVerification(input: {
     };
   }
   await applyAllowedChanges(input.worktree, input.verifyWorktree, input.changes, input.task);
+  const staged = await git(input.runner, input.verifyWorktree, ['add', '-A']);
+  if (staged.error !== undefined) {
+    return {
+      created: true,
+      results: [],
+      durationMs: 0,
+      timedOut: false,
+      setupChanges: [],
+      diagnostics: [{
+        code: 'eval.verify-stage-failed',
+        severity: 'error',
+        message: `cannot stage allowed task changes for verification: ${staged.error}`,
+      }],
+    };
+  }
+  const checkpoint = await git(input.runner, input.verifyWorktree, ['write-tree']);
+  if (checkpoint.error !== undefined) {
+    return {
+      created: true,
+      results: [],
+      durationMs: 0,
+      timedOut: false,
+      setupChanges: [],
+      diagnostics: [{
+        code: 'eval.verify-checkpoint-failed',
+        severity: 'error',
+        message: `cannot checkpoint allowed task changes: ${checkpoint.error}`,
+      }],
+    };
+  }
+  const checkpointTree = checkpoint.stdout.trim();
   const setup = await runSetup(input.runner, input.task.setup, input.verifyWorktree, input.task.timeoutMs);
+  await writeFileAtomic(
+    join(input.runDir, 'verification', 'setup.log'),
+    setup.text,
+  );
   if (setup.failed) {
     return {
       created: true,
       results: [],
       durationMs: 0,
       timedOut: false,
+      setupChanges: [],
+      checkpointTree,
       diagnostics: [{
         code: 'eval.verify-setup-failed',
         severity: 'error',
@@ -610,17 +907,25 @@ async function recordVerification(input: {
       }],
     };
   }
-  const tracked = await currentTrackedChanges(input.runner, input.verifyWorktree);
-  if (tracked.length > 0) {
+  const tracked = await currentTrackedChanges(
+    input.runner,
+    input.verifyWorktree,
+    checkpointTree,
+  );
+  const untracked = await currentUntrackedChanges(input.runner, input.verifyWorktree);
+  const setupChanges = [...new Set([...tracked, ...untracked])].sort();
+  if (setupChanges.length > 0) {
     return {
       created: true,
       results: [],
       durationMs: 0,
       timedOut: false,
+      setupChanges,
+      checkpointTree,
       diagnostics: [{
         code: 'eval.verify-setup-changed-files',
         severity: 'error',
-        message: `verification setup modified tracked files: ${tracked.join(', ')}`,
+        message: `verification setup modified tracked or unignored untracked files: ${setupChanges.join(', ')}`,
       }],
     };
   }
@@ -660,7 +965,15 @@ async function recordVerification(input: {
       logPath,
     });
   }
-  return { created: true, results, durationMs, timedOut, diagnostics: [] };
+  return {
+    created: true,
+    results,
+    durationMs,
+    timedOut,
+    setupChanges: [],
+    checkpointTree,
+    diagnostics: [],
+  };
 }
 
 function stableJson(value: unknown): string {

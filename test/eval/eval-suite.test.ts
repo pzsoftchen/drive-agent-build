@@ -79,7 +79,7 @@ function runRecord(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
   return {
-    version: 1,
+    version: 2,
     runId: `run-${endedAt}`,
     suiteId: 'reference',
     taskId,
@@ -90,6 +90,14 @@ function runRecord(
     summary: summary(),
     verificationStatus: 'passed',
     featureCoverage: { 'command parsing': 'covered' },
+    features: [{
+      feature: 'command parsing',
+      userPath: 'dab run',
+      paths: ['src/**'],
+      verify: ['focused tests'],
+      evidence: ['tests'],
+      coverage: 'covered',
+    }],
     scopeViolations: [],
     protectedChanges: [],
     setupChanges: [],
@@ -100,6 +108,17 @@ function runRecord(
 
 async function setupProject(): Promise<string> {
   const root = await tempDir();
+  await write(root, 'dab.yaml', `version: 2
+scope: project
+project:
+  id: eval-test
+  name: Eval Test
+profile: generic
+docs:
+  language: en
+targets:
+  - provider: claude-code
+`);
   await write(root, 'evals/suites/reference.yaml', JSON.stringify(SUITE));
   await write(root, 'evals/baselines/reference.json', JSON.stringify({
     version: 1,
@@ -140,6 +159,11 @@ describe('evaluateSuite', () => {
       baseline: 100,
       delta: 0,
     });
+    expect(result.report.tasks[0]?.deltas?.harnessVerificationDurationMs).toEqual({
+      current: 'unknown',
+      baseline: 'unknown',
+      delta: 'unknown',
+    });
   });
 
   it('uses the latest run even when it failed and does not fall back', async () => {
@@ -158,6 +182,29 @@ describe('evaluateSuite', () => {
 
     expect(result.report.tasks[0]?.status).toBe('incomplete');
     expect(result.report.incomplete).toEqual(['add-command']);
+  });
+
+  it('rejects duplicate task ids in a baseline', async () => {
+    const root = await setupProject();
+    await write(root, 'evals/baselines/reference.json', JSON.stringify({
+      version: 1,
+      suiteId: 'reference',
+      generatedAt: '2026-11-30T00:00:00.000Z',
+      tasks: [
+        { taskId: 'add-command', summary: summary() },
+        { taskId: 'add-command', summary: summary() },
+      ],
+    }));
+    await write(root, '.dab/runs/r1/run.json', JSON.stringify(runRecord(
+      'add-command',
+      '2026-11-30T00:00:01.000Z',
+    )));
+
+    await expect(evaluateSuite({
+      root,
+      suiteId: 'reference',
+      compare: 'baseline',
+    })).rejects.toMatchObject({ code: 'eval.baseline-invalid' });
   });
 
   it('requires a baseline for --compare', async () => {
@@ -204,5 +251,117 @@ describe('evaluateSuite', () => {
       suiteId: 'reference',
       writeBaseline: true,
     })).rejects.toMatchObject({ code: 'eval.baseline-incomplete' });
+  });
+
+  it('requires a project manifest', async () => {
+    const root = await setupProject();
+    await rm(join(root, 'dab.yaml'));
+
+    await expect(evaluateSuite({ root, suiteId: 'reference' })).rejects.toMatchObject({
+      code: 'config.missing',
+    });
+  });
+
+  it('rejects a malformed run summary', async () => {
+    const root = await setupProject();
+    await write(root, '.dab/runs/r1/run.json', JSON.stringify(runRecord(
+      'add-command',
+      '2026-11-30T00:00:01.000Z',
+      { summary: {} },
+    )));
+
+    await expect(evaluateSuite({ root, suiteId: 'reference' })).rejects.toMatchObject({
+      code: 'eval.run-invalid',
+    });
+  });
+
+  it('rejects a malformed baseline summary', async () => {
+    const root = await setupProject();
+    await write(root, 'evals/baselines/reference.json', JSON.stringify({
+      version: 1,
+      suiteId: 'reference',
+      generatedAt: '2026-11-30T00:00:00.000Z',
+      tasks: [{ taskId: 'add-command', summary: {} }],
+    }));
+
+    await expect(evaluateSuite({
+      root,
+      suiteId: 'reference',
+      compare: 'baseline',
+    })).rejects.toMatchObject({ code: 'eval.baseline-invalid' });
+  });
+
+  it('rejects an unsupported run record version', async () => {
+    const root = await setupProject();
+    await write(root, '.dab/runs/r1/run.json', JSON.stringify(runRecord(
+      'add-command',
+      '2026-11-30T00:00:01.000Z',
+      { version: 1 },
+    )));
+
+    await expect(evaluateSuite({ root, suiteId: 'reference' })).rejects.toMatchObject({
+      code: 'eval.run-version-unsupported',
+    });
+  });
+
+  it('rejects a run record without a complete feature map', async () => {
+    const root = await setupProject();
+    await write(root, '.dab/runs/r1/run.json', JSON.stringify(runRecord(
+      'add-command',
+      '2026-11-30T00:00:01.000Z',
+      { features: [] },
+    )));
+
+    await expect(evaluateSuite({ root, suiteId: 'reference' })).rejects.toMatchObject({
+      code: 'eval.run-invalid',
+    });
+  });
+
+  it('rejects a run record whose summary disagrees with its top-level metrics', async () => {
+    const root = await setupProject();
+    await write(root, '.dab/runs/r1/run.json', JSON.stringify(runRecord(
+      'add-command',
+      '2026-11-30T00:00:01.000Z',
+      { summary: summary({ featureCoverage: {} }) },
+    )));
+
+    await expect(evaluateSuite({ root, suiteId: 'reference' })).rejects.toMatchObject({
+      code: 'eval.run-invalid',
+    });
+  });
+
+  it('rejects a summary scope violation count that disagrees with its paths', async () => {
+    const root = await setupProject();
+    await write(root, '.dab/runs/r1/run.json', JSON.stringify(runRecord(
+      'add-command',
+      '2026-11-30T00:00:01.000Z',
+      { summary: summary({ scopeViolations: 1, scopeViolationPaths: [] }) },
+    )));
+
+    await expect(evaluateSuite({ root, suiteId: 'reference' })).rejects.toMatchObject({
+      code: 'eval.run-invalid',
+    });
+  });
+
+  it('rejects an invalid feature evidence type in a run record', async () => {
+    const root = await setupProject();
+    await write(root, '.dab/runs/r1/run.json', JSON.stringify(runRecord(
+      'add-command',
+      '2026-11-30T00:00:01.000Z',
+      {
+        features: [{
+          feature: 'command parsing',
+          userPath: 'dab run',
+          paths: ['src/**'],
+          verify: ['focused tests'],
+          evidence: ['not-a-kind'],
+          coverage: 'covered',
+        }],
+      },
+    )));
+
+    await expect(evaluateSuite({ root, suiteId: 'reference' })).rejects.toMatchObject({
+      code: 'eval.run-invalid',
+    });
   });
 });

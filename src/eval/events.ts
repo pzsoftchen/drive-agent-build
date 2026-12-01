@@ -3,6 +3,8 @@ import { z } from 'zod';
 import type { Diagnostic } from '../core/diagnostics.ts';
 import { isPathInside } from '../core/paths.ts';
 
+export const RUN_RECORD_VERSION = 2;
+
 export const RUN_EVENT_TYPES = [
   'attempt_start', 'attempt_end', 'tool', 'budget', 'intervention',
   'evidence', 'scope_violation', 'revert', 'followup',
@@ -187,6 +189,15 @@ export function parseRunEvents(text: string, meta: RunEventMeta): RunEventValida
       ));
       continue;
     }
+    if (event.event === 'evidence'
+      && (event.source !== 'harness' || event.trust !== 'self-reported')) {
+      diagnostics.push(diagnostic(
+        'eval.evidence-trust',
+        'harness evidence must use source "harness" and trust "self-reported"',
+        index + 1,
+      ));
+      continue;
+    }
     if (event.event === 'evidence' && meta.allowedRoots !== undefined
       && !evidencePathAllowed(event.path, meta.allowedRoots)) {
       diagnostics.push(diagnostic(
@@ -312,11 +323,32 @@ function sumBudget(
   return (values as number[]).reduce((total, value) => total + value, 0);
 }
 
+export function mergeScopeViolations(
+  reported: readonly ScopeViolation[],
+  events: readonly RunEvent[],
+): ScopeViolation[] {
+  const byPath = new Map<string, ScopeViolation>();
+  for (const event of events) {
+    if (event.event === 'scope_violation') {
+      byPath.set(event.path, {
+        path: event.path,
+        reason: event.reason,
+        source: 'harness',
+      });
+    }
+  }
+  for (const violation of reported) {
+    byPath.set(violation.path, violation);
+  }
+  return [...byPath.values()].sort((left, right) =>
+    left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
+}
+
 export function summarizeRun(
   events: readonly RunEvent[],
   input: SummaryInput,
 ): RunSummary {
-  const evidence = input.evidence ?? events
+  const eventEvidence = events
     .filter((event): event is Extract<RunEvent, { event: 'evidence' }> =>
       event.event === 'evidence')
     .map((event) => ({
@@ -326,6 +358,11 @@ export function summarizeRun(
       source: event.source,
       trust: event.trust,
     }));
+  const evidence = [...(input.evidence ?? []), ...eventEvidence];
+  const scopeViolationPaths = mergeScopeViolations(
+    input.scopeViolationPaths ?? [],
+    events,
+  );
   const revertEvents = events.filter((event) => event.event === 'revert');
   const followupEvents = events.filter(
     (event): event is Extract<RunEvent, { event: 'followup' }> =>
@@ -346,8 +383,8 @@ export function summarizeRun(
       (event) => event.event === 'tool' && event.permission === 'denied',
     ).length,
     interventions: events.filter((event) => event.event === 'intervention').length,
-    scopeViolations: input.scopeViolationPaths?.length ?? 0,
-    scopeViolationPaths: [...(input.scopeViolationPaths ?? [])],
+    scopeViolations: scopeViolationPaths.length,
+    scopeViolationPaths,
     protectedChanges: [...(input.protectedChanges ?? [])],
     setupChanges: [...(input.setupChanges ?? [])],
     declaredVerificationDepth: input.declaredVerificationDepth,

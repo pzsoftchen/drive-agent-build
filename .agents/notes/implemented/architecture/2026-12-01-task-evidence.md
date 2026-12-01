@@ -14,8 +14,10 @@ DAB could govern configuration and practice, but a single development task still
 - Define a versioned JSONL harness event contract for attempts, tools, permissions, budgets, interventions, evidence and run-internal revert/follow-up.
 - Run each task in a detached `.dab/runs/<run-id>/worktree` and verify in a second clean `verify-worktree` created from the task base. Protected tests, helpers, fixtures, snapshots and verification configuration come from base.
 - A task change under `scope.protected` makes verification `untrusted` and the run incomplete, even if a verify command exits zero. Empty protected scope is `unknown`, never `recorded`.
-- Run setup in both worktrees; setup that changes tracked files makes the run incomplete. DAB never installs dependencies or fetches.
+- Apply and stage allowed non-protected task changes before verify setup. Run setup in both worktrees; setup that changes tracked or unignored untracked files makes the run incomplete. Verify setup compares the checkpoint against both working tree and index, and the checkpoint tree hash is stored in the environment fingerprint. DAB never installs dependencies or fetches.
+- Harness evidence is always `source: harness`, `trust: self-reported`; other combinations are validation failures. DAB appends independent verification evidence and merges harness-reported scope violations with `source: harness`.
 - Record `declaredVerificationDepth` separately from `verificationStatus`; feature coverage uses only DAB-run automated verification, not harness self-report.
+- Write `run.json` format version 2; older records fail with `eval.run-version-unsupported` and must be recorded again.
 - `dab eval` selects the latest run per task regardless of status, never falls back to an older success, compares committed baselines, and writes baselines only when every task is complete.
 - Keep `EvidenceReport` as the single derived source for future PR evidence rendering. DAB does not create or edit PRs.
 - Reference tasks validate the contract; the L3 evidence gate remains pending real harness runs on real repository tasks.
@@ -36,6 +38,7 @@ DAB could govern configuration and practice, but a single development task still
 
 - Projects must provide an event-emitting harness and authored suites; the reference harness is only a contract fixture.
 - Missing budgets, revert or follow-up remain `unknown`; post-delivery outcomes are outside v0.2.0.
+- Oversized event streams and duplicate baseline tasks are rejected rather than being silently treated as empty or last-wins.
 - Protected test changes and setup mutations block `recorded`, which is intentionally strict.
 - Real L3 evidence is still pending real task runs and human review.
 - PR evidence remains a future renderer over `EvidenceReport`, not a second fact source.

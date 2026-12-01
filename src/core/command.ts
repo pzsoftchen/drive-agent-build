@@ -5,6 +5,7 @@ export interface CommandOptions {
   env?: NodeJS.ProcessEnv;
   timeoutMs?: number;
   input?: string;
+  maxOutputBytes?: number;
 }
 
 export interface CommandResult {
@@ -29,8 +30,40 @@ export const runCommand: CommandRunner = (cmd, args, opts = {}) =>
 
     let stdout = '';
     let stderr = '';
+    let stdoutTruncated = false;
+    let stderrTruncated = false;
     let settled = false;
     let timer: NodeJS.Timeout | undefined;
+
+    const appendBounded = (
+      current: string,
+      chunk: string,
+      truncated: boolean,
+    ): { value: string; truncated: boolean } => {
+      const max = opts.maxOutputBytes;
+      if (truncated) {
+        return { value: current, truncated };
+      }
+      if (max === undefined || max <= 0) {
+        return { value: current + chunk, truncated: false };
+      }
+      const currentBytes = Buffer.byteLength(current);
+      if (currentBytes >= max) {
+        return {
+          value: `${current}\n… output truncated …\n`,
+          truncated: true,
+        };
+      }
+      const next = Buffer.from(chunk);
+      const remaining = max - currentBytes;
+      if (next.length <= remaining) {
+        return { value: current + chunk, truncated: false };
+      }
+      return {
+        value: `${current}${next.subarray(0, remaining).toString('utf8')}\n… output truncated …\n`,
+        truncated: true,
+      };
+    };
 
     const finish = (result: CommandResult): void => {
       if (settled) {
@@ -55,10 +88,14 @@ export const runCommand: CommandRunner = (cmd, args, opts = {}) =>
     };
 
     child.stdout?.on('data', (chunk: Buffer | string) => {
-      stdout += chunk.toString();
+      const next = appendBounded(stdout, chunk.toString(), stdoutTruncated);
+      stdout = next.value;
+      stdoutTruncated = next.truncated;
     });
     child.stderr?.on('data', (chunk: Buffer | string) => {
-      stderr += chunk.toString();
+      const next = appendBounded(stderr, chunk.toString(), stderrTruncated);
+      stderr = next.value;
+      stderrTruncated = next.truncated;
     });
     child.on('error', (error) => fail(error));
     child.on('close', (code) => {

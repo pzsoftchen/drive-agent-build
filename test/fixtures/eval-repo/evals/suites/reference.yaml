@@ -2,6 +2,7 @@ version: 1
 id: reference
 harness:
   command: node evals/harness/reference.mjs
+  entrypoint: evals/harness/reference.mjs
 tasks:
   - id: add-command
     title: Add a command

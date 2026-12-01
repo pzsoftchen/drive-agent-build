@@ -26,7 +26,11 @@ export async function runRun(options: RunOptions, io: RunIO): Promise<number> {
     taskId: options.taskId,
     ...(options.runner === undefined ? {} : { runner: options.runner }),
   });
-  const exitCode = result.status === 'recorded' ? ExitCode.Ok : ExitCode.Internal;
+  const exitCode = result.status === 'recorded'
+    ? ExitCode.Ok
+    : result.validationFailed
+      ? ExitCode.Validation
+      : ExitCode.Internal;
   if (options.json === true) {
     io.stdout(contractJson({
       ok: exitCode === ExitCode.Ok,
@@ -34,12 +38,15 @@ export async function runRun(options: RunOptions, io: RunIO): Promise<number> {
       runId: result.runId,
       runDir: result.runDir,
       status: result.status,
+      validationFailed: result.validationFailed,
       summary: result.summary,
       verificationStatus: result.verificationStatus,
       featureCoverage: result.featureCoverage,
+      features: result.features,
       scopeViolations: result.scopeViolations,
       protectedChanges: result.protectedChanges,
       setupChanges: result.setupChanges,
+      evidence: result.summary.evidence,
       environment: result.environment,
       diagnostics: result.diagnostics,
     }));

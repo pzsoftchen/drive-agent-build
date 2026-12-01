@@ -6,6 +6,7 @@ English | [中文](CHANGELOG.zh.md)
 
 - Added `dab run --record` for one project task. It runs a project-provided harness in a detached task worktree and a clean verification worktree, validates JSONL harness events, and records attempts, tools, permissions, budgets, interventions, diff, scope, protected changes, setup and evidence.
 - Added `dab eval --suite <id> --compare baseline` and `--write-baseline`. It selects the latest run per task without fallback, requires complete verification/scope/feature coverage for `complete`, and derives the canonical `EvidenceReport`.
+- Hardened task evidence: harness evidence must be self-reported, DAB verification evidence is independent, setup checkpoints compare working tree and index, harness-reported scope violations are surfaced, and `run.json` uses format version 2. Older run records must be re-recorded.
 - Added authored `evals/suites/` task suites with feature maps, setup, allowed/protected scope, automated verification and reference tasks. Verification uses base-safe tests/helpers/fixtures and marks protected changes `untrusted`.
 - DAB remains a control plane: it does not run a model, agent loop, goal loop or PR integration. Reference tasks validate the recorder/eval contract; the L3 evidence gate remains pending real harness runs and human review.
 

@@ -14,8 +14,10 @@ DAB 可以治理配置和实践，但单个开发任务仍没有可复现证据�
 - 定义版本化 JSONL harness 事件契约：attempt、tool、permission、budget、intervention、evidence 和 run 内 revert/follow-up。
 - 每个 task 在 `.dab/runs/<run-id>/worktree` 的 detached worktree 中运行，并在从 task base 创建的第二个 clean `verify-worktree` 中验证。protected 测试、helper、fixture、snapshot 和验证配置来自 base。
 - `scope.protected` 内的任务变更会让 verification 变为 `untrusted`，run 为 incomplete，即使 verify 命令 exit 0。空 protected scope 是 `unknown`，永远不是 `recorded`。
-- setup 在两个 worktree 中运行；setup 修改 tracked 文件会让 run incomplete。DAB 从不安装依赖或 fetch。
+- 在 verify setup 前先应用并 stage allowed 且非 protected 的任务变更。setup 在两个 worktree 中运行；setup 修改 tracked 文件或未被 ignore 的 untracked 文件会让 run incomplete。verify setup 同时比较 checkpoint 与 working tree 和 index，并把 checkpoint tree hash 写入环境指纹。DAB 从不安装依赖或 fetch。
+- harness evidence 始终是 `source: harness`、`trust: self-reported`；其它组合是 validation failure。DAB 追加独立验证证据，并把 harness 自报的 scope violation 以 `source: harness` 合并到报告。
 - `declaredVerificationDepth` 与实际 `verificationStatus` 分开；feature coverage 只使用 DAB 独立运行的 automated verification，不使用 harness 自报。
+- `run.json` 使用 format version 2；旧记录以 `eval.run-version-unsupported` 失败，必须重新记录。
 - `dab eval` 对每个 task 选择最新 run，不论状态，绝不回退到更旧的成功 run；比较 committed baseline；只有所有 task complete 时才写 baseline。
 - `EvidenceReport` 是未来 PR 证据渲染的唯一派生事实源。DAB 不创建或修改 PR。
 - Reference tasks 只验证契约；L3 evidence gate 仍需要真实 harness 在真实仓库任务上运行。
@@ -36,6 +38,7 @@ DAB 可以治理配置和实践，但单个开发任务仍没有可复现证据�
 
 - 项目必须提供会发事件的 harness 和 authored suite；reference harness 只是契约 fixture。
 - 缺失 budget、revert 或 follow-up 保持 `unknown`；post-delivery 结果不在 v0.2.0 范围。
+- 超限事件流和 duplicate baseline task 会被拒绝，而不是当成空事件或 last-wins。
 - protected test 变更和 setup 修改会阻止 `recorded`，这是刻意的严格性。
 - 真实 L3 evidence 仍待真实任务运行和人工 review。
 - PR evidence 仍是未来基于 `EvidenceReport` 的 renderer，不是第二套事实源。

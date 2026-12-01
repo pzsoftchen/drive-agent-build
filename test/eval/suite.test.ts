@@ -25,7 +25,10 @@ function validSuite(overrides: Record<string, unknown> = {}): Record<string, unk
   return {
     version: 1,
     id: 'reference',
-    harness: { command: 'node evals/harness/reference.mjs' },
+    harness: {
+      command: 'node evals/harness/reference.mjs',
+      entrypoint: 'evals/harness/reference.mjs',
+    },
     tasks: [{
       id: 'add-command',
       title: 'Add a command',
@@ -73,6 +76,7 @@ describe('loadTaskSuite', () => {
       timeoutMs: 1_800_000,
     });
     expect(suite.tasks[0]?.featureMap[0]?.userPath).toBe('dab run --record');
+    expect(suite.harness.entrypoint).toBe('evals/harness/reference.mjs');
   });
 
   it('rejects an unknown suite version', async () => {
@@ -111,6 +115,19 @@ describe('loadTaskSuite', () => {
     });
   });
 
+  it('rejects duplicate feature names', async () => {
+    const dir = await root();
+    const data = validSuite();
+    const task = (data.tasks as Array<Record<string, unknown>>)[0]!;
+    const featureMap = task.featureMap as Array<Record<string, unknown>>;
+    featureMap.push({ ...featureMap[0] });
+    await writeSuite(dir, 'reference', JSON.stringify(data));
+
+    await expect(loadTaskSuite(dir, 'reference')).rejects.toMatchObject({
+      code: 'eval.suite-invalid',
+    });
+  });
+
   it('rejects omitted allowed or protected scope', async () => {
     const dir = await root();
     const data = validSuite();
@@ -135,6 +152,17 @@ describe('loadTaskSuite', () => {
     task.userPath = '';
     task.timeoutMs = 0;
     task.prompt = '../outside.md';
+    await writeSuite(dir, 'reference', JSON.stringify(data));
+
+    await expect(loadTaskSuite(dir, 'reference')).rejects.toMatchObject({
+      code: 'eval.suite-invalid',
+    });
+  });
+
+  it('rejects an escaping harness entrypoint', async () => {
+    const dir = await root();
+    const data = validSuite();
+    (data.harness as Record<string, unknown>).entrypoint = '../outside.mjs';
     await writeSuite(dir, 'reference', JSON.stringify(data));
 
     await expect(loadTaskSuite(dir, 'reference')).rejects.toMatchObject({

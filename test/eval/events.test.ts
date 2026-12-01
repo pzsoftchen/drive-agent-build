@@ -37,12 +37,28 @@ describe('parseRunEvents', () => {
       event({ event: 'attempt_start', attemptId: 'a1', index: 0, model: 'm', harness: 'h' }),
       event({ event: 'tool', attemptId: 'a1', tool: 'edit', status: 'passed', permission: 'allowed' }),
       event({ event: 'budget', attemptId: 'a1', phase: 'generation', durationMs: 100, tokens: 10 }),
-      event({ event: 'evidence', kind: 'diff', path: 'src/app.ts', sha256: 'a'.repeat(64), source: 'dab', trust: 'independent' }),
+      event({ event: 'evidence', kind: 'diff', path: 'src/app.ts', sha256: 'a'.repeat(64), source: 'harness', trust: 'self-reported' }),
       event({ event: 'attempt_end', attemptId: 'a1', status: 'passed' }),
     ]), META);
 
     expect(result.diagnostics).toEqual([]);
     expect(result.events).toHaveLength(5);
+  });
+
+  it('rejects harness evidence that claims DAB or independent trust', () => {
+    const result = parseRunEvents(jsonl([
+      event({
+        event: 'evidence',
+        kind: 'diff',
+        path: 'src/app.ts',
+        sha256: 'a'.repeat(64),
+        source: 'dab',
+        trust: 'independent',
+      }),
+    ]), META);
+
+    expect(result.events).toEqual([]);
+    expect(result.diagnostics.map((item) => item.code)).toContain('eval.evidence-trust');
   });
 
   it('rejects an unknown event type', () => {
@@ -158,5 +174,74 @@ describe('summarizeRun', () => {
     ]);
     expect(summary.protectedChanges).toEqual(['test/app.test.ts']);
     expect(summary.setupChanges).toEqual(['package.json']);
+  });
+
+  it('merges harness scope violations with DAB scope violations', () => {
+    const summary = summarizeRun([
+      event({ event: 'scope_violation', path: 'src/reported.ts', reason: 'reported by harness' }),
+      event({ event: 'scope_violation', path: 'src/dab.ts', reason: 'reported by harness' }),
+    ], {
+      startedAt: '2026-11-30T00:00:00.000Z',
+      endedAt: '2026-11-30T00:00:01.000Z',
+      verificationDurationMs: 0,
+      declaredVerificationDepth: 'automated',
+      verificationStatus: 'passed',
+      featureCoverage: { feature: 'covered' },
+      scopeViolationPaths: [{
+        path: 'src/dab.ts',
+        reason: 'outside scope',
+        source: 'dab',
+      }],
+    });
+
+    expect(summary.scopeViolations).toBe(2);
+    expect(summary.scopeViolationPaths).toEqual([
+      { path: 'src/dab.ts', reason: 'outside scope', source: 'dab' },
+      { path: 'src/reported.ts', reason: 'reported by harness', source: 'harness' },
+    ]);
+  });
+
+  it('merges DAB evidence with harness evidence', () => {
+    const summary = summarizeRun([
+      event({
+        event: 'evidence',
+        kind: 'diff',
+        path: 'src/app.ts',
+        sha256: 'a'.repeat(64),
+        source: 'harness',
+        trust: 'self-reported',
+      }),
+    ], {
+      startedAt: '2026-11-30T00:00:00.000Z',
+      endedAt: '2026-11-30T00:00:01.000Z',
+      verificationDurationMs: 0,
+      declaredVerificationDepth: 'automated',
+      verificationStatus: 'passed',
+      featureCoverage: { feature: 'covered' },
+      evidence: [{
+        path: 'verification/1-test.log',
+        sha256: 'b'.repeat(64),
+        kind: 'verification',
+        source: 'dab',
+        trust: 'independent',
+      }],
+    });
+
+    expect(summary.evidence).toEqual([
+      {
+        path: 'verification/1-test.log',
+        sha256: 'b'.repeat(64),
+        kind: 'verification',
+        source: 'dab',
+        trust: 'independent',
+      },
+      {
+        path: 'src/app.ts',
+        sha256: 'a'.repeat(64),
+        kind: 'diff',
+        source: 'harness',
+        trust: 'self-reported',
+      },
+    ]);
   });
 });
