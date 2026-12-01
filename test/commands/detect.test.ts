@@ -635,6 +635,25 @@ Unsafe.
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ status: 'error' });
   });
+
+  it('requires approval when normalize would update .gitignore', async () => {
+    const project = await initialized();
+    await completePractice(project);
+    await writeFile(join(project.root, '.gitignore'), 'node_modules\n');
+
+    const result = await detectProject(detectOptions(project));
+
+    expect(result.checklist).toContainEqual(expect.objectContaining({
+      group: 'Generated target',
+      label: '.gitignore',
+      status: 'warn',
+      next: 'dab normalize',
+    }));
+    expect(result.agentActions).toContainEqual(expect.objectContaining({
+      action: 'dab normalize',
+      requiresApproval: true,
+    }));
+  });
 });
 
 describe('detect verification group', () => {
@@ -1108,6 +1127,13 @@ describe('runDetect', () => {
       checklist: Array<{ group: string; label: string; status: string; next?: string }>;
       score: { ok: number; total: number; percent: number };
       nextActions: string[];
+      agentActions: Array<{
+        action: string;
+        kind: string;
+        command?: string;
+        mutating: boolean;
+        requiresApproval: boolean;
+      }>;
     };
     expect(payload.schemaVersion).toBe(1);
     expect(payload.ok).toBe(true);
@@ -1138,6 +1164,13 @@ describe('runDetect', () => {
     expect(payload.score.ok).toBeGreaterThan(0);
     expect(payload.score.total).toBeGreaterThanOrEqual(payload.score.ok);
     expect(payload.nextActions).toEqual(['dab normalize']);
+    expect(payload.agentActions).toContainEqual(expect.objectContaining({
+      action: 'dab normalize',
+      kind: 'command',
+      command: 'dab normalize --json',
+      mutating: true,
+      requiresApproval: false,
+    }));
 
     await writeProjectFile(project.root, 'CLAUDE.md', '# user\n');
     const failing: string[] = [];

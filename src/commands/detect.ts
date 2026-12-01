@@ -9,6 +9,7 @@ import {
 import { DabError } from '../core/errors.ts';
 import { ExitCode } from '../core/exit-codes.ts';
 import { contractJson } from '../core/json.ts';
+import { DAB_GITIGNORE_ENTRIES, inspectGitignoreBlock } from '../core/gitignore.ts';
 import {
   practiceParentDiagnostics,
   practiceParentProblems,
@@ -45,6 +46,7 @@ import {
 import {
   buildChecklist,
   formatChecklist,
+  type AgentAction,
   type ChecklistEntry,
   type ChecklistStatus,
 } from '../detect/checklist.ts';
@@ -97,6 +99,7 @@ export interface DetectResult {
   checklist: ChecklistEntry[];
   score: { ok: number; total: number; percent: number };
   nextActions: string[];
+  agentActions: AgentAction[];
   profile?: string;
 }
 
@@ -391,6 +394,19 @@ async function inventoryEntries(
     if (!problem && await exists(root, settings)) {
       entries.push({ group: 'Generated target', label: settings, status: 'ok' });
     }
+
+    const gitignore = await inspectGitignoreBlock(root, DAB_GITIGNORE_ENTRIES);
+    if (gitignore.state !== 'current') {
+      entries.push({
+        group: 'Generated target',
+        label: '.gitignore',
+        status: gitignore.state === 'markers' ? 'error' : 'warn',
+        detail: gitignore.state === 'markers'
+          ? 'managed block is incomplete'
+          : 'missing or stale dab managed block',
+        next: gitignore.state === 'markers' ? 'edit .gitignore' : 'dab normalize',
+      });
+    }
   }
   return entries;
 }
@@ -425,6 +441,7 @@ function assembleResult(input: {
     checklist: checklist.entries,
     score: checklist.score,
     nextActions: checklist.nextActions,
+    agentActions: checklist.agentActions,
     ...(input.profile === undefined ? {} : { profile: input.profile }),
   };
 }

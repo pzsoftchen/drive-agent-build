@@ -76,7 +76,7 @@ The evidence gates and release mapping are in [Roadmap](docs/roadmap.md).
 
 ## Current status
 
-The current release `0.2.0` adds the task evidence recorder and evaluator: `dab run --record` records isolated harness events and independent verification, while `dab eval` compares latest runs with a committed baseline. The L3 evidence gate remains pending real harness runs; DAB does not claim L3 is passed. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
+The current release `0.2.0` adds the task evidence recorder and evaluator, plus an agent-facing self-governance skill: `dab run --record` records isolated harness events and independent verification, `dab eval` compares latest runs with a committed baseline, and `dab-self-governance` lets an agent run the detect, normalize and gate loop under human approval boundaries. The L3 evidence gate remains pending real harness runs; DAB does not claim L3 is passed. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
 
 ## Quick start
 
@@ -99,6 +99,14 @@ dab --version
 ```
 
 The npm package is `@saydone/dab`; `npx dab` resolves to a different package.
+
+## Agent self-governance
+
+DAB installs a managed `dab-self-governance` skill so a coding agent can run the routine governance loop without the developer remembering command details. Give the agent this instruction:
+
+> Use `npx @saydone/dab detect --json` and follow the `dab-self-governance` skill for this repository. Preview the first adoption with `normalize --dry-run --json` and stop for approval before any policy, baseline, destructive or publish/merge change.
+
+The agent runs `detect`, previews `normalize` on an uninitialized or partial project, asks for approval before the first mutating adoption, and then verifies with `detect --strict`. The developer keeps policy, baseline acceptance and external actions. See [Agent self-governance](docs/user/agent-governance.md).
 
 ## Upgrading DAB
 
@@ -181,6 +189,7 @@ Full documentation: [docs](https://github.com/pzsoftchen/drive-agent-build/tree/
 - [CLI](docs/user/cli.md)
 - [Project gates](docs/user/gates.md)
 - [Claude Code integration](docs/user/claude-code.md)
+- [Agent self-governance](docs/user/agent-governance.md)
 - [Task evidence](docs/user/task-evidence.md)
 - [Superpowers docs](docs/superpowers/README.md)
 - [Agent Note 0001](.agents/notes/implemented/architecture/2026-11-16-agents-source-tree.md)
@@ -197,6 +206,7 @@ Full documentation: [docs](https://github.com/pzsoftchen/drive-agent-build/tree/
 - [Agent Note 0012](.agents/notes/implemented/architecture/2026-11-30-g9-hardening.md)
 - [Agent Note 0013](.agents/notes/implemented/architecture/2026-11-30-superpowers-plugin.md)
 - [Agent Note 0014](.agents/notes/implemented/architecture/2026-12-01-task-evidence.md)
+- [Agent Note 0015](.agents/notes/implemented/architecture/2026-12-01-agent-self-governance.md)
 
 ## License
 

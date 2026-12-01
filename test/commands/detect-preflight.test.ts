@@ -144,6 +144,7 @@ describe('detect preflight', () => {
     expect(payload.ok).toBe(false);
     expect(payload.error).toBeUndefined();
     expect(Object.keys(payload).sort()).toEqual([
+      'agentActions',
       'checklist',
       'diagnostics',
       'exitCode',

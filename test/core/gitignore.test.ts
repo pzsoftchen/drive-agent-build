@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ensureGitignoreBlock } from '../../src/core/gitignore.ts';
+import { ensureGitignoreBlock, inspectGitignoreBlock } from '../../src/core/gitignore.ts';
 import { makeTempDir } from '../helpers/tmp.ts';
 
 const dirs: string[] = [];
@@ -53,5 +53,33 @@ describe('ensureGitignoreBlock', () => {
     const root = await tempDir();
     await writeFile(join(root, '.gitignore'), '# >>> dab managed >>>\n.claude/\n');
     await expect(ensureGitignoreBlock(root, ['.claude/'])).rejects.toThrow(/managed block/i);
+  });
+});
+
+describe('inspectGitignoreBlock', () => {
+  const entries = ['.claude/settings.json', '.dab/'];
+
+  it('reports a missing block without writing', async () => {
+    const root = await tempDir();
+    await writeFile(join(root, '.gitignore'), 'node_modules/\n');
+
+    const state = await inspectGitignoreBlock(root, entries);
+
+    expect(state.state).toBe('stale');
+    expect(await readFile(join(root, '.gitignore'), 'utf8')).toBe('node_modules/\n');
+  });
+
+  it('reports a current block and a missing file', async () => {
+    const root = await tempDir();
+    expect((await inspectGitignoreBlock(root, entries)).state).toBe('missing');
+    await ensureGitignoreBlock(root, entries);
+    expect((await inspectGitignoreBlock(root, entries)).state).toBe('current');
+  });
+
+  it('reports a half-written block as markers', async () => {
+    const root = await tempDir();
+    await writeFile(join(root, '.gitignore'), '# >>> dab managed >>>\n.claude/\n');
+
+    expect((await inspectGitignoreBlock(root, entries)).state).toBe('markers');
   });
 });

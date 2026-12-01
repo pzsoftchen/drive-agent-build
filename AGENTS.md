@@ -55,6 +55,7 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 8. Use `feature-delivery` for scoped work and `doc-sync` when changing paired docs.
 9. Use `dab-agents-writing` to keep root `AGENTS.md` project facts and commands evidence-backed.
 10. When a review correction recurs, add or promote a project gate/check, or change the model so the mistake is hard to express; remove the old example the change replaces. Keep a prose rule only when neither is possible.
+11. Use `dab-self-governance` for the detect, normalize and final gate loop.
 
 ## Documentation
 
@@ -67,6 +68,7 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 - [CLI](docs/user/cli.md)
 - [Project gates](docs/user/gates.md)
 - [Claude Code integration](docs/user/claude-code.md)
+- [Agent self-governance](docs/user/agent-governance.md)
 - [Superpowers docs](docs/superpowers/README.md)
 - [Agent Note 0001](.agents/notes/implemented/architecture/2026-11-16-agents-source-tree.md)
 - [Agent Note 0002](.agents/notes/implemented/architecture/2026-11-16-claude-md-compat-shim.md)
@@ -82,3 +84,4 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 - [Agent Note 0012](.agents/notes/implemented/architecture/2026-11-30-g9-hardening.md)
 - [Agent Note 0013](.agents/notes/implemented/architecture/2026-11-30-superpowers-plugin.md)
 - [Agent Note 0014](.agents/notes/implemented/architecture/2026-12-01-task-evidence.md)
+- [Agent Note 0015](.agents/notes/implemented/architecture/2026-12-01-agent-self-governance.md)

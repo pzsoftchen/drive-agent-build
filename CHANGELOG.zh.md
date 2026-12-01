@@ -7,6 +7,7 @@
 - 新增 `dab run --record`，记录单个项目任务。它在 detached task worktree 和 clean verification worktree 中运行项目提供的 harness，校验 JSONL harness 事件，并记录尝试、工具、权限、预算、人工干预、diff、scope、protected change、setup 和 evidence。
 - 新增 `dab eval --suite <id> --compare baseline` 和 `--write-baseline`。它选择每个 task 的最新 run，不回退；只有 verification/scope/feature coverage 完整时才为 `complete`，并派生 canonical `EvidenceReport`。
 - 加固任务证据：harness evidence 必须是自报，DAB 验证证据保持独立；setup checkpoint 同时比较 working tree 和 index；harness 自报的 scope violation 会进入报告；`run.json` 使用 format version 2。旧 run 记录必须重新记录。
+- 新增受管的 `dab-self-governance` skill、Agent bootstrap 指南，以及结构化 `agentActions`（位于 `dab detect --json` 中）。Agent 可以运行 detect、normalize 和 gate 循环，developer 保留策略、baseline 验收和外部操作职责。
 - 新增 authored `evals/suites/` task suite，包含 feature map、setup、allowed/protected scope、automated verification 和 reference tasks。验证使用 base-safe 的 tests/helpers/fixtures，并把 protected change 标记为 `untrusted`。
 - DAB 仍是控制面：不运行模型、agent loop、goal loop 或 PR 集成。Reference tasks 只验证 recorder/eval 契约；L3 evidence gate 仍待真实 harness 运行和人工 review。
 

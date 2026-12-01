@@ -40,6 +40,18 @@ describe('loadAuthoringSkillTemplate', () => {
     expect(text).toContain('\n---\n# Documentation writing\n');
     expect(text.endsWith('\n')).toBe(true);
   });
+
+  it('ships the self-governance skill with bootstrap and guardrails', async () => {
+    const name = 'dab-self-governance';
+    expect(AUTHORING_SKILL_NAMES as readonly string[]).toContain(name);
+    const text = await readFile(join(root, 'skills', name, 'SKILL.md'), 'utf8');
+    expect(text.startsWith(`---\nname: ${name}\n`)).toBe(true);
+    expect(text).toContain('npx @saydone/dab detect --json');
+    expect(text).toContain('normalize --dry-run');
+    expect(text).toContain('agentActions');
+    expect(text).toContain('.claude/');
+    expect(text).toContain('evals/baselines');
+  });
 });
 
 describe('renderAuthoringSkill', () => {

@@ -1,0 +1,35 @@
+version: 1
+source: docs/user/agent-governance.md
+translation: docs/user/agent-governance.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
+    translation: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
+  - index: 1
+    level: 1
+    source: 9d4e9b15b45638a3eecfb2db2e070bf44413f940ba71e65151c5ed21b10a5e10
+    translation: 2032b9be46c7cdd08711abc41086120f5270f5be74eef9cfb7cd96180e41afac
+  - index: 2
+    level: 2
+    source: b56c069fbc6ec73c4339891b59a4ebb7b48788a5e7de7c6c3bb3778e85d243a2
+    translation: c2d1db4a233b3cfd501544d7d3b1f2913b4a1a052adc7edb28f60ef5d34617a0
+  - index: 3
+    level: 2
+    source: 53217b84796453fcfe154f5cc0a844553bad887e89e5ec4aadc58c8925c1e4eb
+    translation: 493b6baa5994095d09821fd23dacbedd4797e3b05efee2689f624b25ed869cf6
+  - index: 4
+    level: 2
+    source: 0ecb56afbb5459cc7299333d4590e946d70d2dfa623a0f2b7e89c8c043322b00
+    translation: 0d6d1ae489df2328805c7d7a4fc49d5efaa7aa1ab77fbed25c6e1afef6386e9a
+  - index: 5
+    level: 2
+    source: 47e47db0d13a197598d772eee4829035f209159c787f85bfd587cb06944175cb
+    translation: 04b074fce303eaa458a5b3b61a348b556fd13543c4f27b380fee2377f1dac767
+  - index: 6
+    level: 2
+    source: 55e61e9db9d43c4a6eff20d973133b845b2ec53e4cca31f7e61e5606e9a92884
+    translation: 785903757c5afe008e523ccb94d4a4bd5501bb2d715bd201e70ca8197c8a7391

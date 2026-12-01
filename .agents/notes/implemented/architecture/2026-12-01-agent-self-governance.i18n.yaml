@@ -1,0 +1,39 @@
+version: 1
+source: .agents/notes/implemented/architecture/2026-12-01-agent-self-governance.md
+translation: .agents/notes/implemented/architecture/2026-12-01-agent-self-governance.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - index: 1
+    level: 1
+    source: 846a0b2eb84c0bbfcb55a7488f8fd223e0dcacdc12c0425bb5d61d23edf0a15e
+    translation: be965ec167d9751dc26335a6e726c0f082b354955512d2b1b4a4a3402de8b3ce
+  - index: 2
+    level: 2
+    source: 79b6f1d52f3de4a805f058d505607897abcf460de7bfbd3bae4e8b7ca3f20147
+    translation: c04e0817e4ce2f07c0e19ddb22e12d31a174dc8c89c2e8db331cefc3fb461977
+  - index: 3
+    level: 2
+    source: 0983d027060d259f111c53a1e473384d6409001fedf2d6e22e5f698cdd2f04fb
+    translation: 4dbcd7828ee4a45f9fb246e8be0ad37df28d44e26b550d6ed59e08d1d74d8339
+  - index: 4
+    level: 2
+    source: bdaff7e99c0f0950b990c5f51c20b80234e0a33b6de542d08765cbc5e2baaeb4
+    translation: 49f1455637170497815e3c541e6569830472ecd4c74f8b9f62a9f43ba152d8be
+  - index: 5
+    level: 2
+    source: f728b3549eedee33e3500ab7d2884aeb73b0eca69388e84ece13149b6a8353f5
+    translation: 285aece13093f03dc31bacae771bc11907fd9932d7b6acfa258caa0bfa4e3a7e
+  - index: 6
+    level: 2
+    source: 7587ca2e51a640fab5b1c6763f8e25b4d06d26aefecabe76113ce7904be57de6
+    translation: 165ed21ad42310df23aa27495173137a751415a85454304bd0bc7a001eeba2b2
+  - index: 7
+    level: 2
+    source: 582c4460bf4fdb5fb166352dedf5db6aa600b898f4ed5f9073e54b8725932ff7
+    translation: 0c448c6887d2e8a8672363e1dd84c07a1efcc6d9f9f0f26a629e66f9d9eaad47
