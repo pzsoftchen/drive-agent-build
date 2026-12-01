@@ -12,6 +12,7 @@ import { runDetect } from './commands/detect.ts';
 import { runInit } from './commands/init.ts';
 import { runNormalize } from './commands/normalize.ts';
 import { runPolicyExplain } from './commands/policy-explain.ts';
+import { runRun } from './commands/run.ts';
 import { TARGET_PROVIDERS } from './model/schemas.ts';
 import type { TargetProvider } from './model/types.ts';
 
@@ -35,6 +36,7 @@ Usage:
   dab init [path] [--profile generic|feature] [--ai] [--dry-run] [--json]
   dab detect [--strict] [--json]
   dab normalize [--dry-run] [--fix] [--json]
+  dab run --record --suite <id> --task <id> [--json]
   dab policy explain [--agent <name>] [--target <provider>] [--json]
   dab --help
   dab --version
@@ -188,6 +190,67 @@ async function dispatchNormalize(
   );
 }
 
+interface RunArguments {
+  suiteId: string;
+  taskId: string;
+}
+
+function parseRunArgs(rest: string[]): RunArguments {
+  let suiteId: string | undefined;
+  let taskId: string | undefined;
+  let record = false;
+  for (let index = 0; index < rest.length; index += 1) {
+    const arg = rest[index] ?? '';
+    if (arg === '--record') {
+      record = true;
+      continue;
+    }
+    if (arg === '--suite' || arg === '--task') {
+      const value = rest[index + 1];
+      if (value === undefined || value.startsWith('-')) {
+        throw new UsageError(`missing value for ${arg}`, 'usage.missing-option-value');
+      }
+      if (arg === '--suite') {
+        suiteId = value;
+      } else {
+        taskId = value;
+      }
+      index += 1;
+      continue;
+    }
+    throw new UsageError(`unknown option: ${arg}`, 'usage.unknown-option');
+  }
+  if (!record) {
+    throw new UsageError('dab run requires --record', 'usage.run-record-required');
+  }
+  if (suiteId === undefined || taskId === undefined) {
+    throw new UsageError(
+      'usage: dab run --record --suite <id> --task <id> [--json]',
+      'usage.run-missing-task',
+    );
+  }
+  return { suiteId, taskId };
+}
+
+async function dispatchRun(
+  rest: string[],
+  ctx: CliContext,
+  json: boolean,
+): Promise<number> {
+  const parsed = parseRunArgs(rest);
+  return runRun(
+    {
+      cwd: ctx.cwd,
+      suiteId: parsed.suiteId,
+      taskId: parsed.taskId,
+      json,
+      platform: process.platform,
+      ...(ctx.runner === undefined ? {} : { runner: ctx.runner }),
+    },
+    { stdout: ctx.stdout, stderr: ctx.stderr },
+  );
+}
+
 function parseTargetProvider(value: string): TargetProvider {
   if (!(TARGET_PROVIDERS as readonly string[]).includes(value)) {
     throw new UsageError(`unknown target: ${value}`, 'usage.invalid-target', {
@@ -256,6 +319,8 @@ async function dispatch(args: string[], ctx: CliContext, json: boolean): Promise
       return dispatchDetect(rest, ctx, json);
     case 'normalize':
       return dispatchNormalize(rest, ctx, json);
+    case 'run':
+      return dispatchRun(rest, ctx, json);
     case 'policy':
       return dispatchPolicy(rest, ctx, json);
     default:
