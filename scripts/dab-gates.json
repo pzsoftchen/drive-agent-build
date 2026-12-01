@@ -1,8 +1,8 @@
 {
   "version": 1,
   "generated": {
-    "dabVersion": "0.1.5",
-    "sha256": "c352bb0506be8d3146b3a85498ff9992949c20a44d653eb80d9cbcff6964cc11"
+    "dabVersion": "0.2.0",
+    "sha256": "cf17dfc99f68f0c3f57fd365766592f7476a81de5a369700bb4c0c479ca4b2dd"
   },
   "gates": {
     "source": {
@@ -52,7 +52,9 @@
           "**/__tests__/**",
           "**/androidTest/**",
           "**/*.test.*",
-          "**/*.spec.*"
+          "**/*.spec.*",
+          "test/fixtures/**",
+          "test/fixtures/**/.*"
         ],
         "docs": [
           "**/docs/**",

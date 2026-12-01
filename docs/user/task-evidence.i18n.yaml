@@ -1,0 +1,39 @@
+version: 1
+source: docs/user/task-evidence.md
+translation: docs/user/task-evidence.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
+    translation: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
+  - index: 1
+    level: 1
+    source: 2d8c8861c94660ad46bada04bcac5305d335ebd3ce1257934abe6e1b7a05d04d
+    translation: ce57a14d1d3f14ba07afede34fd0230a40c57d7fb899cb9c6b94d1c892b50d42
+  - index: 2
+    level: 2
+    source: f1d91338f85431a1fb2c1cd74d701c2f5bb24017b373906f1a1d2e09be72ad3c
+    translation: 7368f7bd15e5e29fa0f437a9250d332adc5da087ed2460ef2e7fb3f8ee9aae88
+  - index: 3
+    level: 2
+    source: 22fcb05510e10f0f4b2be78fdfd1ec437552b586dcba935c06a03b54f39f2573
+    translation: 2f254b9f05bf355352f51ce983c6e4ba448e07e7227afd8bea7e2cfea38d9d69
+  - index: 4
+    level: 2
+    source: 00d7e9d6be8f0f3e4bc2765e284b4d633527eeab78446aa5949c0d1e7db1e878
+    translation: 07bd545972704ef137086a675655f05265b78f8c5dafdc2d0618440abc8fd7b7
+  - index: 5
+    level: 2
+    source: a9f6316a01c96d92a6940f354bd9b7730723d618aafadb256938de1941b0a976
+    translation: 99921fd68a07cae6f3ddba03f0c8d59ea61345725da65364f0064db83a66dd18
+  - index: 6
+    level: 2
+    source: 1f03850b7c33f1690b66989db0b6e74570289a8a61abc270a198944e3c377e26
+    translation: 34b640388fbc8005ee87a91cdac6eb4fdcf3e1c4f1d1119fd9844b03c2ebb125
+  - index: 7
+    level: 2
+    source: 8c7c44012e07b4277a66d15d6ede489e239e18311dc1178a6969b6c257574dfd
+    translation: 20ce6ebe7417e79c4ab81507f1e8d2de335cb73904713f14352948b46096f7eb

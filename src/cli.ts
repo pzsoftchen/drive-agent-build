@@ -9,9 +9,11 @@ import { ExitCode } from './core/exit-codes.ts';
 import { contractJson } from './core/json.ts';
 import { DAB_VERSION } from './core/version.ts';
 import { runDetect } from './commands/detect.ts';
+import { runEval } from './commands/eval.ts';
 import { runInit } from './commands/init.ts';
 import { runNormalize } from './commands/normalize.ts';
 import { runPolicyExplain } from './commands/policy-explain.ts';
+import { runRun } from './commands/run.ts';
 import { TARGET_PROVIDERS } from './model/schemas.ts';
 import type { TargetProvider } from './model/types.ts';
 
@@ -35,6 +37,8 @@ Usage:
   dab init [path] [--profile generic|feature] [--ai] [--dry-run] [--json]
   dab detect [--strict] [--json]
   dab normalize [--dry-run] [--fix] [--json]
+  dab run --record --suite <id> --task <id> [--json]
+  dab eval --suite <id> [--compare baseline] [--write-baseline] [--json]
   dab policy explain [--agent <name>] [--target <provider>] [--json]
   dab --help
   dab --version
@@ -188,6 +192,136 @@ async function dispatchNormalize(
   );
 }
 
+interface RunArguments {
+  suiteId: string;
+  taskId: string;
+}
+
+function parseRunArgs(rest: string[]): RunArguments {
+  let suiteId: string | undefined;
+  let taskId: string | undefined;
+  let record = false;
+  for (let index = 0; index < rest.length; index += 1) {
+    const arg = rest[index] ?? '';
+    if (arg === '--record') {
+      record = true;
+      continue;
+    }
+    if (arg === '--suite' || arg === '--task') {
+      const value = rest[index + 1];
+      if (value === undefined || value.startsWith('-')) {
+        throw new UsageError(`missing value for ${arg}`, 'usage.missing-option-value');
+      }
+      if (arg === '--suite') {
+        suiteId = value;
+      } else {
+        taskId = value;
+      }
+      index += 1;
+      continue;
+    }
+    throw new UsageError(`unknown option: ${arg}`, 'usage.unknown-option');
+  }
+  if (!record) {
+    throw new UsageError('dab run requires --record', 'usage.run-record-required');
+  }
+  if (suiteId === undefined || taskId === undefined) {
+    throw new UsageError(
+      'usage: dab run --record --suite <id> --task <id> [--json]',
+      'usage.run-missing-task',
+    );
+  }
+  return { suiteId, taskId };
+}
+
+async function dispatchRun(
+  rest: string[],
+  ctx: CliContext,
+  json: boolean,
+): Promise<number> {
+  const parsed = parseRunArgs(rest);
+  return runRun(
+    {
+      cwd: ctx.cwd,
+      suiteId: parsed.suiteId,
+      taskId: parsed.taskId,
+      json,
+      platform: process.platform,
+      ...(ctx.runner === undefined ? {} : { runner: ctx.runner }),
+    },
+    { stdout: ctx.stdout, stderr: ctx.stderr },
+  );
+}
+
+interface EvalArguments {
+  suiteId: string;
+  compare?: 'baseline';
+  writeBaseline: boolean;
+}
+
+function parseEvalArgs(rest: string[]): EvalArguments {
+  let suiteId: string | undefined;
+  let compare: 'baseline' | undefined;
+  let writeBaseline = false;
+  for (let index = 0; index < rest.length; index += 1) {
+    const arg = rest[index] ?? '';
+    if (arg === '--write-baseline') {
+      writeBaseline = true;
+      continue;
+    }
+    if (arg === '--suite' || arg === '--compare') {
+      const value = rest[index + 1];
+      if (value === undefined || value.startsWith('-')) {
+        throw new UsageError(`missing value for ${arg}`, 'usage.missing-option-value');
+      }
+      if (arg === '--suite') {
+        suiteId = value;
+      } else if (value === 'baseline') {
+        compare = 'baseline';
+      } else {
+        throw new UsageError(
+          `unsupported eval comparison: ${value}`,
+          'usage.invalid-compare',
+          { hint: 'Supported comparison: baseline.' },
+        );
+      }
+      index += 1;
+      continue;
+    }
+    throw new UsageError(`unknown option: ${arg}`, 'usage.unknown-option');
+  }
+  if (suiteId === undefined) {
+    throw new UsageError(
+      'usage: dab eval --suite <id> [--compare baseline] [--write-baseline] [--json]',
+      'usage.eval-missing-suite',
+    );
+  }
+  return {
+    suiteId,
+    ...(compare === undefined ? {} : { compare }),
+    writeBaseline,
+  };
+}
+
+async function dispatchEval(
+  rest: string[],
+  ctx: CliContext,
+  json: boolean,
+): Promise<number> {
+  const parsed = parseEvalArgs(rest);
+  return runEval(
+    {
+      cwd: ctx.cwd,
+      suiteId: parsed.suiteId,
+      ...(parsed.compare === undefined ? {} : { compare: parsed.compare }),
+      writeBaseline: parsed.writeBaseline,
+      json,
+      platform: process.platform,
+    },
+    { stdout: ctx.stdout, stderr: ctx.stderr },
+  );
+}
+
 function parseTargetProvider(value: string): TargetProvider {
   if (!(TARGET_PROVIDERS as readonly string[]).includes(value)) {
     throw new UsageError(`unknown target: ${value}`, 'usage.invalid-target', {
@@ -256,6 +390,10 @@ async function dispatch(args: string[], ctx: CliContext, json: boolean): Promise
       return dispatchDetect(rest, ctx, json);
     case 'normalize':
       return dispatchNormalize(rest, ctx, json);
+    case 'run':
+      return dispatchRun(rest, ctx, json);
+    case 'eval':
+      return dispatchEval(rest, ctx, json);
     case 'policy':
       return dispatchPolicy(rest, ctx, json);
     default:

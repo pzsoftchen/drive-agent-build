@@ -23,7 +23,7 @@ generated:
       instructions:
         path: .claude/CLAUDE.md
         mode: symlink
-        sha256: 3a1da1e7de23918fe359de014708735cd091e90ad9a2f0805a82f1138d907a3b
+        sha256: 9193de3a9873e122637a553402d383b6ca23eaf5d63e639bd6c36370bba45b69
       projections:
         - kind: agent
           name: implementer
@@ -42,25 +42,25 @@ generated:
           source: .agents/skills/dab-agents-writing
           target: .claude/skills/dab-agents-writing
           link: symlink
-          sourceSha256: dd9c14eb3e71c89e31518a91f00e8db4d65d97b2dd2c8e3ae497cb472e3c4288
+          sourceSha256: 2503a4df81d71e8faaf845f3981bf294f85fed25ad4cc88adb8264c6fde964f2
         - kind: skill
           name: dab-architecture-writing
           source: .agents/skills/dab-architecture-writing
           target: .claude/skills/dab-architecture-writing
           link: symlink
-          sourceSha256: 3b6b94fe7f321506d4cf32d3782db6fc8aa591b443e26ce116809ec01ef790f9
+          sourceSha256: 60bc6cc8ead09195b686e0766109a55e4bc590291683ebbe53ce335215909102
         - kind: skill
           name: dab-decision-notes
           source: .agents/skills/dab-decision-notes
           target: .claude/skills/dab-decision-notes
           link: symlink
-          sourceSha256: 3b27a5e2345cbcc9eb14043671fca433ab9469d5c707acf995f6354c9119843c
+          sourceSha256: c11a7c37426c5f78aaf2cd5e6ab5d59b8bcad5a8dd681f70fd3077516ca1f0d1
         - kind: skill
           name: dab-doc-writing
           source: .agents/skills/dab-doc-writing
           target: .claude/skills/dab-doc-writing
           link: symlink
-          sourceSha256: ddd594b738bc25ab6890d7559ab004f58dc8d1b92b5cf3b419bb25146c777fba
+          sourceSha256: 6a947ba8dccf169642d88e0d8decd81de3b4bc26da69065ea7710259562fc5e1
         - kind: skill
           name: doc-sync
           source: .agents/skills/doc-sync

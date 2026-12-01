@@ -1,6 +1,6 @@
 {
   "name": "@saydone/dab",
-  "version": "0.1.5",
+  "version": "0.2.0",
   "description": "DAB turns AGENTS.md and .agents/ into governed Claude Code configuration.",
   "type": "module",
   "bin": {

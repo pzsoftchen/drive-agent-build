@@ -2,7 +2,7 @@
 
 # CLI
 
-公开命令是 `dab`。所有命令都支持 `--json`，退出码区分配置用法、校验和后端问题。
+公开命令是 `dab`。所有命令都支持 `--json`，退出码区分配置用法、校验和后端问题。任务证据命令见[任务证据](task-evidence.zh.md)。
 
 ## 安装
 
@@ -172,17 +172,17 @@ Agents
   [OK] reviewer
 
 Skills
-  [OK] dab-doc-writing (version 0.1.5)
-  [OK] dab-architecture-writing (version 0.1.5)
-  [OK] dab-decision-notes (version 0.1.5)
-  [OK] dab-agents-writing (version 0.1.5)
+  [OK] dab-doc-writing (version 0.2.0)
+  [OK] dab-architecture-writing (version 0.2.0)
+  [OK] dab-decision-notes (version 0.2.0)
+  [OK] dab-agents-writing (version 0.2.0)
   [OK] doc-sync
   [OK] feature-delivery
 
 Verification
   [OK] .agents/gates.yaml (version 1)
-  [OK] scripts/dab-check.mjs (version 0.1.5)
-  [OK] scripts/dab-gates.json (version 0.1.5)
+  [OK] scripts/dab-check.mjs (version 0.2.0)
+  [OK] scripts/dab-gates.json (version 0.2.0)
   [OK] code.test (npm test)
   [OK] code.typecheck (npm run typecheck)
   [OK] change (advisory; tests,docs; base origin/main)
