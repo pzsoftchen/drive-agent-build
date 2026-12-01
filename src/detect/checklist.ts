@@ -131,10 +131,32 @@ function actionTargets(entries: readonly ChecklistEntry[]): string[] {
   return [...new Set(entries.map((entry) => entry.label))];
 }
 
+const ROUTINE_NORMALIZE_GROUPS = new Set(['Skills', 'Documentation']);
+
+function normalizeNeedsApproval(
+  action: string,
+  entries: readonly ChecklistEntry[],
+  phase: AdoptionPhase,
+  scope: Scope,
+): boolean {
+  if (action.includes('--dry-run')) {
+    return false;
+  }
+  if (scope !== 'project' || phase !== 'initialized' || action.includes('--fix')) {
+    return true;
+  }
+  if (entries.length === 0
+    || entries.some((entry) => entry.status === 'importable' || entry.status === 'error')) {
+    return true;
+  }
+  return entries.some((entry) => !ROUTINE_NORMALIZE_GROUPS.has(entry.group));
+}
+
 function agentAction(
   action: string,
   entries: readonly ChecklistEntry[],
   phase: AdoptionPhase,
+  scope: Scope,
 ): AgentAction {
   const common = {
     action,
@@ -148,7 +170,7 @@ function agentAction(
       kind: 'command',
       command: action.endsWith('--json') ? action : `${action} --json`,
       mutating: !dryRun,
-      requiresApproval: !dryRun && phase !== 'initialized',
+      requiresApproval: normalizeNeedsApproval(action, entries, phase, scope),
     };
   }
   if (action === 'dab init') {
@@ -201,7 +223,7 @@ function agentAction(
       ...common,
       kind: 'manual',
       mutating: true,
-      requiresApproval: false,
+      requiresApproval: true,
     };
   }
   return {
@@ -216,6 +238,7 @@ function agentAction(
 function buildAgentActions(
   entries: readonly ChecklistEntry[],
   phase: AdoptionPhase,
+  scope: Scope,
 ): AgentAction[] {
   const grouped = new Map<string, ChecklistEntry[]>();
   for (const entry of entries) {
@@ -230,7 +253,7 @@ function buildAgentActions(
     }
   }
   return [...grouped.entries()].map(([action, group]) =>
-    agentAction(action, group, phase));
+    agentAction(action, group, phase, scope));
 }
 
 /**
@@ -262,7 +285,7 @@ export function buildChecklist(input: ChecklistInput): Checklist {
     entries,
     score: { ok, total, percent },
     nextActions,
-    agentActions: buildAgentActions(entries, input.phase),
+    agentActions: buildAgentActions(entries, input.phase, input.scope),
   };
 }
 

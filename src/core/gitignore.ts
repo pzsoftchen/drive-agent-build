@@ -20,13 +20,17 @@ export interface GitignoreResult {
   path: string;
 }
 
-export async function ensureGitignoreBlock(
-  root: string,
+export type GitignoreBlockState = 'current' | 'missing' | 'stale' | 'markers';
+
+export interface GitignoreInspection {
+  path: string;
+  state: GitignoreBlockState;
+}
+
+function planGitignoreBlock(
+  text: string,
   entries: readonly string[],
-): Promise<GitignoreResult> {
-  const path = join(root, '.gitignore');
-  const exists = (await lstatOrNull(path)) !== null;
-  const text = exists ? await readTextFile(path) : '';
+): { next: string; markers: false } | { next: ''; markers: true } {
   const lines = text.split(/\r?\n/);
   if (text.endsWith('\n')) {
     lines.pop();
@@ -35,11 +39,7 @@ export async function ensureGitignoreBlock(
   const startIndex = lines.findIndex((line) => line.trim() === START);
   const endIndex = lines.findIndex((line) => line.trim() === END);
   if ((startIndex === -1) !== (endIndex === -1) || (startIndex !== -1 && endIndex < startIndex)) {
-    throw new ConfigError(
-      'half-written dab managed block in .gitignore',
-      'gitignore.markers',
-      { hint: 'Remove the incomplete "# >>> dab managed >>>" block and run dab normalize again.' },
-    );
+    return { next: '', markers: true };
   }
 
   const block = [START, ...entries, END];
@@ -61,10 +61,44 @@ export async function ensureGitignoreBlock(
     nextLines.push(...block);
   }
 
-  const next = `${nextLines.join('\n')}\n`;
-  if (next === text) {
+  return { next: `${nextLines.join('\n')}\n`, markers: false };
+}
+
+export async function inspectGitignoreBlock(
+  root: string,
+  entries: readonly string[],
+): Promise<GitignoreInspection> {
+  const path = join(root, '.gitignore');
+  const exists = (await lstatOrNull(path)) !== null;
+  const text = exists ? await readTextFile(path) : '';
+  const planned = planGitignoreBlock(text, entries);
+  if (planned.markers) {
+    return { path, state: 'markers' };
+  }
+  if (!exists) {
+    return { path, state: 'missing' };
+  }
+  return { path, state: planned.next === text ? 'current' : 'stale' };
+}
+
+export async function ensureGitignoreBlock(
+  root: string,
+  entries: readonly string[],
+): Promise<GitignoreResult> {
+  const path = join(root, '.gitignore');
+  const exists = (await lstatOrNull(path)) !== null;
+  const text = exists ? await readTextFile(path) : '';
+  const planned = planGitignoreBlock(text, entries);
+  if (planned.markers) {
+    throw new ConfigError(
+      'half-written dab managed block in .gitignore',
+      'gitignore.markers',
+      { hint: 'Remove the incomplete "# >>> dab managed >>>" block and run dab normalize again.' },
+    );
+  }
+  if (planned.next === text) {
     return { changed: false, path };
   }
-  await writeFileAtomic(path, next);
+  await writeFileAtomic(path, planned.next);
   return { changed: true, path };
 }

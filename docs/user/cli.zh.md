@@ -151,7 +151,7 @@ dab detect [--strict] [--json]
 
 只读运行。它会在需要 manifest 之前解析 scope 和 adoption phase，因此未初始化或 partial scope 会返回 checklist，而不是 source-root 错误。随后它校验 scope、启用的 target adapter、Claude Code 版本、祖先指令文件、指令产物、投影、settings、策略、存在时的可选 hooks 和记忆、敏感信息、文档实践、AGENTS.md 大小和链接。
 
-人类输出先打印 `dab detect`，再打印 `Scope`、`Root` 和 `Profile`，按 Instructions、Documentation、Agents、Skills、Verification、Rules、Policy、Hooks、Memory、Notes、Generated target 和 Safety 分组，然后打印 `score: <ok>/<total> (<percent>%)`，并为每个不同的下一步输出一行 `next:`。Instructions 组把根 `AGENTS.md` 的命令/TODO 标记报告为非 strict warning，next 为 `use dab-agents-writing`。下面的示例取自一个新的 generic project：先运行 `dab init`，再运行 `dab detect`，其中 root 替换为 `/path/to/project`。路径、版本和 score 取决于项目、已安装的 DAB 版本和机器本地的插件可用性。Hooks 和 Memory 只在项目存在可选的 `.agents/hooks/` 或 `.agents/memory/` 文件时出现，因此新项目不显示这两个组。
+人类输出先打印 `dab detect`，再打印 `Scope`、`Root` 和 `Profile`，按 Instructions、Documentation、Agents、Skills、Verification、Rules、Policy、Hooks、Memory、Notes、Generated target 和 Safety 分组，然后打印 `score: <ok>/<total> (<percent>%)`，并为每个不同的下一步输出一行 `next:`。Instructions 组把根 `AGENTS.md` 的命令/TODO 标记报告为非 strict warning，next 为 `use dab-agents-writing`。project `.gitignore` 缺少或包含过期的 DAB managed block 时，会在 Generated target 中报告，next 为 `dab normalize`。下面的示例取自一个新的 generic project：先运行 `dab init`，再运行 `dab detect`，其中 root 替换为 `/path/to/project`。路径、版本和 score 取决于项目、已安装的 DAB 版本和机器本地的插件可用性。Hooks 和 Memory 只在项目存在可选的 `.agents/hooks/` 或 `.agents/memory/` 文件时出现，因此新项目不显示这两个组。
 
 ```text
 dab detect
@@ -233,7 +233,7 @@ next: use dab-architecture-writing
 - Global scope 下 `~/.claude/settings.json` 和 `$HOME/.gitignore` 归用户所有且只读；global settings 不会被采用。
 - Unmanaged target path 和缺失的生成记录会作为漂移报告。
 
-`--json` 保留 `targets`、`diagnostics`、`summary` 和 `schemaVersion: 1`，并追加 `scope`、`root`、`phase`、已知时的 `profile`，以及 `checklist`、`score` 和 `nextActions`。每个 checklist 条目包含 `group`、`label`、`status`、可选的 `detail`、可选的 `file` 和可选的 `next`。`checklist` 包含 `Documentation` 组和 `Skills` 中的 authoring skill 条目；解析出的语言以文本形式放在 `detail` 中，不新增结构化字段。`agentActions` 是追加的结构化视图：每个 action 包含 `action`、`kind`、可选的 `command`/`skill`/`file`、`reason`、`targets`、`mutating`、`requiresApproval` 和可选的 `blocked`。
+`--json` 保留 `targets`、`diagnostics`、`summary` 和 `schemaVersion: 1`，并追加 `scope`、`root`、`phase`、已知时的 `profile`，以及 `checklist`、`score` 和 `nextActions`。每个 checklist 条目包含 `group`、`label`、`status`、可选的 `detail`、可选的 `file` 和可选的 `next`。`checklist` 包含 `Documentation` 组和 `Skills` 中的 authoring skill 条目；解析出的语言以文本形式放在 `detail` 中，不新增结构化字段。`agentActions` 是追加的结构化视图：每个 action 包含 `action`、`kind`、可选的 `command`/`skill`/`file`、`reason`、`targets`、`mutating`、`requiresApproval` 和可选的 `blocked`。`targets` 是 checklist label，不保证是文件路径。
 
 未初始化和 partial scope 返回这一完整结果对象，其中 `ok: false`、`exitCode: 2`；不再使用保留给用法、校验和后端错误的 `{ ok: false, error }` 信封。由于字段只是追加，`schemaVersion` 仍为 `1`。
 

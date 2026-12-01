@@ -12,13 +12,13 @@ DAB 提供受管的 `dab-self-governance` skill，让 coding agent 可以安装�
 
 Agent 随后执行：
 
-1. 运行 `npx @saydone/dab detect --json`，读取 `phase`、`checklist` 和 `nextActions`。
+1. 运行 `npx @saydone/dab detect --json`，读取 `phase`、`checklist`、`nextActions` 和 `agentActions`。
 2. 当 phase 为 `uninitialized` 或 `partial` 时，用 `npx @saydone/dab normalize --dry-run --json` 预览采纳。
 3. 汇总 created、imported、updated、skipped、backed-up 路径以及所有冲突。
 4. 请 developer 批准第一次会产生写入的采纳。
 5. 用 `npx @saydone/dab normalize --json` 应用，再用 `npx @saydone/dab detect --strict` 验证。
 
-首次采纳获批后，只刷新受管产物的日常 normalize 可以继续执行，无需再次批准。若会触碰未管理/冲突路径或改变策略，必须停下来。
+首次采纳获批后，只刷新受管 skills 或 documentation 的日常 normalize 可以继续执行，无需再次批准；其他受管产物、策略或 gate 变更仍需要审批。若会触碰未管理/冲突路径，必须停下来。
 
 对于全新的空项目，由 developer 决定是否使用完整的 `dab init` 配置。Agent 不猜测应该用 `init` 还是 `normalize`。
 

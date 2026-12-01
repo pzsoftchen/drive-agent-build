@@ -133,7 +133,7 @@ describe('buildChecklist', () => {
         reason: 'broken link',
         targets: ['docs/link.md'],
         mutating: true,
-        requiresApproval: false,
+        requiresApproval: true,
       },
       {
         action: 'use dab-agents-writing',
@@ -178,6 +178,132 @@ describe('buildChecklist', () => {
     expect(checklist.agentActions).toContainEqual(expect.objectContaining({
       action: 'dab normalize',
       mutating: true,
+      requiresApproval: false,
+    }));
+  });
+
+  it('requires approval for initialized gate config normalization', () => {
+    const checklist = buildChecklist({
+      scope: 'project',
+      root: '/tmp/p',
+      phase: 'initialized',
+      entries: [
+        { group: 'Verification', label: '.agents/gates.yaml', status: 'missing', next: 'dab normalize' },
+      ],
+    });
+
+    expect(checklist.agentActions).toContainEqual(expect.objectContaining({
+      action: 'dab normalize',
+      requiresApproval: true,
+    }));
+  });
+
+  it('requires approval for global normalize', () => {
+    const checklist = buildChecklist({
+      scope: 'global',
+      root: '/tmp/home/.agents',
+      phase: 'initialized',
+      entries: [
+        { group: 'Skills', label: '.agents/skills', status: 'missing', next: 'dab normalize' },
+      ],
+    });
+
+    expect(checklist.agentActions).toContainEqual(expect.objectContaining({
+      action: 'dab normalize',
+      requiresApproval: true,
+    }));
+  });
+
+  it('requires approval for importable entries', () => {
+    const checklist = buildChecklist({
+      scope: 'project',
+      root: '/tmp/p',
+      phase: 'initialized',
+      entries: [
+        { group: 'Agents', label: '.claude/agents/extra.md', status: 'importable', next: 'dab normalize' },
+      ],
+    });
+
+    expect(checklist.agentActions).toContainEqual(expect.objectContaining({
+      action: 'dab normalize',
+      requiresApproval: true,
+    }));
+  });
+
+  it('requires approval for init and blocks unknown actions', () => {
+    const checklist = buildChecklist({
+      scope: 'project',
+      root: '/tmp/p',
+      phase: 'uninitialized',
+      entries: [
+        { group: 'Instructions', label: 'AGENTS.md', status: 'missing', next: 'dab init' },
+        { group: 'Safety', label: 'custom check', status: 'warn', next: 'do something unknown' },
+      ],
+    });
+
+    expect(checklist.agentActions).toContainEqual(expect.objectContaining({
+      action: 'dab init',
+      kind: 'command',
+      mutating: true,
+      requiresApproval: true,
+    }));
+    expect(checklist.agentActions).toContainEqual(expect.objectContaining({
+      action: 'do something unknown',
+      kind: 'manual',
+      mutating: false,
+      requiresApproval: true,
+      blocked: 'no structured command is available; ask the developer before acting',
+    }));
+  });
+
+  it('requires approval for normalize before adoption', () => {
+    const checklist = buildChecklist({
+      scope: 'project',
+      root: '/tmp/p',
+      phase: 'uninitialized',
+      entries: [
+        { group: 'Skills', label: '.agents/skills', status: 'missing', next: 'dab normalize' },
+      ],
+    });
+
+    expect(checklist.agentActions).toContainEqual(expect.objectContaining({
+      action: 'dab normalize',
+      requiresApproval: true,
+    }));
+  });
+
+  it('requires approval for normalize --fix even after initialization', () => {
+    const checklist = buildChecklist({
+      scope: 'project',
+      root: '/tmp/p',
+      phase: 'initialized',
+      entries: [
+        { group: 'Skills', label: '.agents/skills', status: 'missing', next: 'dab normalize --fix' },
+      ],
+    });
+
+    expect(checklist.agentActions).toContainEqual(expect.objectContaining({
+      action: 'dab normalize --fix',
+      command: 'dab normalize --fix --json',
+      mutating: true,
+      requiresApproval: true,
+    }));
+  });
+
+  it('allows normalized dry runs without approval', () => {
+    const checklist = buildChecklist({
+      scope: 'project',
+      root: '/tmp/p',
+      phase: 'partial',
+      entries: [
+        { group: 'Skills', label: '.agents/skills', status: 'missing', next: 'dab normalize --dry-run' },
+      ],
+    });
+
+    expect(checklist.agentActions).toContainEqual(expect.objectContaining({
+      action: 'dab normalize --dry-run',
+      command: 'dab normalize --dry-run --json',
+      mutating: false,
       requiresApproval: false,
     }));
   });

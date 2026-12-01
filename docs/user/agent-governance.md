@@ -12,13 +12,13 @@ For an existing project, give the agent one instruction:
 
 The agent then follows this flow:
 
-1. Run `npx @saydone/dab detect --json` and read `phase`, `checklist` and `nextActions`.
+1. Run `npx @saydone/dab detect --json` and read `phase`, `checklist`, `nextActions` and `agentActions`.
 2. When the phase is `uninitialized` or `partial`, preview adoption with `npx @saydone/dab normalize --dry-run --json`.
 3. Summarize created, imported, updated, skipped and backed-up paths and every conflict.
 4. Ask the developer to approve the first mutating adoption.
 5. Apply it with `npx @saydone/dab normalize --json` and verify with `npx @saydone/dab detect --strict`.
 
-After the first approved adoption, routine normalize that only refreshes managed artifacts can run without a new approval. Stop when it would touch unmanaged or conflicting paths or change policy.
+After the first approved adoption, routine normalize that only refreshes managed skills or documentation can run without a new approval. Other managed artifacts, policy or gate changes still require approval. Stop when normalize would touch unmanaged or conflicting paths.
 
 For a new empty project, the developer chooses whether to use the full `dab init` profile. The agent does not guess between `init` and `normalize`.
 
