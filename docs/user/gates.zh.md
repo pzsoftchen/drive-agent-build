@@ -95,8 +95,8 @@ node scripts/dab-check.mjs --json
 ```
 
 - runner 先执行 `source`，再执行每个已配置的 code 和 docs 命令，最后执行可选的 `change` gate。失败后不会短路。
-- 人类输出为每个 gate 打印一行 `GATE <id> <STATUS>`，最后打印 `GATE RESULT PASS|FAIL exit <code>`。
-- `--json` 输出 `{ schemaVersion, gates, ok }`。每个 gate 包含 `id`、`status`、`required`、`command`、`exitCode` 和 `durationMs`；命令输出只在人类模式下流式显示，不包含在 JSON 中。
+- 人类输出为每个 gate 打印一行 `GATE <id> <STATUS>`，最后打印 `GATE RESULT PASS|PASS (warnings)|FAIL|SKIP exit <code>`。
+- `--json` 输出 `{ schemaVersion, status, gates, ok }`。每个 gate 包含 `id`、`status`、`required`、`mode`、`enforced`、`command`、`exitCode`、`durationMs` 和 `warnings`；命令输出只在人类模式下流式显示，不包含在 JSON 中。`status` 是 `pass`、`pass-with-warnings`、`fail` 或 `skip`；`enforced` 对 required gate 或 `--strict` 下的 check/advisory gate 为 true。
 - `0`：所有 required gate 通过；check 和 advisory gate 可以有 warning。
 - `1`：至少一个 required gate 失败，或 `--strict` 提升了 warning。
 - `2`：快照无效或缺失、命令未解析、缺少 DAB 二进制或其他 runner 错误。

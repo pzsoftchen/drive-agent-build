@@ -447,11 +447,14 @@ describe('generated gate runner', () => {
     expect(result.code).toBe(1);
     const payload = JSON.parse(result.stdout) as {
       schemaVersion: number;
+      status: string;
       ok: boolean;
       gates: Array<{
         id: string;
         status: string;
         required: boolean;
+        mode: string | null;
+        enforced: boolean;
         command: string | null;
         exitCode: number | null;
         durationMs: number;
@@ -460,7 +463,8 @@ describe('generated gate runner', () => {
 
     expect(payload.schemaVersion).toBe(1);
     expect(payload.ok).toBe(false);
-    expect(Object.keys(payload).sort()).toEqual(['gates', 'ok', 'schemaVersion']);
+    expect(Object.keys(payload).sort()).toEqual(['gates', 'ok', 'schemaVersion', 'status']);
+    expect(payload.status).toBe('fail');
     expect(payload.gates[0]).toMatchObject({
       id: 'source',
       status: 'pass',
@@ -472,9 +476,12 @@ describe('generated gate runner', () => {
       id: 'code.test',
       status: 'pass',
       required: true,
+      mode: 'required',
+      enforced: true,
       command: logCommand('test'),
       exitCode: 0,
       durationMs: expect.any(Number),
+      warnings: [],
     });
     expect(payload.gates.find((item) => item.id === 'code.typecheck')).toMatchObject({
       status: 'fail',
@@ -490,14 +497,45 @@ describe('generated gate runner', () => {
       id: 'docs',
       status: 'skip',
       required: false,
+      mode: 'check',
+      enforced: false,
       command: null,
       exitCode: null,
       durationMs: expect.any(Number),
+      warnings: [],
     });
     for (const item of payload.gates) {
       expect(typeof item.durationMs).toBe('number');
       expect(item.status).toBe(item.status.toLowerCase());
     }
+  });
+
+  it('reports pass-with-warnings without making advisory warnings a failure', async () => {
+    await install(config({
+      lint: { command: logCommand('lint', 1), mode: 'advisory' },
+    }));
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE RESULT PASS (warnings) exit 0');
+    expect(result.stdout).toContain('GATE code.lint WARN');
+
+    const strict = await runRunner(['--strict'], { DAB_BIN: dab });
+    expect(strict.code).toBe(1);
+    expect(strict.stdout).toContain('GATE RESULT FAIL exit 1');
+
+    const json = await runRunner(['--json'], { DAB_BIN: dab });
+    const payload = JSON.parse(json.stdout) as {
+      status: string;
+      gates: Array<{ id: string; mode: string; enforced: boolean; warnings: unknown[] }>;
+    };
+    expect(payload.status).toBe('pass-with-warnings');
+    expect(payload.gates.find((item) => item.id === 'code.lint')).toMatchObject({
+      mode: 'advisory',
+      enforced: false,
+      warnings: [expect.objectContaining({ gate: 'code', mode: 'advisory' })],
+    });
   });
 
   it('exits 2 for an unresolved advisory command as well', async () => {
@@ -1041,9 +1079,17 @@ describe('generated gate runner change gate', { timeout: 60_000 }, () => {
       id: 'change',
       status: 'warn',
       required: false,
+      mode: 'advisory',
+      enforced: false,
       command: 'git diff',
       exitCode: 0,
       durationMs: expect.any(Number),
+      warnings: [{
+        gate: 'change',
+        name: null,
+        mode: 'advisory',
+        message: 'missing tests, docs changes for code changes',
+      }],
     });
   });
 
@@ -1068,9 +1114,17 @@ describe('generated gate runner change gate', { timeout: 60_000 }, () => {
       id: 'change',
       status: 'warn',
       required: false,
+      mode: 'advisory',
+      enforced: false,
       command: 'git diff',
       exitCode: 0,
       durationMs: expect.any(Number),
+      warnings: [{
+        gate: 'change',
+        name: null,
+        mode: 'advisory',
+        message: 'missing tests, docs changes for code changes',
+      }],
     });
   });
 

@@ -892,14 +892,44 @@ function resolveExitCode(results, strict) {
   return code;
 }
 
-function jsonGate(item) {
+function topStatus(results, strict) {
+  if (results.some((item) => (
+    item.status === 'FAIL'
+    || item.status === 'CONFIG'
+    || item.status === 'ERROR'
+    || item.status === 'TIMEOUT'
+    || (strict && item.status === 'WARN')
+  ))) {
+    return 'fail';
+  }
+  if (results.every((item) => item.status === 'SKIP')) {
+    return 'skip';
+  }
+  if (results.some((item) => item.status === 'WARN')) {
+    return 'pass-with-warnings';
+  }
+  return 'pass';
+}
+
+function jsonGate(item, strict) {
+  const mode = item.mode === undefined ? null : item.mode;
   return {
     id: item.name === undefined ? item.gate : item.gate + '.' + item.name,
     status: item.status.toLowerCase(),
     required: item.mode === 'required',
+    mode: mode,
+    enforced: item.mode === 'required' || (strict && mode !== null && mode !== 'off'),
     command: item.command === undefined ? null : item.command,
     exitCode: item.exitCode === undefined ? null : item.exitCode,
     durationMs: item.durationMs,
+    warnings: item.status === 'WARN'
+      ? [{
+          gate: item.gate,
+          name: item.name === undefined ? null : item.name,
+          mode: mode,
+          message: item.message === undefined ? null : item.message,
+        }]
+      : [],
   };
 }
 
@@ -956,10 +986,12 @@ async function main() {
   }
 
   const exitCode = resolveExitCode(results, strict);
+  const status = topStatus(results, strict);
   if (jsonMode) {
     const payload = {
       schemaVersion: 1,
-      gates: results.map(jsonGate),
+      status: status,
+      gates: results.map((item) => jsonGate(item, strict)),
       ok: exitCode === 0,
     };
     process.stdout.write(JSON.stringify(payload, null, 2) + '\\n');
@@ -967,7 +999,8 @@ async function main() {
     for (const item of results) {
       printResult(item);
     }
-    process.stdout.write('GATE RESULT ' + (exitCode === 0 ? 'PASS' : 'FAIL') + ' exit ' + exitCode + '\\n');
+    const label = status === 'pass-with-warnings' ? 'PASS (warnings)' : status.toUpperCase();
+    process.stdout.write('GATE RESULT ' + label + ' exit ' + exitCode + '\\n');
   }
   process.exitCode = exitCode;
 }

@@ -95,8 +95,8 @@ node scripts/dab-check.mjs --json
 ```
 
 - The runner executes `source` first, then every configured code and docs command, then the optional `change` gate. It does not short-circuit after a failure.
-- Human output prints one `GATE <id> <STATUS>` line per gate and a final `GATE RESULT PASS|FAIL exit <code>` line.
-- `--json` prints `{ schemaVersion, gates, ok }`. Each gate has `id`, `status`, `required`, `command`, `exitCode` and `durationMs`; command output is streamed only in human mode and is not included in JSON.
+- Human output prints one `GATE <id> <STATUS>` line per gate and a final `GATE RESULT PASS|PASS (warnings)|FAIL|SKIP exit <code>` line.
+- `--json` prints `{ schemaVersion, status, gates, ok }`. Each gate has `id`, `status`, `required`, `mode`, `enforced`, `command`, `exitCode`, `durationMs` and `warnings`; command output is streamed only in human mode and is not included in JSON. `status` is `pass`, `pass-with-warnings`, `fail` or `skip`; `enforced` is true for required gates or check/advisory gates under `--strict`.
 - `0`: every required gate passed; check and advisory gates may warn.
 - `1`: at least one required gate failed, or `--strict` promoted a warning.
 - `2`: invalid or missing snapshot, an unresolved command, a missing DAB binary or another runner error.
