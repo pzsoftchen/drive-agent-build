@@ -102,3 +102,15 @@ dab detect --strict -> 3
 - 将 `normalize --fix` 加入 existing `.claude` fixture 的固定序列。
 - 将 change base 默认问题登记为 P1，决定是否进入 0.2.1 的 WS2 或新的修复项。
 - 保留 `pilot-copy` 作为当前完整配置的 strict 基线。
+
+## 2026-12-03 post-hardening re-run
+
+同一矩阵在 WS1–WS5 实现后再次执行。原始日志：`/tmp/dab-pilot-baseline.RQOOhg`。
+
+- 所有 fixture 的 `init`、二次 `init` 和 `normalize` 仍成功。
+- gate 不再出现 `change CONFIG`；本地 git 项目使用解析后的 base，非 git 项目使用 `change.mode: off`。
+- gate 现在以 exit `1` 因 source strict 失败，而不是 exit `2` 的配置失败。source 失败来自预期的 TODO、未跟踪 adoption source 或 governance ignore，不是 base 解析。
+- `pilot-copy` 的 strict 从 22/22 变为 exit `3`，原因是新的 `change.governance-ignored` 诊断命中其 `change.ignore`；这是期望的 hardening 行为。
+- 旧 0.2.0 fixture 在 normalize 后 strict 仍因未跟踪 DAB source 和 TODO 失败；version contract 已加入 manifest。
+- 新建项目普遍报告 `adoption.source-untracked`，直到 DAB source 被提交；这符合 WS4 的 CI 可复现目标。
+- 未发现新的 P0；`normalize --dry-run` 的 manifestUpdated 已在本轮 WS1 中修复并加入测试。

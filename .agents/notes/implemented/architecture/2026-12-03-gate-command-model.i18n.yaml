@@ -1,0 +1,39 @@
+version: 1
+source: .agents/notes/implemented/architecture/2026-12-03-gate-command-model.md
+translation: .agents/notes/implemented/architecture/2026-12-03-gate-command-model.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - index: 1
+    level: 1
+    source: 406235d9532120c7eab55fcc8d44f8e866317866ce7ff9a6d9dc3f7c312ba3fb
+    translation: f2408b3dd922d99d8b8c3214488106fda070131c060df281881eb7a55abaebc8
+  - index: 2
+    level: 2
+    source: 21a94ac1d5b345ecc7edbafd199c8e3315313cd07d55e2ce2629f6a31281d2a1
+    translation: f689902cb18ce159802b35209a3230ed6e802e4ccd3a908be93d5e9bf5947b1d
+  - index: 3
+    level: 2
+    source: dc448a6343c27721a4af885c10a6c4f5dc0b24f81b2c0fcba6a4e933458e78c6
+    translation: 82b26dc1c6387a8bd022e923901a5a8fb0ca6f464c2bae2e250edd244c757e3c
+  - index: 4
+    level: 2
+    source: a207f3f08f27ce0f1aa15dc9d2a5e07d1e9d72ec67d6ce27e02ae23a2a47b4cb
+    translation: 83b4c5bdaa7349a6f25701740e7a875134c226f438cb1306976d874eb8a3d6e4
+  - index: 5
+    level: 2
+    source: e972ad950969551580f837892f2ebbfb47fb58a69ac2b5f5e78d9fb7bd700617
+    translation: 52fc28d9e9911d126b8a805056b6f9b86796cf4c649a8f6023d0eb42999f79c4
+  - index: 6
+    level: 2
+    source: ce7bfe78f6a60f28d13e0c1f4c53f1e372379c621d5cc59c4370e5b16afff51d
+    translation: 58cbbb8b18d4bec20d4a729e0ef54d9d36c9d348132a1adec3b5e21f56ab9447
+  - index: 7
+    level: 2
+    source: 2e3c86b3549ad096305d72fa781244e07febc128d0eec8e72bee443cbcb037bd
+    translation: 7bb58595248d2db5a5ce6f6aaa36c474c266d886e29dac25fccd6212870e90d7
