@@ -76,7 +76,7 @@ DAB 存在，是因为 Agent 能力和项目配置本身不会自动产生可靠
 
 ## 当前状态
 
-当前发布 `0.2.0` 新增任务证据记录器、evaluator 和面向 Agent 的自我治理 skill：`dab run --record` 记录隔离的 harness 事件和独立验证，`dab eval` 将最新运行与提交的 baseline 比较，`dab-self-governance` 让 Agent 在人工审批边界内执行 detect、normalize 和 gate 循环。L3 evidence gate 仍待真实 harness 运行；DAB 不宣称 L3 已通过。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
+`0.2.1` 治理发布完成 0.2.0 的收尾。任务证据记录器和 evaluator 保持不变：`dab run --record` 记录隔离的 harness 事件和独立验证，`dab eval` 将最新运行与提交的 baseline 比较，`dab-self-governance` 让 Agent 在人工审批边界内执行 detect、normalize 和 gate 循环。DAB 仓库的 `main` 现在需要 pull request 和 `verify` 检查。L3 evidence gate 仍待真实 harness 运行；DAB 不宣称 L3 已通过。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
 
 ## 快速开始
 
@@ -207,6 +207,7 @@ node scripts/dab-check.mjs --json
 - [Agent 决策记录 0013](.agents/notes/implemented/architecture/2026-11-30-superpowers-plugin.zh.md)
 - [Agent 决策记录 0014](.agents/notes/implemented/architecture/2026-12-01-task-evidence.zh.md)
 - [Agent 决策记录 0015](.agents/notes/implemented/architecture/2026-12-01-agent-self-governance.zh.md)
+- [Agent 决策记录 0016](.agents/notes/implemented/process/2026-12-03-governance-wrapup.zh.md)
 
 ## 许可证
 

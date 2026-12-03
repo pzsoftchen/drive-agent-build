@@ -17,7 +17,7 @@ dab eval --suite reference --write-baseline
 
 `dab eval` 读取每个 task 的最新 run，绝不会从较新的失败/incomplete run 回退到较旧的成功 run。`complete` 需要 recorded run、独立验证通过、无 scope violation、无 protected change，且 feature coverage 完整。`recorded` 本身不等于 accepted。
 
-当前 `run.json` 格式版本为 2。旧记录会以 `eval.run-version-unsupported` 失败，需要重新记录。
+当前 `run.json` 格式版本为 2。旧记录会以 `eval.run-version-unsupported` 失败；DAB 不会自动迁移。请用当前 DAB 版本重新记录，不要手改版本号。旧的 `.dab/runs` 目录是本地证据；只有在保留所需内容后才能删除。
 
 ## Suite
 

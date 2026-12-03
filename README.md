@@ -76,7 +76,7 @@ The evidence gates and release mapping are in [Roadmap](docs/roadmap.md).
 
 ## Current status
 
-The current release `0.2.0` adds the task evidence recorder and evaluator, plus an agent-facing self-governance skill: `dab run --record` records isolated harness events and independent verification, `dab eval` compares latest runs with a committed baseline, and `dab-self-governance` lets an agent run the detect, normalize and gate loop under human approval boundaries. The L3 evidence gate remains pending real harness runs; DAB does not claim L3 is passed. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
+The `0.2.1` governance release completes the 0.2.0 wrap-up. The task evidence recorder and evaluator remain: `dab run --record` records isolated harness events and independent verification, `dab eval` compares latest runs with a committed baseline, and `dab-self-governance` lets an agent run the detect, normalize and gate loop under human approval boundaries. The DAB repository's `main` branch now requires a pull request and the `verify` check. The L3 evidence gate remains pending real harness runs; DAB does not claim L3 is passed. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
 
 ## Quick start
 
@@ -207,6 +207,7 @@ Full documentation: [docs](https://github.com/pzsoftchen/drive-agent-build/tree/
 - [Agent Note 0013](.agents/notes/implemented/architecture/2026-11-30-superpowers-plugin.md)
 - [Agent Note 0014](.agents/notes/implemented/architecture/2026-12-01-task-evidence.md)
 - [Agent Note 0015](.agents/notes/implemented/architecture/2026-12-01-agent-self-governance.md)
+- [Agent Note 0016](.agents/notes/implemented/process/2026-12-03-governance-wrapup.md)
 
 ## License
 

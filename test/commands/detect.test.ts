@@ -537,6 +537,27 @@ Unsafe.
     expect(await readFile(settings, 'utf8')).toBe(content);
   });
 
+  it('requires approval for initialized gate config normalization', async () => {
+    const project = await initialized();
+    await rm(join(project.root, '.agents/gates.yaml'));
+
+    const result = await detectProject(detectOptions(project));
+
+    expect(result.checklist).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        group: 'Verification',
+        label: '.agents/gates.yaml',
+        status: 'missing',
+        next: 'dab normalize',
+      }),
+    ]));
+    expect(result.agentActions).toContainEqual(expect.objectContaining({
+      action: 'dab normalize',
+      mutating: true,
+      requiresApproval: true,
+    }));
+  });
+
   it('marks a physical .claude agent importable instead of unmanaged', async () => {
     const project = await initialized();
     await writeProjectFile(

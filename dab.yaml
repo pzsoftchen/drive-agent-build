@@ -23,7 +23,7 @@ generated:
       instructions:
         path: .claude/CLAUDE.md
         mode: symlink
-        sha256: f0157589639fa6e5669157f63165a0016399d83309e39a414091a2d72ba3a52a
+        sha256: 5daaa25e83ec2d63d41d2e4dc0fa685af408462b778c5044a270ec15caa5407c
       projections:
         - kind: agent
           name: implementer
@@ -42,31 +42,31 @@ generated:
           source: .agents/skills/dab-agents-writing
           target: .claude/skills/dab-agents-writing
           link: symlink
-          sourceSha256: 2503a4df81d71e8faaf845f3981bf294f85fed25ad4cc88adb8264c6fde964f2
+          sourceSha256: 2dee84969b8dbdac7b9340dfb02b803979525b832eada3d718a86bfe216175d0
         - kind: skill
           name: dab-architecture-writing
           source: .agents/skills/dab-architecture-writing
           target: .claude/skills/dab-architecture-writing
           link: symlink
-          sourceSha256: 60bc6cc8ead09195b686e0766109a55e4bc590291683ebbe53ce335215909102
+          sourceSha256: 8e5bae410c7d8987e6c3066cbb18b91be02a69f5130ca34ff7d34de3b0be09bd
         - kind: skill
           name: dab-decision-notes
           source: .agents/skills/dab-decision-notes
           target: .claude/skills/dab-decision-notes
           link: symlink
-          sourceSha256: c11a7c37426c5f78aaf2cd5e6ab5d59b8bcad5a8dd681f70fd3077516ca1f0d1
+          sourceSha256: 0258565eff96bcb46b8a6afc1f60b540a51df4b76ee87779b58299f5abf37726
         - kind: skill
           name: dab-doc-writing
           source: .agents/skills/dab-doc-writing
           target: .claude/skills/dab-doc-writing
           link: symlink
-          sourceSha256: 6a947ba8dccf169642d88e0d8decd81de3b4bc26da69065ea7710259562fc5e1
+          sourceSha256: d7c4928bd8fc54f0faa304979dd36a4f24e7f52dbcfd3ae5c17cd9b13f60dce5
         - kind: skill
           name: dab-self-governance
           source: .agents/skills/dab-self-governance
           target: .claude/skills/dab-self-governance
           link: symlink
-          sourceSha256: 21e3aab076f231e2050599d4774d18ceb20a4e98f03e9b48472ddd55a1b476a8
+          sourceSha256: b94c838e79707e3abdd88cd039955d1d33dcaaeb6c9bcef66b4da7f3125f084f
         - kind: skill
           name: doc-sync
           source: .agents/skills/doc-sync
