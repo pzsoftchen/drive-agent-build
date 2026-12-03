@@ -15,7 +15,7 @@ English | [中文](2026-12-03-governance-wrapup.zh.md)
 
 ## Decision
 
-- Protect `main` with a pull request and the `verify` check; disable force pushes and deletions. Branch protection is hosted GitHub configuration, not generated DAB output.
+- Protect `main` with a pull request and the `verify` check; disable force pushes and deletions. Keep the required approving review count at 0 for the current single-account setup; raise it to 1 when a second reviewer exists. Branch protection is hosted GitHub configuration, not generated DAB output.
 - Record `v0.2.0` as released in the roadmap and keep the L3 evidence gate pending. Prepare `v0.2.1` as a governance-only patch with no CLI, schema or runtime capability change.
 - Add command-level approval coverage for a missing `.agents/gates.yaml` in an initialized project.
 - Document that old `run.json` records fail with `eval.run-version-unsupported`, are not auto-migrated, must be re-recorded, and must not have their version field edited.
@@ -35,6 +35,7 @@ English | [中文](2026-12-03-governance-wrapup.zh.md)
 
 - Contributors must use a pull request and wait for `verify` before merging to `main`.
 - The repository owner cannot use an admin bypass; changing this setting is an explicit repository action, not a DAB file edit.
+- The current protection enforces PR plus CI, not independent approval; a two-person repository should set the review count to 1.
 - `v0.2.1` is a governance patch; the L3 evidence gate still requires real harness runs and human review.
 - Projects still own CI and branch protection; DAB does not generate either.
 

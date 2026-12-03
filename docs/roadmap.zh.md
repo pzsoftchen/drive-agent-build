@@ -12,7 +12,7 @@ DAB 是长期方向。产品路线先走 DAD：先证明单个开发任务能够
 |---|---|---|---|---|
 | L1 配置治理与目标隔离 | 配置在多个 target 之间漂移，生成文件被手改，target 专属语义混进共享指令。 | 编写源、逐 target 投影、所有权记录、漂移检测、adapter overlay。 | `detect --strict` 干净；`normalize` 幂等；外部手改能被发现且不静默覆盖；公共事实发现不读取 provider overlay；provider 专属事实声明 `providers`；共享指令原样透传，不注入 target 专属内容；跨 Agent 合同测试通过。 | Claude Code 实现已发布；公共事实发现与 provider 无关，provider 专属事实已在 0.1.4 scoped 并发布，跨 Agent 合同测试通过。 |
 | L2 工程纪律 | 规则只存在于提示词和对话中，无法复现。 | 带强制级别的显式规则；docs、notes、受管 skills 和项目门禁。 | 每条规则都有强制级别；每条 gate 规则都有检查；行为约定有标注；target 专属规则放在 adapter overlay。 | 实践层和项目门禁已发布；同变更门禁已在 0.1.4 发布并在 0.1.5 加固；强制矩阵记录在 [工程纪律](concepts/engineering-discipline.zh.md)。 |
-| L3 单任务交付 | Agent 活动被误认为已接受的工作；验收不可复现。 | 任务证据、固定任务集、基线对比和稳定的 harness 事件。 | 三个存量仓库任务、确定性测试和 feature map；证据产物和验证深度；基线对比；记录耗时、尝试次数、生成/验证成本拆分、人工干预、范围越界、revert rate 和 follow-up 修复。 | 记录器/eval 已随 0.2.0 发布；0.2.1 治理收尾完成；L3 evidence gate 待真实 harness 运行。 |
+| L3 单任务交付 | Agent 活动被误认为已接受的工作；验收不可复现。 | 任务证据、固定任务集、基线对比和稳定的 harness 事件。 | 三个存量仓库任务、确定性测试和 feature map；证据产物和验证深度；基线对比；记录耗时、尝试次数、生成/验证成本拆分、人工干预、范围越界、revert rate 和 follow-up 修复。 | 记录器/eval 已随 0.2.0 发布；0.2.1 治理收尾已准备；L3 evidence gate 待真实 harness 运行。 |
 | L4 目标级交付 | 拆解、集成、整体验收和跨任务学习没有模型。 | 只在 L3 证据之后启动的 DAB 目标循环。 | 真实 DAD 使用产生反复出现的目标级失败；最小原型能解决这些失败。 | 研究阶段；未排期。 |
 
 状态是快照，不是门禁。证据门禁决定一个层是否已被验证。

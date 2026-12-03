@@ -15,7 +15,7 @@ Status: implemented
 
 ## 决策
 
-- 为 `main` 设置必需 pull request 和 `verify` 检查；禁止 force push 和删除。Branch protection 是 GitHub 托管配置，不是 DAB 生成产物。
+- 为 `main` 设置必需 pull request 和 `verify` 检查；禁止 force push 和删除。当前 required approving review 数保持 0（当前是单账号设置）；有第二个 reviewer 时改为 1。Branch protection 是 GitHub 托管配置，不是 DAB 生成产物。
 - 在 roadmap 中记录 `v0.2.0` 已发布，同时保持 L3 evidence gate pending。把 `v0.2.1` 准备成只做治理的 patch，不新增 CLI、schema 或 runtime 能力。
 - 为 initialized 项目缺失 `.agents/gates.yaml` 的 normalize 增加命令级审批覆盖。
 - 记录旧 `run.json` 会以 `eval.run-version-unsupported` 失败，不自动迁移，必须重新记录，不能手改版本号。
@@ -35,6 +35,7 @@ Status: implemented
 
 - 贡献者必须使用 pull request，并等待 `verify` 通过后才能合入 `main`。
 - 仓库所有者不能使用 admin bypass；修改该设置是显式仓库操作，不是编辑 DAB 文件。
+- 当前保护执行的是 PR + CI，不是独立 approval；双人仓库应把 review 数改为 1。
 - `v0.2.1` 是治理 patch；L3 evidence gate 仍需真实 harness 运行和人工 review。
 - 项目仍自行管理 CI 和 branch protection；DAB 不生成二者。
 

@@ -36,7 +36,7 @@ pnpm test
 
 ## 仓库保护
 
-DAB 的 `main` 分支需要 pull request 和 `verify` 检查；禁止 force push 和删除。这是 GitHub 托管配置，不是 DAB 生成的文件。项目 CI 仍由项目自己管理：在项目自己的 branch protection 中要求项目 `dab-check` runner。skill 和 `agentActions` 是指导；branch protection 和 CI 才是执行边界。
+DAB 的 `main` 分支需要 pull request 和 `verify` 检查；禁止 force push 和删除。当前 required approving review 数为 0，所以它执行的是 PR + CI，不是独立人工 approval；当有第二个 reviewer 时设为 1。这是 GitHub 托管配置，不是 DAB 生成的文件。项目 CI 仍由项目自己管理：在项目自己的 branch protection 中要求项目 `dab-check` runner。skill 和 `agentActions` 是指导；branch protection 和 CI 才是执行边界。
 
 ## 生成配置
 
