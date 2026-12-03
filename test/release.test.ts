@@ -98,7 +98,7 @@ describe('release metadata', () => {
   it('documents the scoped npx and global install paths', async () => {
     const readme = await readFile(join(root, 'README.md'), 'utf8');
 
-    expect(readme).toContain('npx @saydone/dab');
+    expect(readme).toContain('npx @saydone/dab@0.2.1');
     expect(readme).toContain('npm install -g @saydone/dab');
   });
 

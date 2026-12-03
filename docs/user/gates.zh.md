@@ -20,7 +20,7 @@
 ## 前置条件
 
 - 运行 runner 需要 Node.js `>=24.9`。
-- 固定 `source` gate 需要 DAB 二进制。runner 依次解析 `DAB_BIN`、`node_modules/.bin/dab`、`dab`（位于 `PATH`），最后是 `npx --no-install @saydone/dab`；它永不从网络安装。
+- 固定 `source` gate 需要 DAB 二进制。runner 依次解析 `DAB_BIN`、`node_modules/.bin/dab`，最后是固定版本的 `npx --no-install @saydone/dab@<generated.dabVersion>`；不使用裸 `dab`（位于 `PATH`），也永不从网络安装。二进制版本必须与 snapshot 的 `generated.dabVersion` 一致；缺失或不匹配是 `CONFIG`。
 - Xcode、Android SDK、Maven、Gradle 或 Swift 等项目工具必须已安装。缺少工具会让对应命令失败，绝不静默跳过。
 
 ## 配置

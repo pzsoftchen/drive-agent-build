@@ -244,7 +244,7 @@ function loadSnapshot() {
   if (hashGates(value.gates) !== generated.sha256) {
     return { error: 'gate snapshot gates hash does not match generated.sha256' };
   }
-  return { gates: canonicalGates(value.gates) };
+  return { gates: canonicalGates(value.gates), dabVersion: generated.dabVersion };
 }
 
 function normalizeCommand(command) {
@@ -288,14 +288,9 @@ function shellQuote(value) {
   return '"' + escaped + '"';
 }
 
-function commandWorks(command) {
-  const probe = spawnSync(command, { shell: true, stdio: 'ignore', cwd: PROJECT_ROOT });
-  return probe.status === 0;
-}
-
 // DAB_BIN is an executable path, not a shell snippet; it is quoted as one
 // argument and always runs with the project root as cwd.
-function resolveDab() {
+function resolveDab(expectedVersion) {
   const fromEnv = process.env.DAB_BIN;
   if (typeof fromEnv === 'string' && fromEnv.trim().length > 0) {
     return shellQuote(fromEnv);
@@ -305,14 +300,23 @@ function resolveDab() {
   if (existsSync(local)) {
     return shellQuote(local);
   }
-  if (commandWorks('dab --version')) {
-    return 'dab';
-  }
-  const npx = 'npx --no-install ' + DAB_PACKAGE;
-  if (commandWorks(npx + ' --version')) {
-    return npx;
+  if (typeof expectedVersion === 'string' && expectedVersion.length > 0) {
+    return 'npx --no-install ' + DAB_PACKAGE + '@' + expectedVersion;
   }
   return undefined;
+}
+
+function readDabVersion(command) {
+  const probe = spawnSync(command + ' --version', {
+    shell: true,
+    encoding: 'utf8',
+    cwd: PROJECT_ROOT,
+  });
+  if (probe.status !== 0) {
+    return undefined;
+  }
+  const first = String(probe.stdout || '').trim().split(/\\s+/)[0];
+  return /^\\d+(?:\\.\\d+)+$/.test(first) ? first : undefined;
 }
 
 function errorMessage(error) {
@@ -673,16 +677,37 @@ function runChangeGate(change) {
   });
 }
 
-async function runSourceGate() {
-  const dab = resolveDab();
+async function runSourceGate(expectedVersion) {
+  const dab = resolveDab(expectedVersion);
   if (dab === undefined) {
     return result({
       gate: 'source',
       mode: 'required',
       status: 'ERROR',
       durationMs: 0,
-      message: 'DAB binary not found; install @saydone/dab or set DAB_BIN (npx --no-install never uses the network)',
+      message: 'DAB binary not found; install the pinned @saydone/dab version or set DAB_BIN (npx --no-install never uses the network)',
     });
+  }
+  if (expectedVersion !== undefined) {
+    const actualVersion = readDabVersion(dab);
+    if (actualVersion === undefined) {
+      return result({
+        gate: 'source',
+        mode: 'required',
+        status: 'CONFIG',
+        durationMs: 0,
+        message: 'DAB binary version cannot be read; expected ' + expectedVersion,
+      });
+    }
+    if (actualVersion !== expectedVersion) {
+      return result({
+        gate: 'source',
+        mode: 'required',
+        status: 'CONFIG',
+        durationMs: 0,
+        message: 'DAB binary version ' + actualVersion + ' does not match generated version ' + expectedVersion,
+      });
+    }
   }
   const command = dab + ' detect --strict';
   const outcome = await runCommand(command);
@@ -820,10 +845,11 @@ async function main() {
   }
 
   const results = [];
-
-  results.push(await runSourceGate());
-
   const loaded = loadSnapshot();
+
+  results.push(await runSourceGate(
+    loaded.error === undefined ? loaded.dabVersion : undefined,
+  ));
   if (loaded.error !== undefined) {
     results.push(result({
       gate: 'config',

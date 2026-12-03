@@ -8,15 +8,15 @@ DAB 提供受管的 `dab-self-governance` skill，让 coding agent 可以安装�
 
 对已有项目，只需给 Agent 一条指令：
 
-> 使用 `npx @saydone/dab detect --json`，并遵循本仓库的 `dab-self-governance` skill。首次采纳前用 `normalize --dry-run --json` 预览，并在策略、baseline、破坏性操作或 publish/merge 变更前停下来等待审批。
+> 使用 `npx @saydone/dab@0.2.1 detect --json`，并遵循本仓库的 `dab-self-governance` skill。首次采纳前用 `normalize --dry-run --json` 预览，并在策略、baseline、破坏性操作或 publish/merge 变更前停下来等待审批。
 
 Agent 随后执行：
 
-1. 运行 `npx @saydone/dab detect --json`，读取 `phase`、`checklist`、`nextActions` 和 `agentActions`。
-2. 当 phase 为 `uninitialized` 或 `partial` 时，用 `npx @saydone/dab normalize --dry-run --json` 预览采纳。
+1. 运行 `npx @saydone/dab@0.2.1 detect --json`，读取 `phase`、`checklist`、`nextActions` 和 `agentActions`。
+2. 当 phase 为 `uninitialized` 或 `partial` 时，用 `npx @saydone/dab@0.2.1 normalize --dry-run --json` 预览采纳。
 3. 汇总 created、imported、updated、skipped、backed-up 路径以及所有冲突。
 4. 请 developer 批准第一次会产生写入的采纳。
-5. 用 `npx @saydone/dab normalize --json` 应用，再用 `npx @saydone/dab detect --strict` 验证。
+5. 用 `npx @saydone/dab@0.2.1 normalize --json` 应用，再用 `npx @saydone/dab@0.2.1 detect --strict` 验证。
 
 首次采纳获批后，只刷新受管 skills 或 documentation 的日常 normalize 可以继续执行，无需再次批准；其他受管产物、策略或 gate 变更仍需要审批。若会触碰未管理/冲突路径，必须停下来。
 

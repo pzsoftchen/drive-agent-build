@@ -15,6 +15,7 @@ paths:
   agents: .agents
   claude: .claude
 generated:
+  dabVersion: 0.2.1
   targets:
     - provider: claude-code
       settings:
@@ -23,7 +24,7 @@ generated:
       instructions:
         path: .claude/CLAUDE.md
         mode: symlink
-        sha256: d1dabbda0ec0a3bd35b67b86c0643912c54b234baf55ea4a6e74a0999e08a610
+        sha256: 63d7df5ac905091763dc3947f0e28ddabdb29625b8f1b2fe8b285a5b57ac2f4c
       projections:
         - kind: agent
           name: implementer
@@ -66,7 +67,7 @@ generated:
           source: .agents/skills/dab-self-governance
           target: .claude/skills/dab-self-governance
           link: symlink
-          sourceSha256: b94c838e79707e3abdd88cd039955d1d33dcaaeb6c9bcef66b4da7f3125f084f
+          sourceSha256: a1c0eb000fd3a9b63c05ff3970b90067bb11d39222f797f0691dd191beb161d8
         - kind: skill
           name: doc-sync
           source: .agents/skills/doc-sync

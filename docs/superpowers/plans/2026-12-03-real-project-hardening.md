@@ -58,7 +58,7 @@
 
 **决策草案**：
 
-- `dab.yaml.generated.dabVersion` 是项目级权威版本记录；`scripts/dab-gates.json.generated.dabVersion` 继续作为 gate snapshot 版本，两者不一致为 `config.dab-version-conflict`。
+- `dab.yaml.generated.dabVersion` 是项目级权威版本记录；`scripts/dab-gates.json.generated.dabVersion` 继续作为 gate snapshot 版本。snapshot 可暂时落后，由 normalize 更新，不单独视为冲突。
 - `scripts/dab-check.mjs` 的 `source` gate 使用 `DAB_BIN`、项目本地 `node_modules/.bin/dab` 或固定版本 `npx`，必须与 `generated.dabVersion` 和 snapshot 一致；不匹配返回 `CONFIG`（exit 2），不执行 source gate。
 - `DAB_BIN` 非空时禁止回退；项目本地二进制优先于固定版本 `npx`；PATH 中的裸 `dab` 不参与选择。
 - `dab detect` 增加 `dab.version-older`/`dab.version-newer`/`config.dab-version-missing`：低版本和缺失在 `--strict` 下失败，高版本 warning 且 `--strict` 失败。
@@ -83,7 +83,7 @@
 **测试**：
 
 - `dab init` 写入 `generated.dabVersion`；`dab normalize` 补齐缺失版本。
-- `generated.dabVersion` 与 snapshot 不一致 → `config.dab-version-conflict`；`dab normalize` 在冲突时写入前失败，不选择性覆盖其中一方。
+- snapshot 版本落后于 manifest 时，`normalize` 更新 snapshot；不以冲突阻断正常升级。
 - `DAB_BIN`、本地 `node_modules/.bin/dab` 和固定版本 `npx` 的优先级分别验证；`DAB_BIN` 设置后不回退到本地或 `npx`；PATH 中的裸 `dab` 不参与选择。
 - `DAB_BIN` 版本与 `generated.dabVersion`/snapshot 不一致 → gate source `CONFIG`/exit 2。
 - `DAB_BIN` 不可执行或 `--version` 无法解析 → `CONFIG`。
@@ -402,7 +402,7 @@ WS1/WS2 可以同一个 PR；WS3 单独 PR，因为会改 gate schema 和 runner
 
 本节不再保留开放问题；实现以 [spec](../specs/2026-12-03-real-project-hardening-design.md) 为准：
 
-- 版本记录在 `dab.yaml.generated.dabVersion`，snapshot 版本必须一致。
+- 版本记录在 `dab.yaml.generated.dabVersion`；snapshot 版本是生成物，可由 normalize 更新，不要求与 manifest 同步一致。
 - 当前 DAB 低于或高于生成版本时 `--strict` 失败；普通模式给出明确诊断；旧 DAB 的 normalize 在写入前失败，不能降级。
 - `DAB_BIN` 非空不回退；项目本地 `node_modules/.bin/dab` 优先于固定版本 npx；PATH 裸 `dab` 不参与选择。
 - 治理路径使用固定集合 `change.governance-ignored`，包含 `AGENTS.md`、docs practice files、`.agents`、`.github`、`dab.yaml`、`.gitignore` 和 gate scripts；required FAIL，check/advisory WARN，`--strict` FAIL。`ignore` 优先于 `paths`。

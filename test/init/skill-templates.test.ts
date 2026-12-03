@@ -46,7 +46,7 @@ describe('loadAuthoringSkillTemplate', () => {
     expect(AUTHORING_SKILL_NAMES as readonly string[]).toContain(name);
     const text = await readFile(join(root, 'skills', name, 'SKILL.md'), 'utf8');
     expect(text.startsWith(`---\nname: ${name}\n`)).toBe(true);
-    expect(text).toContain('npx @saydone/dab detect --json');
+    expect(text).toContain('npx --yes @saydone/dab@0.2.1 detect --json');
     expect(text).toContain('normalize --dry-run');
     expect(text).toContain('agentActions');
     expect(text).toContain('.claude/');

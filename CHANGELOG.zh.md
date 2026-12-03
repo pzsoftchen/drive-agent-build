@@ -8,6 +8,7 @@
 - 为 initialized gate-config normalize 的 `agentActions` 审批增加命令级覆盖；单元测试覆盖 global、importable、初始化、`--fix` 和 dry-run 边界。
 - 记录 `run.json` format v2 迁移规则：旧记录以 `eval.run-version-unsupported` 失败，必须重新记录，不能手改版本号。
 - 修复生成的 gate starter 的 `change` base 解析：使用实际存在的 `origin/main`、`origin/master`、`origin/HEAD`、本地 `main`/`master` 或 `HEAD`。没有 remote 的本地 git 仓库现在使用真实的本地 base；非 git 或空仓库写入 `change.mode: off`，而不是生成会以 `CONFIG` 失败的 base。已有 authored gate 配置不会被改写。
+- 新增 DAB 版本契约。`dab init` 和 `dab normalize` 记录 `dab.yaml.generated.dabVersion`；`dab detect` 报告缺失、较旧或较新的版本，并让 `--strict` 失败；`dab normalize` 拒绝降级生成物。生成的 gate runner 使用 `DAB_BIN`、项目本地 `node_modules/.bin/dab` 或固定版本的 `npx --no-install @saydone/dab@<generated.dabVersion>`，并把缺失或不匹配的版本报告为 `CONFIG`。
 - 更新 v0.2.0 的发布/roadmap 状态，并明确 L3 evidence gate 仍待真实 harness 运行和人工 review。
 - 不新增 CLI command、schema 或 runtime 能力。
 

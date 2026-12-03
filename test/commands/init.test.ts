@@ -1211,6 +1211,7 @@ describe('init gates', () => {
     expect(result.ok).toBe(true);
     expect(result.created).toEqual(expect.arrayContaining([...GATE_FILES]));
     expect(await readFile(join(root, '.agents/gates.yaml'), 'utf8')).toBe(expectedStarter);
+    expect((await loadProjectManifest(root)).manifest.generated?.dabVersion).toBe(DAB_VERSION);
 
     const runner = await readFile(join(root, 'scripts/dab-check.mjs'), 'utf8');
     expect(parseGateRunnerMarker(runner)).toMatchObject({ version: DAB_VERSION });

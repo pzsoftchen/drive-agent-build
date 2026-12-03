@@ -19,6 +19,7 @@ import {
 import {
   getGeneratedTarget,
   loadProjectManifest,
+  updateGeneratedManifest,
 } from '../../src/model/project-manifest.ts';
 import { makeGlobalFixture } from '../helpers/global.ts';
 import { makeInitializedProject } from '../helpers/initialized.ts';
@@ -309,6 +310,53 @@ describe('normalizeProject', () => {
     expect(result.ok).toBe(true);
     expect(result.gitignore.changed).toBe(false);
     expect(await readFile(ignore, 'utf8')).toBe(content);
+  });
+
+  it('records the generated DAB version and predicts the manifest update in dry-run', async () => {
+    const project = await projectFixture();
+
+    const dryRun = await normalizeProject({
+      cwd: project.root,
+      runner: goodRunner,
+      dryRun: true,
+    });
+    expect(dryRun.ok).toBe(true);
+    expect(dryRun.manifestUpdated).toBe(true);
+    expect((await loadProjectManifest(project.root)).manifest.generated).toBeUndefined();
+
+    const applied = await normalizeProject({ cwd: project.root, runner: goodRunner });
+    expect(applied.ok).toBe(true);
+    expect(applied.manifestUpdated).toBe(true);
+    expect((await loadProjectManifest(project.root)).manifest.generated?.dabVersion)
+      .toBe(DAB_VERSION);
+
+    const second = await normalizeProject({
+      cwd: project.root,
+      runner: goodRunner,
+      dryRun: true,
+    });
+    expect(second.manifestUpdated).toBe(false);
+  });
+
+  it('refuses to normalize when the running DAB is older than the generated version', async () => {
+    const project = await projectFixture();
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+    const loaded = await loadProjectManifest(project.root);
+    const generated = loaded.manifest.generated;
+    if (generated === undefined) {
+      throw new Error('fixture generated manifest missing');
+    }
+    await updateGeneratedManifest(project.root, { ...generated, dabVersion: '9.0.0' });
+    const manifestBefore = await readFile(join(project.root, 'dab.yaml'), 'utf8');
+
+    const result = await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    expect(result.ok).toBe(false);
+    expect(result.exitCode).toBe(3);
+    expect(result.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'dab.version-older', severity: 'warning' }),
+    ]));
+    expect(await readFile(join(project.root, 'dab.yaml'), 'utf8')).toBe(manifestBefore);
   });
 
   it('is byte-idempotent on a second run', async () => {

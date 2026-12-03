@@ -1,0 +1,39 @@
+version: 1
+source: .agents/notes/implemented/bug-fix/2026-12-03-dab-version-contract.md
+translation: .agents/notes/implemented/bug-fix/2026-12-03-dab-version-contract.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - index: 1
+    level: 1
+    source: 27d9a15303e588423ba2a938a6528bd6d301594ac4c8699ea0070b2b986b787c
+    translation: d736a0483cf7c98f1b0b48d381e29a026a88a6748d601192d6fd080d63090258
+  - index: 2
+    level: 2
+    source: 3d4d6aab92f5bd9ccec3797c970436e13fd9d45bdd9349b620bb0500e3851563
+    translation: 2010cfd3c52dd26e4207ab2e146be4ac148b8907cf47dcf405420a0f06b29988
+  - index: 3
+    level: 2
+    source: 0d78c542ae473c49299e9efd81c874d7904a683ad3167b59bb956dfe63e3cad2
+    translation: 67f3920a3fc0eab62a6250858a8d70c187de66d9759b5827fdc136488ddf6b06
+  - index: 4
+    level: 2
+    source: 04212c2243973f2ca2495786854ea8eed52e4ea1b8fd806b9a0494ef16971f09
+    translation: 1c0a41755865840a156778680022f2c065994ba269973602165fb6c50bce3242
+  - index: 5
+    level: 2
+    source: 5b5c36657ee32be5671acd54db91cc3a2564d4b4e0985099a088c1c62e0a5a19
+    translation: 021198be0be7e81e4ade9326123687b9dfbc6b69fe2ed95c9f660d341919b121
+  - index: 6
+    level: 2
+    source: 51be3ee4b10fceaa0a6700de34162c55c114fd1a43c7085d04bcc6f901bc6e5f
+    translation: 4128e54abfe549c2817c8fa6f86000d9868137b21d69a82cab036dcc15f94062
+  - index: 7
+    level: 2
+    source: fbfb4ebd8be636a5e8866e2961d5de3fec680d153a2e833782d718526a71abf6
+    translation: bf411d03b12c27df4d211be492db756d20eb0f254645fefac704394cb8cb5a80

@@ -85,10 +85,10 @@ DAB 存在，是因为 Agent 能力和项目配置本身不会自动产生可靠
 无需安装，直接运行 CLI：
 
 ```bash
-npx @saydone/dab init /path/to/project
+npx @saydone/dab@0.2.1 init /path/to/project
 cd /path/to/project
-npx @saydone/dab normalize --dry-run
-npx @saydone/dab detect
+npx @saydone/dab@0.2.1 normalize --dry-run
+npx @saydone/dab@0.2.1 detect
 ```
 
 全局安装后可使用更短的 `dab` 命令：
@@ -104,7 +104,7 @@ npm 包名是 `@saydone/dab`；`npx dab` 会解析到另一个包。
 
 DAB 会安装受管的 `dab-self-governance` skill，让 coding agent 执行日常治理循环，developer 不需要记住具体命令。给 Agent 这条指令：
 
-> 使用 `npx @saydone/dab detect --json`，并遵循本仓库的 `dab-self-governance` skill。首次采纳前用 `normalize --dry-run --json` 预览，并在策略、baseline、破坏性操作或 publish/merge 变更前停下来等待审批。
+> 使用 `npx @saydone/dab@0.2.1 detect --json`，并遵循本仓库的 `dab-self-governance` skill。首次采纳前用 `normalize --dry-run --json` 预览，并在策略、baseline、破坏性操作或 publish/merge 变更前停下来等待审批。
 
 Agent 会运行 `detect`，在未初始化或 partial 项目上预览 `normalize`，在第一次产生写入的采纳前请求批准，然后用 `detect --strict` 验证。Developer 保留策略、baseline 验收和外部操作职责。参见 [Agent 自我治理](docs/user/agent-governance.zh.md)。
 
@@ -113,7 +113,7 @@ Agent 会运行 `detect`，在未初始化或 partial 项目上预览 `normalize
 DAB 不提供 `dab upgrade` 自更新命令。使用管理安装的包管理器升级，再刷新项目中的受管产物：
 
 ```bash
-npx @saydone/dab@latest --version
+npx @saydone/dab@0.2.1 --version
 npm install -g @saydone/dab@latest
 pnpm add -D @saydone/dab@latest
 ```

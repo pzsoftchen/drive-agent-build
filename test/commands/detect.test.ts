@@ -20,6 +20,7 @@ import {
 } from '../helpers/initialized.ts';
 import { makeProject, writeProjectFile, type ProjectFixture } from '../helpers/project.ts';
 import { makeTempDir } from '../helpers/tmp.ts';
+import { loadProjectManifest, updateGeneratedManifest } from '../../src/model/project-manifest.ts';
 
 const projects: ProjectFixture[] = [];
 const homes: string[] = [];
@@ -202,6 +203,36 @@ describe('detectProject', () => {
         status: 'ok',
       }),
     ]));
+  });
+
+  it('reports missing and mismatched generated DAB versions', async () => {
+    const project = await initialized();
+    const loaded = await loadProjectManifest(project.root);
+    const generated = loaded.manifest.generated;
+    if (generated === undefined) {
+      throw new Error('fixture generated manifest missing');
+    }
+
+    await updateGeneratedManifest(project.root, { targets: generated.targets });
+    const missing = await detectProject(detectOptions(project));
+    expect(missing.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'config.dab-version-missing', severity: 'warning' }),
+    ]));
+    expect((await detectProject({ ...detectOptions(project), strict: true })).exitCode).toBe(3);
+
+    await updateGeneratedManifest(project.root, { ...generated, dabVersion: '9.0.0' });
+    const older = await detectProject(detectOptions(project));
+    expect(older.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'dab.version-older', severity: 'warning' }),
+    ]));
+    expect((await detectProject({ ...detectOptions(project), strict: true })).exitCode).toBe(3);
+
+    await updateGeneratedManifest(project.root, { ...generated, dabVersion: '0.0.1' });
+    const newer = await detectProject(detectOptions(project));
+    expect(newer.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'dab.version-newer', severity: 'warning' }),
+    ]));
+    expect((await detectProject({ ...detectOptions(project), strict: true })).exitCode).toBe(3);
   });
 
   it('fails on warnings only when strict mode is enabled', async () => {

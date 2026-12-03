@@ -2,6 +2,7 @@ import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { discoverProjections } from '../../src/adapter/claude-code/projection.ts';
 import { normalizeProject } from '../../src/commands/normalize.ts';
+import { DAB_VERSION } from '../../src/core/version.ts';
 import { AUTHORING_SKILL_NAMES } from '../../src/init/practice-authoring.ts';
 import {
   loadProjectManifest,
@@ -57,6 +58,7 @@ export async function syncGeneratedProjections(root: string): Promise<void> {
   const paths = resolveProjectPaths(root, loaded.manifest);
   const discovered = await discoverProjections(root, paths);
   await updateGeneratedManifest(root, {
+    ...(generated.dabVersion === undefined ? { dabVersion: DAB_VERSION } : { dabVersion: generated.dabVersion }),
     targets: generated.targets.map((target) => (
       target.provider === 'claude-code'
         ? { ...target, projections: discovered.projections }
@@ -128,6 +130,7 @@ export async function makeInitializedProject(): Promise<ProjectFixture> {
       AUTHORING_SKILL_NAMES.map((name) => `.claude/skills/${name}`),
     );
     await updateGeneratedManifest(project.root, {
+      ...(generated.dabVersion === undefined ? { dabVersion: DAB_VERSION } : { dabVersion: generated.dabVersion }),
       targets: generated.targets.map((target) => ({
         ...target,
         projections: target.projections.filter(

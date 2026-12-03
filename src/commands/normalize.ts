@@ -10,6 +10,8 @@ import {
 } from '../core/diagnostics.ts';
 import { DabError } from '../core/errors.ts';
 import { ExitCode } from '../core/exit-codes.ts';
+import { DAB_VERSION } from '../core/version.ts';
+import { checkDabVersion, readGateSnapshotVersion } from '../core/version-contract.ts';
 import { lstatOrNull } from '../core/fs-atomic.ts';
 import { DAB_GITIGNORE_ENTRIES, ensureGitignoreBlock } from '../core/gitignore.ts';
 import { contractJson, stableJson } from '../core/json.ts';
@@ -716,6 +718,25 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
     ? undefined
     : parseClaudeTargetOptions(claudeTarget);
   const diagnostics: Diagnostic[] = [...preparationDiagnostics];
+  const snapshotVersion = await readGateSnapshotVersion(root);
+  const versionDiagnostics = checkDabVersion({
+    current: DAB_VERSION,
+    ...(loaded.manifest.generated?.dabVersion === undefined
+      ? {}
+      : { generated: loaded.manifest.generated.dabVersion }),
+    ...(snapshotVersion === undefined ? {} : { snapshot: snapshotVersion }),
+  });
+  const blockingVersion = versionDiagnostics.some((item) => (
+    item.code === 'config.dab-version-invalid'
+    || item.code === 'dab.version-older'
+  ));
+  if (blockingVersion) {
+    diagnostics.push(...versionDiagnostics);
+    return blockedResult(root, scope, options, diagnostics, {
+      ...adoptionExtras(adoption),
+      ...practiceExtras(scope, practices),
+    });
+  }
 
   try {
     await assertSourceTreesSafe(root);
@@ -929,6 +950,13 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
     });
   }
 
+  const generated: GeneratedManifest = {
+    dabVersion: DAB_VERSION,
+    targets: plans.map((plan) => plan.generated),
+  };
+  const manifestUpdated = loaded.legacy
+    || stableJson(loaded.manifest.generated ?? null) !== stableJson(generated);
+
   if (options.dryRun === true) {
     const targets = plans.map((plan) => targetResult(plan));
     return {
@@ -951,7 +979,7 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
         changed: false,
         path: paths.scope === 'global' ? '' : '.gitignore',
       },
-      manifestUpdated: false,
+      manifestUpdated,
       ...adoptionExtras({
         ...adoption,
         importActions: importPreview.actions,
@@ -1012,11 +1040,6 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
     targets.push(targetResult(plan, applied.backups, root));
   }
 
-  const generated: GeneratedManifest = {
-    targets: plans.map((plan) => plan.generated),
-  };
-  const manifestUpdated = loaded.legacy
-    || stableJson(loaded.manifest.generated ?? null) !== stableJson(generated);
   if (manifestUpdated) {
     await updateGeneratedManifest(root, generated, { scope });
   }

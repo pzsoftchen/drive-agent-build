@@ -18,6 +18,7 @@ import {
   sourceParentProblems,
 } from '../core/practice-paths.ts';
 import { DAB_VERSION } from '../core/version.ts';
+import { checkDabVersion, readGateSnapshotVersion } from '../core/version-contract.ts';
 import {
   assertRealPathInsideRoot,
   assertRealPathsDisjoint,
@@ -527,6 +528,14 @@ export async function detectProject(options: DetectOptions): Promise<DetectResul
   const enabledTargets = getEnabledTargets(loaded.manifest);
   const profile = loaded.manifest.profile;
   const diagnostics: Diagnostic[] = [];
+  const snapshotVersion = await readGateSnapshotVersion(root);
+  diagnostics.push(...checkDabVersion({
+    current: DAB_VERSION,
+    ...(loaded.manifest.generated?.dabVersion === undefined
+      ? {}
+      : { generated: loaded.manifest.generated.dabVersion }),
+    ...(snapshotVersion === undefined ? {} : { snapshot: snapshotVersion }),
+  }));
 
   try {
     await assertRealPathInsideRoot(root, '.claude');

@@ -52,7 +52,7 @@
 
 - `dab init` 和 `dab normalize` 在 `dab.yaml.generated.dabVersion` 写入当前 DAB 版本（semver）。
 - 字段位于 generated 记录，允许旧 manifest 暂时缺失；缺失时 `dab detect` 报 `config.dab-version-missing` warning，`dab normalize` 补齐。
-- `scripts/dab-gates.json.generated.dabVersion` 继续作为 gate snapshot 版本；`dab.yaml.generated.dabVersion` 是项目级权威值，两者不一致时 `detect` 报 `config.dab-version-conflict`。
+- `scripts/dab-gates.json.generated.dabVersion` 继续作为 gate snapshot 版本；`dab.yaml.generated.dabVersion` 是项目级权威值。snapshot 是生成物，可能暂时落后；由 `normalize` 更新，不单独视为版本冲突。
 - 不新增独立 lock 文件；版本随 `dab.yaml` 提交和 review。
 
 ### 5.2 运行版本检查
@@ -66,7 +66,7 @@
 - 版本不匹配时不得继续使用当前二进制宣称 22/22：
   - 当前版本 **高于** 生成版本：先运行 `dab normalize` 升级生成物。
   - 当前版本 **低于** 生成版本：必须安装匹配或更高 DAB；`dab normalize` 拒绝降级。
-- `dab normalize` 也执行版本保护：当前 DAB 低于 `dab.yaml.generated.dabVersion` 或 snapshot 版本时，在写入前以 `dab.version-older` 失败，禁止静默降级生成物。当前版本高于生成版本时允许升级；缺失时补齐。版本冲突时先报 `config.dab-version-conflict`，不得选择性覆盖其中一方。
+- `dab normalize` 也执行版本保护：当前 DAB 低于 `dab.yaml.generated.dabVersion`（缺失时使用 snapshot 作为回退）时，在写入前以 `dab.version-older` 失败，禁止静默降级生成物。当前版本高于生成版本时允许升级；缺失时补齐。
 - 诊断 hint 必须按方向区分：`dab.version-newer` 指向 `dab normalize`；`dab.version-older` 指向安装匹配/更高 DAB；`config.dab-version-missing` 指向 `dab normalize`。
 
 ### 5.3 `DAB_BIN` 和 runner
