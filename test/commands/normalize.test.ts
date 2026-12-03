@@ -334,6 +334,52 @@ describe('normalizeProject', () => {
     );
   });
 
+  it('reports a planned .gitignore change for an uninitialized project dry-run', async () => {
+    const root = await makeTempDir('dab-normalize-dry-uninitialized-');
+    projects.push({
+      root,
+      agents: join(root, '.agents'),
+      claude: join(root, '.claude'),
+    });
+
+    const result = await normalizeProject({
+      cwd: root,
+      runner: goodRunner,
+      dryRun: true,
+    });
+
+    expect(result.gitignore).toEqual({ changed: true, path: '.gitignore' });
+    expect(await lstatOrNull(join(root, '.gitignore'))).toBeNull();
+  });
+
+  it('reports a planned .gitignore change for a partial project dry-run', async () => {
+    const project = await makeProject();
+    projects.push(project);
+
+    const result = await normalizeProject({
+      cwd: project.root,
+      runner: goodRunner,
+      dryRun: true,
+    });
+
+    expect(result.gitignore).toEqual({ changed: true, path: '.gitignore' });
+    expect(await lstatOrNull(join(project.root, '.gitignore'))).toBeNull();
+  });
+
+  it('rejects a half-written .gitignore managed block in dry-run', async () => {
+    const project = await projectFixture();
+    const ignore = join(project.root, '.gitignore');
+    const content = '# >>> dab managed >>>\n.claude/\n';
+    await writeFile(ignore, content);
+
+    await expect(normalizeProject({
+      cwd: project.root,
+      runner: goodRunner,
+      dryRun: true,
+    })).rejects.toMatchObject({ code: 'gitignore.markers' });
+    expect(await readFile(ignore, 'utf8')).toBe(content);
+  });
+
   it('is byte-idempotent on a second run', async () => {
     const project = await projectFixture();
     await normalizeProject({ cwd: project.root });
