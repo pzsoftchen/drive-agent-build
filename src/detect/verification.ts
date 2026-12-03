@@ -4,6 +4,7 @@ import { resolveGateChangeConfig } from '../core/change-gate.ts';
 import type { Diagnostic, DiagnosticSeverity } from '../core/diagnostics.ts';
 import { readTextFile } from '../core/fs-atomic.ts';
 import { resolveGateCommand } from '../core/gate-artifacts.ts';
+import { resolveGateChangeBase } from '../init/change-base.ts';
 import {
   GATE_CONFIG_PATH,
   GATE_RUNNER_PATH,
@@ -491,6 +492,7 @@ export async function inspectVerification(input: {
     root: input.root,
     scan: input.scan,
     version: input.version,
+    changeBase: await resolveGateChangeBase(input.root),
   });
   const diagnostics: Diagnostic[] = [...input.scan.diagnostics];
   const rows = new Map<string, ArtifactRow>();

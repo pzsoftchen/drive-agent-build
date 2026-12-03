@@ -22,6 +22,7 @@ import {
   type ClaudeAdoptionPlan,
 } from '../adapter/claude-code/adoption.ts';
 import { resolveDocsLanguage } from './docs-language.ts';
+import { resolveGateChangeBase } from './change-base.ts';
 import {
   applyGateArtifacts,
   GATE_ARTIFACT_DIAGNOSTIC_CODES,
@@ -862,7 +863,12 @@ async function planGatesFor(
   if (scope !== 'project') {
     return undefined;
   }
-  const plan = await planGateArtifacts({ root, scan, version: DAB_VERSION });
+  const plan = await planGateArtifacts({
+    root,
+    scan,
+    version: DAB_VERSION,
+    changeBase: await resolveGateChangeBase(root),
+  });
   return {
     states: plan.states,
     diagnostics: plan.diagnostics,

@@ -7,6 +7,7 @@
 - 完成 DAB 仓库治理收尾：`main` 需要 pull request 和 `verify` 检查，禁止 force push 和删除，并在文档中明确 branch protection 是托管配置而不是生成产物。
 - 为 initialized gate-config normalize 的 `agentActions` 审批增加命令级覆盖；单元测试覆盖 global、importable、初始化、`--fix` 和 dry-run 边界。
 - 记录 `run.json` format v2 迁移规则：旧记录以 `eval.run-version-unsupported` 失败，必须重新记录，不能手改版本号。
+- 修复生成的 gate starter 的 `change` base 解析：使用实际存在的 `origin/main`、`origin/master`、`origin/HEAD`、本地 `main`/`master` 或 `HEAD`。没有 remote 的本地 git 仓库现在使用真实的本地 base；非 git 或空仓库写入 `change.mode: off`，而不是生成会以 `CONFIG` 失败的 base。已有 authored gate 配置不会被改写。
 - 更新 v0.2.0 的发布/roadmap 状态，并明确 L3 evidence gate 仍待真实 harness 运行和人工 review。
 - 不新增 CLI command、schema 或 runtime 能力。
 

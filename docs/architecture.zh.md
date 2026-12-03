@@ -118,7 +118,7 @@ Global scope 使用同样的结构，编写位置是 `~/.agents/`，target root 
 - runner 先执行固定 `source` gate（`dab detect --strict`），再执行每个已配置的 code 和 docs 命令，不短路。缺少 DAB 二进制是 `ERROR`；未解析命令、无效快照或缺失快照是 `CONFIG`；两者都以 `2` 退出。required 失败退出 `1`；`--strict` 还会提升 check 和 advisory warning。
 - Init 和 normalize 创建缺失的 config、runner 和快照。Normalize 更新未修改的较旧 runner 和过期快照；被修改、无版本和较新的生成文件会保留并产生 warning。无效 authored 配置会阻止所有写入。
 - scanner 在不执行构建工具的情况下检测 Node、Python、Go、Rust、Java Maven、Java Gradle、Android、iOS SwiftPM 和 iOS Xcode。优先使用 wrapper，Android 抑制重复的 Java Gradle 命令，SwiftPM 优先于 Xcode 证据，只有 Xcode 的项目保持 `needs-config`，直到配置显式 `project` 或 `workspace`、shared `scheme` 和 `destination`，或 Fastlane 命令。
-- 可选的 `change` 维度比较已提交、已暂存、未暂存和未跟踪路径与 base ref。它先应用 ignore 规则，再把路径分类为 tests、docs、notes 或 code，并报告一条聚合结果。没有 `change` 的配置是 off，生成的 starter 是 advisory，`required` 是显式 opt-in。Git 路径使用 NUL 分隔读取；未分类路径让 `required` 失败，在 `check`/`advisory` 下产生 warning。治理文件不会默认 ignore；项目通过 `paths` 或 `ignore` 显式分类。
+- 可选的 `change` 维度比较已提交、已暂存、未暂存和未跟踪路径与 base ref。它先应用 ignore 规则，再把路径分类为 tests、docs、notes 或 code，并报告一条聚合结果。没有 `change` 的配置是 off；仓库有可解析 base 时生成的 starter 是 advisory，否则是 off，`required` 是显式 opt-in。Git 路径使用 NUL 分隔读取；未分类路径让 `required` 失败，在 `check`/`advisory` 下产生 warning。治理文件不会默认 ignore；项目通过 `paths` 或 `ignore` 显式分类。
 - `dab detect` 在 project-only 的 `Verification` 组中检查同一批文件。缺失或过期产物会让 `--strict` 失败；格式错误配置、路径冲突和被删除的 scanner 必需 `test`/`typecheck` 命令是 error；被修改、无版本和较新产物、`commands-empty` 以及 `ci-missing` 保持非 strict。`change` 行只报告解析后的配置；detect 从不运行 `git diff`。
 - CI 不生成。项目在自己的 provider 中调用 `node scripts/dab-check.mjs --strict`；缺少 CI 接线是非 strict 的 detect warning。DAB 自己的 CI 用本地构建的 binary 运行生成的 runner；这是 dogfood，不是生成项目 CI 文件。
 

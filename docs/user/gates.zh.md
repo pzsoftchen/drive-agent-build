@@ -113,10 +113,10 @@ node scripts/dab-check.mjs --json
     base: origin/main
 ```
 
-- `change` 可选。没有它的配置视为 off，没有它的旧快照也视为 off。DAB 生成的 starter 写入 advisory `change` 段，但不会改写已有配置。starter 使用 `base: origin/main`；新建或本地仓库可能没有该 remote-tracking ref，因此首次运行会报告 `CONFIG` 并退出 `2`。在提升为门禁前，用 `change.base` 或 `DAB_CHANGE_BASE` 选择已有 ref（例如 `main`），或先 fetch remote。
+- `change` 可选。没有它的配置视为 off，没有它的旧快照也视为 off。DAB 生成的 starter 写入 advisory `change` 段，但不会改写已有配置。starter 会解析实际存在的 base ref（`origin/main`、`origin/master`、`origin/HEAD`、本地 `main`、本地 `master`，最后 `HEAD`）；非 git 仓库或没有 commit 时写入 `mode: off`，而不是无法解析的 base。在提升为门禁前，用 `change.base` 或 `DAB_CHANGE_BASE` 选择其他 ref。
 - `mode` 在 `change` 存在时必填。`off` 是唯一显式豁免；`check` 和 `advisory` 保持 warning，`required` 以退出码 `1` 失败。
 - `checks` 默认 `[tests, docs]`；`notes` 需要显式加入。除非 `mode` 为 `off`，否则至少需要一个检查。
-- `base` 默认 `origin/main`。`DAB_CHANGE_BASE` 可在本地或 CI 实验中覆盖。无法解析的 base 是 `CONFIG` 和退出码 `2`，绝不是通过。
+- 对 authored 配置，`base` 默认 `origin/main`；生成的 starter 始终写入显式解析后的 base 或 `mode: off`。`DAB_CHANGE_BASE` 可在本地或 CI 实验中覆盖。无法解析的 base 是 `CONFIG` 和退出码 `2`，绝不是通过。
 - `paths` 按字段覆盖一个或多个默认分组。`ignore` 完全替换默认 ignore 列表；替换列表必须非空，因此 `ignore: []` 会被拒绝。ignore 在分类前应用。
 - 默认 `code` 分组是 `src/**`、`app/**`、`lib/**`、`packages/**`、`cmd/**` 和 `server/**`。布局在 `backend/`、`apps/` 或其他目录下的项目必须加入 `paths.code`；否则其源码变更会被归类为 `other`。未分类路径会让 `required` change gate 失败，在 `check`/`advisory` 下产生 warning，并提示加入 `paths` 或 `ignore`。
 - 默认 tests、docs 和 ignore glob 都是任意深度，因此匹配这些模式的变更不会进入 `code`，也不会因缺少 tests 或 docs 让 `required` gate 假 FAIL。测试匹配 `**/test/**`、`**/tests/**`、`**/__tests__/**`、`**/androidTest/**`、`**/*.test.*` 和 `**/*.spec.*`；docs 匹配 `**/docs/**`、`**/README*`、`**/CHANGELOG*`、`**/AGENTS.md` 和 `**/CONTRIBUTING*`；ignore 覆盖 `**/dist/**`、`**/build/**` 和 `**/node_modules/**`。诸如 `packages/foo/test/setup.ts`、`packages/foo/docs/guide.md`、`packages/foo/dist/out.js`、`app/src/androidTest/...` 和 `src/docs/...` 的路径会由这些分组分类，而不是宽泛的 code glob；根路径如 `test/app.test.ts` 和 `docs/guide.md` 仍然匹配。位于 `build/`、`dist/` 或 `node_modules/` 下的真实源码默认会被 ignore；如果那是源码，请添加更窄的 `ignore` 或显式 `paths.code`。`.claude/**`、生成的 gate runner 和快照、DAB 受管 skills 和 lockfile 保持根锚定 ignore。

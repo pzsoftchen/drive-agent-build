@@ -256,6 +256,7 @@ interface ConfigInspection {
 async function inspectConfig(
   root: string,
   scan: ScanResult,
+  changeBase: string | null,
   states: GateArtifactPlan['states'],
   actions: GateArtifactPlan['actions'],
   diagnostics: Diagnostic[],
@@ -301,7 +302,7 @@ async function inspectConfig(
     return { config: loaded.config, authoredConfig: loaded.config, usable: true };
   }
 
-  const starter = renderGateStarter(scan);
+  const starter = renderGateStarter(scan, changeBase);
   let config: GateConfig;
   try {
     config = starterConfig(starter);
@@ -461,8 +462,10 @@ export async function planGateArtifacts(input: {
   root: string;
   scan: ScanResult;
   version: string;
+  /** Resolved value; production callers pass resolveGateChangeBase(root). */
+  changeBase?: string | null;
 }): Promise<GateArtifactPlan> {
-  const { root, scan, version } = input;
+  const { root, scan, version, changeBase = 'origin/main' } = input;
   const states: GateArtifactPlan['states'] = [];
   const actions: GateArtifactPlan['actions'] = [];
   const diagnostics: Diagnostic[] = [];
@@ -471,6 +474,7 @@ export async function planGateArtifacts(input: {
   const configInspection = await inspectConfig(
     root,
     scan,
+    changeBase,
     states,
     actions,
     diagnostics,

@@ -789,7 +789,7 @@ gates:
         group: 'Verification',
         label: 'change',
         status: 'ok',
-        detail: 'advisory; tests,docs; base origin/main',
+        detail: 'off; tests,docs; base origin/main',
       }),
     ]));
     expect(calls.some((call) => call.startsWith('git '))).toBe(false);

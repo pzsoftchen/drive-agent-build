@@ -221,7 +221,12 @@ async function scaffold(scan: ScanResult, config?: string): Promise<void> {
   if (config !== undefined) {
     await write(GATE_CONFIG_PATH, config);
   }
-  const planned = await planGateArtifacts({ root, scan, version: VERSION });
+  const planned = await planGateArtifacts({
+    root,
+    scan,
+    version: VERSION,
+    changeBase: null,
+  });
   expect(planned.diagnostics).toEqual([]);
   const applied = await applyGateArtifacts(root, planned, { dryRun: false });
   expect(applied.diagnostics).toEqual([]);

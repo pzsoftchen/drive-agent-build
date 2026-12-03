@@ -23,7 +23,7 @@ generated:
       instructions:
         path: .claude/CLAUDE.md
         mode: symlink
-        sha256: 5daaa25e83ec2d63d41d2e4dc0fa685af408462b778c5044a270ec15caa5407c
+        sha256: d1dabbda0ec0a3bd35b67b86c0643912c54b234baf55ea4a6e74a0999e08a610
       projections:
         - kind: agent
           name: implementer

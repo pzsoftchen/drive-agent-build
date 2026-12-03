@@ -7,6 +7,7 @@ English | [中文](CHANGELOG.zh.md)
 - Completed the DAB repository governance wrap-up: `main` requires a pull request and the `verify` check, force pushes and deletions are disabled, and branch protection is documented as hosted configuration rather than generated output.
 - Added command-level coverage for `agentActions` approval on initialized gate-config normalization; the unit suite covers global, importable, initialization, `--fix` and dry-run boundaries.
 - Documented the `run.json` format v2 migration rule: old records fail with `eval.run-version-unsupported` and must be re-recorded, not edited.
+- Fixed generated gate starters to resolve an existing `change` base (`origin/main`, `origin/master`, `origin/HEAD`, local `main`/`master`, or `HEAD`). Local git repositories without a remote now use a real local base; non-git or empty repositories write `change.mode: off` instead of a base that fails with `CONFIG`. Existing authored gate configs are never rewritten.
 - Updated release/roadmap status for v0.2.0 and clarified that the L3 evidence gate remains pending real harness runs and human review.
 - No new CLI command, schema or runtime capability.
 

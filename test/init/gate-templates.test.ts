@@ -284,6 +284,25 @@ describe('renderGateStarter', () => {
     });
   });
 
+  it('uses an explicit resolved change base', async () => {
+    const config = parseStarter(renderGateStarter(await nodeFixture(), 'main'));
+
+    expect(config.gates.change).toEqual({
+      mode: 'advisory',
+      checks: ['tests', 'docs'],
+      base: 'main',
+    });
+  });
+
+  it('disables the change gate when no git base is available', async () => {
+    const starter = renderGateStarter(await nodeFixture(), null);
+    const raw = parse(starter) as { gates: { change?: unknown } };
+
+    expect(raw.gates.change).toEqual({ mode: 'off' });
+    expect(starter).not.toContain('base:');
+    expect(starter).toContain('mode: off');
+  });
+
   it('does not overwrite an existing authored change config', async () => {
     const root = await makeTempDir('dab-gate-template-');
     dirs.push(root);

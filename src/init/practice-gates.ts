@@ -1,4 +1,5 @@
 import type { PracticeContext, PracticePack, PracticeTargetSet } from './practice.ts';
+import { resolveGateChangeBase } from './change-base.ts';
 import {
   GATE_CONFIG_PATH,
   GATE_RUNNER_PATH,
@@ -40,6 +41,7 @@ export const verificationPack: PracticePack = {
       root: context.root,
       scan: context.scan,
       version: context.version,
+      changeBase: await resolveGateChangeBase(context.root),
     });
     const creates = new Set(
       plan.actions
