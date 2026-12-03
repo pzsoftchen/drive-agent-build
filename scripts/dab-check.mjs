@@ -1,4 +1,4 @@
-// dab-gate-runner: 0.2.1 sha256=9359d4e8daf00ea9170f84f4982c0669cd7f94492563bf41d7846f93bf10c654
+// dab-gate-runner: 0.2.1 sha256=aaa423a1e8406de65a0d47c6c981e7ab8b9a72d1c11c807d425a4eda7e553d3d
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -62,9 +62,15 @@ function canonicalGates(gates) {
       continue;
     }
     const entry = gates.code.commands[name];
-    const resolved = { command: entry.command, mode: entry.mode };
+    const resolved = {
+      command: Array.isArray(entry.command) ? entry.command.slice() : entry.command,
+      mode: entry.mode,
+    };
     if (entry.needs !== undefined) {
       resolved.needs = entry.needs;
+    }
+    if (entry.timeoutMs !== undefined) {
+      resolved.timeoutMs = entry.timeoutMs;
     }
     commands[name] = resolved;
   }
@@ -165,20 +171,32 @@ function gatesProblem(gates) {
       return 'unknown code command: ' + name;
     }
     const entry = gates.code.commands[name];
-    if (!isRecord(entry) || !hasOnlyKeys(entry, ['command', 'mode', 'needs'])) {
+    if (!isRecord(entry) || !hasOnlyKeys(entry, ['command', 'mode', 'needs', 'timeoutMs'])) {
       return 'invalid code command entry: ' + name;
     }
     if (!Object.prototype.hasOwnProperty.call(entry, 'command')) {
       return 'code command has no command field: ' + name;
     }
-    if (entry.command !== null && (typeof entry.command !== 'string' || entry.command.length === 0)) {
-      return 'code command must be a string or null: ' + name;
+    if (entry.command !== null && typeof entry.command !== 'string') {
+      if (!Array.isArray(entry.command) || entry.command.length === 0) {
+        return 'code command must be a string, non-empty string array or null: ' + name;
+      }
+      for (const command of entry.command) {
+        if (typeof command !== 'string' || command.length === 0) {
+          return 'code command array must contain non-empty strings: ' + name;
+        }
+      }
+    } else if (entry.command !== null && entry.command.length === 0) {
+      return 'code command must be a string, non-empty string array or null: ' + name;
     }
     if (!isMode(entry.mode)) {
       return 'invalid code command mode: ' + name;
     }
     if (entry.needs !== undefined && (typeof entry.needs !== 'string' || entry.needs.length === 0)) {
       return 'invalid code command needs: ' + name;
+    }
+    if (entry.timeoutMs !== undefined && (!Number.isInteger(entry.timeoutMs) || entry.timeoutMs <= 0)) {
+      return 'invalid code command timeoutMs: ' + name;
     }
   }
   if (!isRecord(gates.docs) || !hasOnlyKeys(gates.docs, ['mode', 'command'])) {
@@ -331,17 +349,21 @@ function appendTail(current, chunk) {
   return next.slice(next.length - MAX_OUTPUT);
 }
 
-function runCommand(command) {
+function runCommand(command, timeoutMs) {
   return new Promise(function (resolve) {
     const started = Date.now();
     let stdout = '';
     let stderr = '';
     let settled = false;
+    let timer;
     const finish = function (value) {
       if (settled) {
         return;
       }
       settled = true;
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
       value.durationMs = Date.now() - started;
       value.stdout = stdout;
       value.stderr = stderr;
@@ -357,6 +379,16 @@ function runCommand(command) {
     } catch (error) {
       finish({ error: error });
       return;
+    }
+    if (timeoutMs !== undefined && timeoutMs > 0) {
+      timer = setTimeout(function () {
+        try {
+          child.kill('SIGTERM');
+        } catch {
+          // The process may already have exited; close still settles it.
+        }
+        finish({ timedOut: true, exitCode: 124 });
+      }, timeoutMs);
     }
     child.stdout.on('data', function (chunk) {
       stdout = appendTail(stdout, chunk.toString());
@@ -406,17 +438,7 @@ function result(fields) {
   return item;
 }
 
-async function runGate(gate, name, command, mode, needs) {
-  if (mode === 'off') {
-    return result({
-      gate: gate,
-      name: name,
-      mode: mode,
-      status: 'SKIP',
-      durationMs: 0,
-      message: 'gate is disabled by mode: off',
-    });
-  }
+async function runGateCommand(gate, name, command, mode, needs, timeoutMs) {
   if (command === null) {
     return result({
       gate: gate,
@@ -428,7 +450,19 @@ async function runGate(gate, name, command, mode, needs) {
     });
   }
   const normalized = normalizeCommand(command);
-  const outcome = await runCommand(normalized);
+  const outcome = await runCommand(normalized, timeoutMs);
+  if (outcome.timedOut === true) {
+    return result({
+      gate: gate,
+      name: name,
+      mode: mode,
+      command: normalized,
+      status: 'TIMEOUT',
+      exitCode: 124,
+      durationMs: outcome.durationMs,
+      output: summarize(outcome.stdout, outcome.stderr),
+    });
+  }
   if (outcome.error !== undefined) {
     return result({
       gate: gate,
@@ -452,6 +486,64 @@ async function runGate(gate, name, command, mode, needs) {
     durationMs: outcome.durationMs,
     output: summarize(outcome.stdout, outcome.stderr),
   });
+}
+
+async function runGate(gate, name, command, mode, needs, timeoutMs) {
+  if (mode === 'off') {
+    return [result({
+      gate: gate,
+      name: name,
+      mode: mode,
+      status: 'SKIP',
+      durationMs: 0,
+      message: 'gate is disabled by mode: off',
+    })];
+  }
+  if (command === null) {
+    return [await runGateCommand(gate, name, command, mode, needs, timeoutMs)];
+  }
+  const commands = Array.isArray(command) ? command : [command];
+  const started = Date.now();
+  const results = [];
+  for (let index = 0; index < commands.length; index += 1) {
+    const remaining = timeoutMs === undefined
+      ? undefined
+      : timeoutMs - (Date.now() - started);
+    if (remaining !== undefined && remaining <= 0) {
+      results.push(result({
+        gate: gate,
+        name: commands.length === 1 ? name : name + '[' + index + ']',
+        mode: mode,
+        status: 'SKIP',
+        durationMs: 0,
+        message: 'timeout budget exhausted',
+      }));
+      continue;
+    }
+    const item = await runGateCommand(
+      gate,
+      commands.length === 1 ? name : name + '[' + index + ']',
+      commands[index],
+      mode,
+      needs,
+      remaining,
+    );
+    results.push(item);
+    if (item.status === 'TIMEOUT') {
+      for (let rest = index + 1; rest < commands.length; rest += 1) {
+        results.push(result({
+          gate: gate,
+          name: name + '[' + rest + ']',
+          mode: mode,
+          status: 'SKIP',
+          durationMs: 0,
+          message: 'timeout budget exhausted',
+        }));
+      }
+      break;
+    }
+  }
+  return results;
 }
 
 function toPosixPath(value) {
@@ -735,7 +827,7 @@ async function runConfiguredGates(gates, results) {
   }
   for (const name of names) {
     const entry = gates.code.commands[name];
-    results.push(await runGate('code', name, entry.command, entry.mode, entry.needs));
+    results.push(...await runGate('code', name, entry.command, entry.mode, entry.needs, entry.timeoutMs));
   }
 
   if (gates.docs.mode === 'off') {
@@ -757,7 +849,7 @@ async function runConfiguredGates(gates, results) {
       message: 'no docs command configured; generated docs are covered by the source gate',
     }));
   } else {
-    results.push(await runGate('docs', undefined, gates.docs.command, gates.docs.mode, undefined));
+    results.push(...await runGate('docs', undefined, gates.docs.command, gates.docs.mode, undefined));
   }
 
   // The change gate is the last dimension and never short-circuits the others.
@@ -778,7 +870,7 @@ function resolveExitCode(results, strict) {
       code = 2;
       continue;
     }
-    if (item.status === 'FAIL') {
+    if (item.status === 'FAIL' || item.status === 'TIMEOUT') {
       code = Math.max(code, 1);
       continue;
     }

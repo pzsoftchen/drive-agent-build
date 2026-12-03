@@ -411,12 +411,15 @@ function commandEntries(
         commandNeedsConfig(entries, diagnostics, name, command.needs);
         continue;
       }
-      const resolved = resolveGateCommand(command).command ?? 'configured';
+      const resolved = resolveGateCommand(command).command;
+      const detail = Array.isArray(resolved)
+        ? `${resolved.length} commands: ${resolved.join(' | ')}`
+        : (resolved ?? 'configured');
       entries.push({
         group: 'Verification',
         label: `code.${name}`,
         status: 'ok',
-        detail: resolved,
+        detail,
       });
       continue;
     }

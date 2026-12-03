@@ -209,6 +209,22 @@ const INVALID_CHANGE_CONFIG = `${NODE_CONFIG}  change:
     checks: []
 `;
 
+const MULTI_COMMAND_CONFIG = `version: 1
+gates:
+  source:
+    mode: required
+  code:
+    commands:
+      test:
+        command:
+          - pnpm test
+          - cd android && ./gradlew test
+        mode: required
+        timeoutMs: 120000
+  docs:
+    mode: check
+`;
+
 const GOVERNANCE_IGNORE_CONFIG = `${NODE_CONFIG}  change:
     mode: advisory
     checks:
@@ -456,6 +472,20 @@ describe('inspectVerification', () => {
     }));
     expect(rows(result, 'change')).toEqual([
       expect.objectContaining({ status: 'error' }),
+    ]);
+  });
+
+  it('reports multi-command counts and timeout configuration', async () => {
+    await scaffold(nodeScan(), MULTI_COMMAND_CONFIG);
+    await wireCi();
+
+    const result = await inspect(nodeScan());
+
+    expect(rows(result, 'code.test')).toEqual([
+      expect.objectContaining({
+        status: 'ok',
+        detail: '2 commands: pnpm test | cd android && ./gradlew test',
+      }),
     ]);
   });
 

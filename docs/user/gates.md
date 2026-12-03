@@ -49,6 +49,7 @@ gates:
 - `source.mode` is always `required` and cannot be disabled.
 - `code.commands` accepts `test`, `typecheck`, `lint` and `build`. A command entry has exactly one of `command` or `xcodebuild`.
 - `command` is a project-trusted command string run through the platform shell from the project root. `command: null` means the command needs project configuration and is not a pass.
+- `command` is a project-trusted command string or a non-empty array of strings run through the platform shell from the project root. Arrays run every command in order; a failure is reported per command with stable names such as `test[0]`. `command: null` means the command needs project configuration and is not a pass. Optional `timeoutMs` is a total budget for the dimension; an exhausted budget reports `TIMEOUT` and `SKIP` for remaining commands.
 - `xcodebuild` requires exactly one of `project` or `workspace`, plus `scheme` and `destination`; `configuration` is optional. Normalize compiles it to an equivalent `xcodebuild test ...` command in the snapshot.
 - `docs.command` is optional. Without it the docs gate reports `SKIP`, because generated docs and practices are already covered by the `source` gate.
 - An explicitly empty `code.commands: {}` is allowed. When neither the config nor the scanner provides commands, the runner reports `WARN` and `dab detect` reports `verification.commands-empty`; neither is a fake pass. If the scanner detects commands while the config is empty, `dab detect` reports `verification.command-missing` instead.
@@ -100,7 +101,7 @@ node scripts/dab-check.mjs --json
 - `1`: at least one required gate failed, or `--strict` promoted a warning.
 - `2`: invalid or missing snapshot, an unresolved command, a missing DAB binary or another runner error.
 
-Every gate status is one of `PASS`, `FAIL`, `WARN`, `SKIP`, `CONFIG` or `ERROR`. `CONFIG` covers a `command: null` entry and an invalid or missing snapshot; a missing DAB binary is `ERROR`. Both exit `2`, and `CONFIG` exits `2` regardless of the entry mode. Use `mode: off` to waive a command explicitly.
+Every gate status is one of `PASS`, `FAIL`, `WARN`, `TIMEOUT`, `SKIP`, `CONFIG` or `ERROR`. `CONFIG` covers a `command: null` entry and an invalid or missing snapshot; a missing DAB binary is `ERROR`. Both exit `2`, and `CONFIG` exits `2` regardless of the entry mode. Use `mode: off` to waive a command explicitly.
 
 ## Change gate
 

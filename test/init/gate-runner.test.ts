@@ -258,6 +258,44 @@ describe('generated gate runner', () => {
     expect(result.stdout).toContain('GATE code.build PASS');
   });
 
+  it('runs every command in an array and keeps stable command names', async () => {
+    await install(config({
+      test: {
+        command: [logCommand('first', 1), logCommand('second', 0)],
+        mode: 'required',
+      },
+    }));
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('GATE code.test[0] FAIL');
+    expect(result.stdout).toContain('GATE code.test[1] PASS');
+    expect((await logLines()).filter((line) => line !== 'source detect --strict'))
+      .toEqual(['first', 'second']);
+  });
+
+  it('times out a command and skips the remaining array budget', async () => {
+    await install(config({
+      test: {
+        command: ['sleep 5', logCommand('second')],
+        mode: 'required',
+        timeoutMs: 100,
+      },
+    }));
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('GATE code.test[0] TIMEOUT');
+    expect(result.stdout).toContain('GATE code.test[1] SKIP');
+    expect(result.stdout).toContain('timeout budget exhausted');
+    expect((await logLines()).filter((line) => line !== 'source detect --strict'))
+      .toEqual([]);
+  });
+
   it('fails with exit 1 when the required source gate fails', async () => {
     await install(config({ test: { command: logCommand('test'), mode: 'required' } }));
     const dab = await fakeDab(1);

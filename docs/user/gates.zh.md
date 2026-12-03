@@ -49,6 +49,7 @@ gates:
 - `source.mode` 始终是 `required`，不能关闭。
 - `code.commands` 接受 `test`、`typecheck`、`lint` 和 `build`。命令条目必须有且只有一个 `command` 或 `xcodebuild`。
 - `command` 是项目可信的命令字符串，由平台 shell 在项目根目录执行。`command: null` 表示命令需要项目配置，不是通过。
+- `command` 是项目可信的命令字符串或非空字符串数组，由平台 shell 在项目根目录执行。数组按顺序执行每条命令；失败会以 `test[0]` 等稳定名称逐条报告。`command: null` 表示命令需要项目配置，不是通过。可选 `timeoutMs` 是该维度的总预算；预算耗尽报告 `TIMEOUT`，剩余命令报告 `SKIP`。
 - `xcodebuild` 要求 `project` 或 `workspace` 二选一，并提供 `scheme` 和 `destination`；`configuration` 可选。Normalize 会把它编译成快照中等价的 `xcodebuild test ...` 命令。
 - `docs.command` 可选。没有它时 docs gate 报告 `SKIP`，因为生成的 docs 和 practice 已由 `source` gate 检查。
 - 显式空 `code.commands: {}` 是允许的。当配置和 scanner 都没有命令时，runner 报告 `WARN`，`dab detect` 报告 `verification.commands-empty`；两者都不是假通过。当 scanner 检测到命令而配置为空时，`dab detect` 改为报告 `verification.command-missing`。
@@ -100,7 +101,7 @@ node scripts/dab-check.mjs --json
 - `1`：至少一个 required gate 失败，或 `--strict` 提升了 warning。
 - `2`：快照无效或缺失、命令未解析、缺少 DAB 二进制或其他 runner 错误。
 
-每个 gate 状态是 `PASS`、`FAIL`、`WARN`、`SKIP`、`CONFIG` 或 `ERROR` 之一。`CONFIG` 覆盖 `command: null` 条目和无效或缺失快照；缺少 DAB 二进制是 `ERROR`。两者都以 `2` 退出，且 `CONFIG` 无论条目 mode 如何都退出 `2`。使用 `mode: off` 显式豁免命令。
+每个 gate 状态是 `PASS`、`FAIL`、`WARN`、`TIMEOUT`、`SKIP`、`CONFIG` 或 `ERROR` 之一。`CONFIG` 覆盖 `command: null` 条目和无效或缺失快照；缺少 DAB 二进制是 `ERROR`。两者都以 `2` 退出，且 `CONFIG` 无论条目 mode 如何都退出 `2`。使用 `mode: off` 显式豁免命令。
 
 ## 同变更门禁
 
