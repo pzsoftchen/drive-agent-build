@@ -209,6 +209,17 @@ const INVALID_CHANGE_CONFIG = `${NODE_CONFIG}  change:
     checks: []
 `;
 
+const GOVERNANCE_IGNORE_CONFIG = `${NODE_CONFIG}  change:
+    mode: advisory
+    checks:
+      - tests
+      - docs
+    base: main
+    ignore:
+      - .agents/gates.yaml
+      - .gitignore
+`;
+
 async function wireCi(path = CI_PATH): Promise<void> {
   await write(
     path,
@@ -413,6 +424,39 @@ describe('inspectVerification', () => {
     expect(rows(result, GATE_RUNNER_PATH)[0]?.status).toBe('ok');
     expect(rows(result, GATE_SNAPSHOT_PATH)[0]?.status).toBe('ok');
     expect(await exists(GATE_CONFIG_PATH)).toBe(false);
+  });
+
+  it('reports governance paths hidden by change.ignore', async () => {
+    await scaffold(nodeScan(), GOVERNANCE_IGNORE_CONFIG);
+    await wireCi();
+
+    const result = await inspect(nodeScan());
+
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'change.governance-ignored',
+      severity: 'warning',
+      file: GATE_CONFIG_PATH,
+    }));
+    expect(rows(result, 'change')).toEqual([
+      expect.objectContaining({ status: 'warn', next: 'edit .agents/gates.yaml' }),
+    ]);
+    expect(strictWouldFail(result)).toBe(true);
+  });
+
+  it('fails governance ignore when the change mode is required', async () => {
+    await scaffold(nodeScan(), GOVERNANCE_IGNORE_CONFIG.replace('change:\n    mode: advisory', 'change:\n    mode: required'));
+    await wireCi();
+
+    const result = await inspect(nodeScan());
+
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'change.governance-ignored',
+      severity: 'error',
+      file: GATE_CONFIG_PATH,
+    }));
+    expect(rows(result, 'change')).toEqual([
+      expect.objectContaining({ status: 'error' }),
+    ]);
   });
 
   it('warns for a stale unmodified runner and snapshot as strict failures', async () => {

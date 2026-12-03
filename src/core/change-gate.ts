@@ -24,6 +24,35 @@ export const DEFAULT_CHANGE_IGNORE = [
   'package-lock.json', 'yarn.lock', 'bun.lockb',
 ] as const;
 
+export const GOVERNANCE_CHANGE_PATHS = [
+  'AGENTS.md',
+  'docs/AGENTS.md',
+  'docs/architecture.md',
+  '.agents/gates.yaml',
+  '.agents/skills/**',
+  '.agents/agents/**',
+  '.agents/rules/**',
+  '.agents/policies/**',
+  '.agents/adapters/**',
+  '.agents/notes/**',
+  '.github/**',
+  'dab.yaml',
+  '.gitignore',
+  'scripts/dab-check.mjs',
+  'scripts/dab-gates.json',
+] as const;
+
+/**
+ * Return governance paths hidden by the authored `change.ignore` list.
+ * Default ignores are deliberately not considered: this diagnostic is about a
+ * project explicitly hiding DAB's own configuration surface.
+ */
+export function governanceIgnoredPaths(ignore: readonly string[]): string[] {
+  return GOVERNANCE_CHANGE_PATHS.filter((path) => (
+    ignore.some((pattern) => posix.matchesGlob(toPosixPath(path), pattern))
+  ));
+}
+
 const DEFAULT_CHANGE_CHECKS: readonly GateChangeCheck[] = ['tests', 'docs'];
 const DEFAULT_CHANGE_BASE = 'origin/main';
 

@@ -1,0 +1,39 @@
+version: 1
+source: .agents/notes/implemented/architecture/2026-12-03-governance-ignore-diagnostic.md
+translation: .agents/notes/implemented/architecture/2026-12-03-governance-ignore-diagnostic.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - index: 1
+    level: 1
+    source: 6e785882afd8d8b87b9281d0757f99b2e02aec330f4dc2660de02ec40520b0e0
+    translation: c67eb6b43e959d0b2be75a5acf76ddaf59c75963b9cac1bedae1a3cfaa8c08d5
+  - index: 2
+    level: 2
+    source: e400fc3e1bec0e375030e09c311e18935328292c887d929231b1d46d7ff9f7e1
+    translation: 357583855148d787d7f3207eeeb4845c544e101372c8ed7ea5e5eafa27429677
+  - index: 3
+    level: 2
+    source: fed154afa93cba96082e30a49ac4ee957e98f5d96a747411193641a8de42e37b
+    translation: f5ddffd35a728e061e7f508e91e49af8b8511ad853e4f18783ced0720e4ca3c3
+  - index: 4
+    level: 2
+    source: 779c9758a3b4d62a91275191019e0e9b964ee04f3f6e7f7ebf4d84cc58c04599
+    translation: 57f5b4718eaa678921000c3a12549af49a4315172dfa669a7e83f869c295ed6f
+  - index: 5
+    level: 2
+    source: 14269b4055943e5931b3a8501294be23bdc6c1e358f485f02e05babfa3dbde44
+    translation: 5a3aa41b0af9a226011c3107316dae6ebe4162d04b94cb51a7c11f501b5b62e9
+  - index: 6
+    level: 2
+    source: d9a7b7705955f94944c876b7fc2c77910a645347a70a70799a1899eba6ea1f8b
+    translation: 89a42a8aa68d37c41cbe2fc7d54e594e25dc3c5a873ba42da4d853561583f046
+  - index: 7
+    level: 2
+    source: ea2525907d6e454ec6bceec3252a4118f303d88b52a93073bb2a08026d6c9ad0
+    translation: 53c4640c68f12425d5ab4c472df35ea4fc4dfc15ed6b36b733a20aa326e4b18f

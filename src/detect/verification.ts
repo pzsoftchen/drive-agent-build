@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { resolveGateChangeConfig } from '../core/change-gate.ts';
+import { governanceIgnoredPaths, resolveGateChangeConfig } from '../core/change-gate.ts';
 import type { Diagnostic, DiagnosticSeverity } from '../core/diagnostics.ts';
 import { readTextFile } from '../core/fs-atomic.ts';
 import { resolveGateCommand } from '../core/gate-artifacts.ts';
@@ -454,23 +454,50 @@ function commandEntries(
  * proves the wiring and shows the resolved mode, checks and base. A config
  * without `change` is equivalent to off and stays non-strict.
  */
-function changeEntry(config: GateConfig): ChecklistEntry {
+function changeEntry(config: GateConfig): {
+  entry: ChecklistEntry;
+  diagnostics: Diagnostic[];
+} {
   const change = config.gates.change;
   if (change === undefined) {
     return {
-      group: 'Verification',
-      label: 'change',
-      status: 'ok',
-      detail: 'SKIP: change gate off',
+      entry: {
+        group: 'Verification',
+        label: 'change',
+        status: 'ok',
+        detail: 'SKIP: change gate off',
+      },
+      diagnostics: [],
     };
   }
   const resolved = resolveGateChangeConfig(change);
   const checks = resolved.checks.length === 0 ? 'none' : resolved.checks.join(',');
+  const governed = change.mode === 'off'
+    ? []
+    : governanceIgnoredPaths(change.ignore ?? []);
+  const status = governed.length === 0
+    ? 'ok'
+    : change.mode === 'required' ? 'error' : 'warn';
+  const detail = governed.length === 0
+    ? `${resolved.mode}; ${checks}; base ${resolved.base}`
+    : `${resolved.mode}; ${checks}; base ${resolved.base}; governance ignored: ${governed.join(', ')}`;
   return {
-    group: 'Verification',
-    label: 'change',
-    status: 'ok',
-    detail: `${resolved.mode}; ${checks}; base ${resolved.base}`,
+    entry: {
+      group: 'Verification',
+      label: 'change',
+      status,
+      detail,
+      ...(status === 'ok' ? {} : { next: 'edit .agents/gates.yaml' }),
+    },
+    diagnostics: governed.length === 0
+      ? []
+      : [{
+          code: 'change.governance-ignored',
+          severity: change.mode === 'required' ? 'error' : 'warning',
+          file: '.agents/gates.yaml',
+          message: `change.ignore hides DAB governance paths: ${governed.join(', ')}`,
+          hint: 'Remove these paths from change.ignore and classify them in change.paths, or accept the governance risk explicitly.',
+        }],
   };
 }
 
@@ -578,7 +605,13 @@ export async function inspectVerification(input: {
     : commandEntries(plan.config, input.scan, diagnostics);
   // An invalid authored config has no parsed change state; the config row
   // already reports the error, so no change row is invented for it.
-  const changeRows = plan.config === undefined ? [] : [changeEntry(plan.config)];
+  const changeInspection = plan.config === undefined
+    ? undefined
+    : changeEntry(plan.config);
+  const changeRows = changeInspection === undefined ? [] : [changeInspection.entry];
+  if (changeInspection !== undefined) {
+    diagnostics.push(...changeInspection.diagnostics);
+  }
 
   const ciFile = await findCiWiring(input.root);
   let ciEntry: ChecklistEntry;

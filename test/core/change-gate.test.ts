@@ -9,6 +9,7 @@ import {
   classifyChangePaths,
   collectChangePaths,
   evaluateChange,
+  governanceIgnoredPaths,
   resolveGateChangeConfig,
 } from '../../src/core/change-gate.ts';
 import type { CommandRunner } from '../../src/core/command.ts';
@@ -89,6 +90,44 @@ const FEATURE_PATHS = [
   'src/staged.ts',
   'test/app.test.ts',
 ];
+
+describe('governanceIgnoredPaths', () => {
+  it('returns governance paths hidden by change.ignore', () => {
+    expect(governanceIgnoredPaths([
+      '.agents/**',
+      'AGENTS.md',
+      'docs/**',
+      'scripts/**',
+      '.github/**',
+      'dab.yaml',
+      '.gitignore',
+      '**/package.json',
+    ])).toEqual(expect.arrayContaining([
+      'AGENTS.md',
+      'docs/AGENTS.md',
+      'docs/architecture.md',
+      '.agents/gates.yaml',
+      '.agents/skills/**',
+      '.agents/agents/**',
+      '.agents/rules/**',
+      '.agents/policies/**',
+      '.agents/adapters/**',
+      '.agents/notes/**',
+      '.github/**',
+      'dab.yaml',
+      '.gitignore',
+    ]));
+  });
+
+  it('does not treat generated or build ignores as governance', () => {
+    expect(governanceIgnoredPaths([
+      '.claude/**',
+      '**/dist/**',
+      '**/build/**',
+      'node_modules/**',
+    ])).toEqual([]);
+  });
+});
 
 describe('resolveGateChangeConfig', () => {
   it('applies defaults for omitted fields', () => {

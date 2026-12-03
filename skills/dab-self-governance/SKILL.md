@@ -62,7 +62,7 @@ After adoption, DAB installs and projects this skill. Future sessions can start 
 
 1. Run `dab detect --json` and note `phase`, errors, warnings, `nextActions` and `agentActions`.
 2. When `agentActions` is present, prefer it over prose: execute command actions only when `mutating` is false or `requiresApproval` is false; use skill and edit actions as guidance; stop when `blocked` is set or approval is required.
-3. Make changes only in authored source. Read the relevant project rules and authoring skills first.
+3. Make changes only in authored source. Read the relevant project rules and authoring skills first. Do not add governance paths such as `.agents/gates.yaml`, `.agents/**`, `.github/**`, `dab.yaml`, `.gitignore` or gate scripts to `change.ignore`; classify them in `change.paths` instead.
 4. Run the project tests and configured gates, then run `dab detect --strict`.
 5. When DAB reports drift, repair the authored source and run `dab normalize`; never patch `.claude/` directly. After the first approved adoption, routine normalize that only refreshes managed skills or documentation may proceed; stop when it would touch unmanaged or conflicting paths, change policy or gate configuration, or is not a routine skill/docs refresh.
 6. If a diagnostic cannot be traced to an authored source, stop and report its code, file and exact message. Do not suppress it or make a speculative policy change.

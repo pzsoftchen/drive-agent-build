@@ -9,6 +9,7 @@ English | [中文](CHANGELOG.zh.md)
 - Documented the `run.json` format v2 migration rule: old records fail with `eval.run-version-unsupported` and must be re-recorded, not edited.
 - Fixed generated gate starters to resolve an existing `change` base (`origin/main`, `origin/master`, `origin/HEAD`, local `main`/`master`, or `HEAD`). Local git repositories without a remote now use a real local base; non-git or empty repositories write `change.mode: off` instead of a base that fails with `CONFIG`. Existing authored gate configs are never rewritten.
 - Added the DAB version contract. `dab init` and `dab normalize` record `dab.yaml.generated.dabVersion`; `dab detect` reports missing/older/newer versions and fails `--strict`; `dab normalize` refuses to downgrade generated artifacts. The generated gate runner uses `DAB_BIN`, project-local `node_modules/.bin/dab`, or a version-pinned `npx --no-install @saydone/dab@<generated.dabVersion>` and reports a missing or mismatched version as `CONFIG`.
+- Added `change.governance-ignored`: governance paths hidden by `change.ignore` produce an error under `required` and a warning under `check`/`advisory`; `--strict` fails. The self-governance skill tells agents to classify governance paths in `change.paths` instead of ignoring them.
 - Updated release/roadmap status for v0.2.0 and clarified that the L3 evidence gate remains pending real harness runs and human review.
 - No new CLI command, schema or runtime capability.
 
