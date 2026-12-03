@@ -7,6 +7,7 @@
 - 完成 DAB 仓库治理收尾：`main` 需要 pull request 和 `verify` 检查，禁止 force push 和删除，并在文档中明确 branch protection 是托管配置而不是生成产物。
 - 为 initialized gate-config normalize 的 `agentActions` 审批增加命令级覆盖；单元测试覆盖 global、importable、初始化、`--fix` 和 dry-run 边界。
 - 记录 `run.json` format v2 迁移规则：旧记录以 `eval.run-version-unsupported` 失败，必须重新记录，不能手改版本号。
+- 修复 `dab normalize --dry-run` 的 `.gitignore` 计划：managed block 创建或更新时 `gitignore.changed` 不再始终返回 `false`；实际 apply 原本已会更新文件。
 - 更新 v0.2.0 的发布/roadmap 状态，并明确 L3 evidence gate 仍待真实 harness 运行和人工 review。
 - 不新增 CLI command、schema 或 runtime 能力。
 

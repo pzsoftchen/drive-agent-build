@@ -11,7 +11,11 @@ import {
 import { DabError } from '../core/errors.ts';
 import { ExitCode } from '../core/exit-codes.ts';
 import { lstatOrNull } from '../core/fs-atomic.ts';
-import { DAB_GITIGNORE_ENTRIES, ensureGitignoreBlock } from '../core/gitignore.ts';
+import {
+  DAB_GITIGNORE_ENTRIES,
+  ensureGitignoreBlock,
+  inspectGitignoreBlock,
+} from '../core/gitignore.ts';
 import { contractJson, stableJson } from '../core/json.ts';
 import {
   assertRealPathInsideRoot,
@@ -931,6 +935,12 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
 
   if (options.dryRun === true) {
     const targets = plans.map((plan) => targetResult(plan));
+    const gitignore = paths.scope === 'global'
+      ? { changed: false, path: '' }
+      : await inspectGitignoreBlock(root, DAB_GITIGNORE_ENTRIES).then((inspection) => ({
+        changed: inspection.state !== 'current',
+        path: toPosix(relative(root, inspection.path)),
+      }));
     return {
       ok: true,
       root,
@@ -947,10 +957,7 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
       settings: topLevelSettings(targets),
       shimAction: compatShimAction(targets),
       backups: importPreview.backups,
-      gitignore: {
-        changed: false,
-        path: paths.scope === 'global' ? '' : '.gitignore',
-      },
+      gitignore,
       manifestUpdated: false,
       ...adoptionExtras({
         ...adoption,
