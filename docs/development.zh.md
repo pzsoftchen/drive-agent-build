@@ -34,6 +34,10 @@ pnpm test
 7. 运行 `node dist/cli.js detect`。
 8. 运行 `node scripts/dab-check.mjs`；如果这次变更修复了重复出现的 review 纠正，添加或提升 project gate，并移除被替换的旧例子。
 
+## 仓库保护
+
+DAB 的 `main` 分支需要 pull request 和 `verify` 检查；禁止 force push 和删除。当前 required approving review 数为 0，所以它执行的是 PR + CI，不是独立人工 approval；当有第二个 reviewer 时设为 1。这是 GitHub 托管配置，不是 DAB 生成的文件。项目 CI 仍由项目自己管理：在项目自己的 branch protection 中要求项目 `dab-check` runner。skill 和 `agentActions` 是指导；branch protection 和 CI 才是执行边界。
+
 ## 生成配置
 
 `.claude/` 是生成目录并已加入 gitignore。修改 `.agents/` 后运行 `node dist/cli.js normalize`。先用 `--dry-run` 检查计划，只对已审阅的冲突使用 `--fix`。

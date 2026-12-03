@@ -2,7 +2,7 @@
 name: dab-agents-writing
 description: Use when initializing or reviewing root AGENTS.md project facts, commands and agent working rules.
 ---
-<!-- dab-skill: dab-agents-writing@0.2.0 sha256=de19054655f42cf951cd0962c524f9601521f9ee694e5a838e07ba814e3ee8d8 -->
+<!-- dab-skill: dab-agents-writing@0.2.1 sha256=de19054655f42cf951cd0962c524f9601521f9ee694e5a838e07ba814e3ee8d8 -->
 # AGENTS writing
 
 ## When to use

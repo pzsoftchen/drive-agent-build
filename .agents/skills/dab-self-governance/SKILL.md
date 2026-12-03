@@ -2,7 +2,7 @@
 name: dab-self-governance
 description: Use when installing DAB or when a project uses dab.yaml and .agents; runs detect, normalize, drift repair and gates while preserving authored source and human approval boundaries.
 ---
-<!-- dab-skill: dab-self-governance@0.2.0 sha256=121e3098706e6a7b15047e7b1daaf900288a7bd0f70bc1d695b5a2cba5c7ae06 -->
+<!-- dab-skill: dab-self-governance@0.2.1 sha256=121e3098706e6a7b15047e7b1daaf900288a7bd0f70bc1d695b5a2cba5c7ae06 -->
 # DAB self-governance
 
 ## When to use

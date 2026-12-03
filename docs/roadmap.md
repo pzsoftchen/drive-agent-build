@@ -12,7 +12,7 @@ The route has four layers. A layer is not complete because a release shipped; it
 |---|---|---|---|---|
 | L1 Config governance and target isolation | Configuration drifts across targets, generated files are edited by hand, and target-specific semantics leak into shared instructions. | Authored source, per-target projections, ownership records, drift detection, adapter overlays. | `detect --strict` is clean; `normalize` is idempotent; foreign edits are detected without silent overwrite; common fact discovery does not read provider overlays; provider-specific facts declare `providers`; shared instructions are passed through without target-specific injection; the cross-agent contract test passes. | Claude Code implementation released; common fact discovery is provider-independent, provider-specific facts are scoped and released in 0.1.4, and the cross-agent contract test passes. |
 | L2 Engineering discipline | Rules live in prompts and conversations and cannot be reproduced. | Explicit rules with enforcement levels; docs, notes and managed skills; project gates where possible. | Every rule has an enforcement level; every gate rule has a check; behavioral rules are labeled; target-specific rules live in adapter overlays. | Practice layer and project gates released; same-change gate released in 0.1.4 and hardened in 0.1.5; enforcement matrix documented in [Engineering discipline](concepts/engineering-discipline.md). |
-| L3 Single-task delivery | Agent activity is confused with accepted work; acceptance is not reproducible. | Task evidence, fixed task suite, baseline comparison and stable harness events. | Three existing-repository tasks with deterministic tests and a feature map; evidence artifacts and verification depth; baseline comparison; recorded time, attempts, generation/verification cost split, interventions, scope violations, revert rate and follow-up fixes. | Recorder/eval implemented for 0.2.0; L3 evidence gate pending real harness runs. |
+| L3 Single-task delivery | Agent activity is confused with accepted work; acceptance is not reproducible. | Task evidence, fixed task suite, baseline comparison and stable harness events. | Three existing-repository tasks with deterministic tests and a feature map; evidence artifacts and verification depth; baseline comparison; recorded time, attempts, generation/verification cost split, interventions, scope violations, revert rate and follow-up fixes. | Recorder/eval released in 0.2.0; 0.2.1 governance wrap-up prepared; L3 evidence gate pending real harness runs. |
 | L4 Goal-level delivery | Decomposition, integration, overall acceptance and cross-task learning have no model. | DAB goal loop, only after L3 evidence. | Real DAD use produces recurring goal-level failures; a minimal prototype addresses them. | Research; not scheduled. |
 
 A status is a snapshot, not a gate. The evidence gate decides whether a layer is validated.
@@ -87,7 +87,15 @@ A status is a snapshot, not a gate. The evidence gate decides whether a layer is
 - Record evidence artifacts and verification depth for each task.
 - Record time, attempts, generation/verification cost split, interventions, scope violations, revert rate and follow-up fixes.
 - Require stable harness events for attempts, tool activity, evidence, permissions and budgets before implementing this phase.
-- Status: recorder, evaluator and reference suite implemented for 0.2.0; L3 evidence gate pending real harness runs and human review.
+- Status: recorder, evaluator and reference suite released in `v0.2.0` on 2026-12-01; L3 evidence gate pending real harness runs and human review.
+
+### v0.2.1 DAD Governance Wrap-up
+
+- Advances: L1/L2 support; no new agent runtime or task-evidence capability.
+- Protect `main` with a required pull request and the `verify` check; disable force pushes and deletions.
+- Align release/roadmap status with the published `v0.2.0` and keep the L3 evidence gate pending.
+- Add command-level approval coverage for non-routine `agentActions` and document `run.json` format v2 migration.
+- Status: prepared for v0.2.1; tag/publish after maintainer approval.
 
 ### v0.3 DAD Hardening and Memory
 

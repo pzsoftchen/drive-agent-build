@@ -17,7 +17,7 @@ Both `dab run` and `dab eval` are project-scope only. A run creates detached tas
 
 `dab eval` reads the latest run for each task. It never falls back from a newer failed/incomplete run to an older successful run. `complete` requires a recorded run, independent verification passed, no scope violations, no protected changes and full feature coverage. `recorded` alone does not mean accepted.
 
-The current `run.json` format version is 2. Older records fail with `eval.run-version-unsupported` and must be recorded again.
+The current `run.json` format version is 2. Older records fail with `eval.run-version-unsupported`; DAB does not auto-migrate them. Re-record the task with the current DAB version and do not hand-edit the version field. Old `.dab/runs` directories are local evidence; remove them only after preserving anything you need.
 
 ## Suite
 

@@ -1,0 +1,39 @@
+version: 1
+source: .agents/notes/implemented/process/2026-12-03-governance-wrapup.md
+translation: .agents/notes/implemented/process/2026-12-03-governance-wrapup.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - index: 1
+    level: 1
+    source: 252a2371a98efcd671c0952948f96b99e198111305296a6f9ca845b425832300
+    translation: 37fec2377f61051ab7fee522ceb9df8db0dbdd99cd0add51030852488665d501
+  - index: 2
+    level: 2
+    source: 41077b59c0f5eae7be15282d4f14c404715e21e2865e666f88ec9101f0ec885e
+    translation: 2933e7c14344489ec2e18fd736d93ca8de6a7f88c96dca396fda061b3cca9e6b
+  - index: 3
+    level: 2
+    source: 9dcc62bfeb9e94a9d3c04b5925626dc60a3a2227320c34b257e32ca2e92ccc36
+    translation: a0a7867c11aff0692530d3ba0a42f515b2d4b747001659e1b93485ab51eb9390
+  - index: 4
+    level: 2
+    source: a4c623322548f4cb50158ab4400305513540a0435e6d8a9270308b2e111a0cdf
+    translation: 087e204cad298fc0b9a210e369edc971cdaef2fea9c6d90c45b3128b97666d04
+  - index: 5
+    level: 2
+    source: 20d315e420542af57a036ca00c3455e73ed83407d59f02f7efb0bcc418a09d59
+    translation: 91920db36ecdb673180f327e5d9400d565505ba7c36a97b98f3db45d19fdca47
+  - index: 6
+    level: 2
+    source: cd5fc876bda13e3535a1d3298f8d08fb911907a4110a5947364a35147ebd093a
+    translation: fe2a81f242b614964357267aa31ab7af272d7c5c6af0a0fcc1e80f9842fd9f1b
+  - index: 7
+    level: 2
+    source: 49723126100d3a93eae083b5d8c8c6922006896c74df154967c740a30566d9c0
+    translation: fdd465fc8dae70197c940b56bde0e162619ec38f292d0a4a12afc19dc3169ac0
