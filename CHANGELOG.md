@@ -11,6 +11,7 @@ English | [中文](CHANGELOG.zh.md)
 - Added the DAB version contract. `dab init` and `dab normalize` record `dab.yaml.generated.dabVersion`; `dab detect` reports missing/older/newer versions and fails `--strict`; `dab normalize` refuses to downgrade generated artifacts. The generated gate runner uses `DAB_BIN`, project-local `node_modules/.bin/dab`, or a version-pinned `npx --no-install @saydone/dab@<generated.dabVersion>` and reports a missing or mismatched version as `CONFIG`.
 - Added `change.governance-ignored`: governance paths hidden by `change.ignore` produce an error under `required` and a warning under `check`/`advisory`; `--strict` fails. The self-governance skill tells agents to classify governance paths in `change.paths` instead of ignoring them.
 - Added multi-command gate entries. `code.commands.<dimension>.command` accepts a non-empty string array; the runner executes every command with stable names such as `test[0]`, and optional `timeoutMs` is a total dimension budget with `TIMEOUT`/`SKIP` results. Single-command, `null` and `xcodebuild` configs remain compatible.
+- Added project-scope `adoption.source-untracked`: authored DAB source that is untracked or gitignored is reported by `detect` and fails `--strict`, because a clean CI checkout would not see it. Non-git projects report `adoption.git-unavailable` info.
 - Updated release/roadmap status for v0.2.0 and clarified that the L3 evidence gate remains pending real harness runs and human review.
 - No new CLI command, schema or runtime capability.
 

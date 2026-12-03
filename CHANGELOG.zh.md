@@ -11,6 +11,7 @@
 - 新增 DAB 版本契约。`dab init` 和 `dab normalize` 记录 `dab.yaml.generated.dabVersion`；`dab detect` 报告缺失、较旧或较新的版本，并让 `--strict` 失败；`dab normalize` 拒绝降级生成物。生成的 gate runner 使用 `DAB_BIN`、项目本地 `node_modules/.bin/dab` 或固定版本的 `npx --no-install @saydone/dab@<generated.dabVersion>`，并把缺失或不匹配的版本报告为 `CONFIG`。
 - 新增 `change.governance-ignored`：被 `change.ignore` 隐藏的治理路径在 `required` 下报错，在 `check`/`advisory` 下告警；`--strict` 会失败。self-governance skill 要求 agent 在 `change.paths` 中分类治理路径，而不是 ignore。
 - 新增多命令 gate 条目。`code.commands.<dimension>.command` 接受非空字符串数组；runner 以 `test[0]` 等稳定名称执行每条命令，可选 `timeoutMs` 是该维度的总预算，并产生 `TIMEOUT`/`SKIP` 结果。单命令、`null` 和 `xcodebuild` 配置保持兼容。
+- 新增 project-scope `adoption.source-untracked`：未跟踪或 gitignored 的 authored DAB source 会被 `detect` 报告，并让 `--strict` 失败，因为干净的 CI checkout 看不到它。非 git 项目报告 `adoption.git-unavailable` info。
 - 更新 v0.2.0 的发布/roadmap 状态，并明确 L3 evidence gate 仍待真实 harness 运行和人工 review。
 - 不新增 CLI command、schema 或 runtime 能力。
 

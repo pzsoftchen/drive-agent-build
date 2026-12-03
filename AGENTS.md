@@ -89,3 +89,4 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 - [Agent Note 0017](.agents/notes/implemented/bug-fix/2026-12-03-change-base-default.md)
 - [Agent Note 0018](.agents/notes/implemented/bug-fix/2026-12-03-dab-version-contract.md)
 - [Agent Note 0019](.agents/notes/implemented/architecture/2026-12-03-governance-ignore-diagnostic.md)
+- [Agent Note 0020](.agents/notes/implemented/architecture/2026-12-03-adoption-source-tracking.md)

@@ -56,6 +56,7 @@ import {
   isAuthoringSkillName,
   PRACTICE_NON_STRICT_WARNING_CODES,
 } from '../detect/practice.ts';
+import { checkAdoptionSourceTracking } from '../detect/adoption-source.ts';
 import { preflightProject, type PreflightResult } from '../detect/preflight.ts';
 import {
   inspectVerification,
@@ -536,6 +537,9 @@ export async function detectProject(options: DetectOptions): Promise<DetectResul
       : { generated: loaded.manifest.generated.dabVersion }),
     ...(snapshotVersion === undefined ? {} : { snapshot: snapshotVersion }),
   }));
+  if (sourceRoot.scope === 'project') {
+    diagnostics.push(...await checkAdoptionSourceTracking(root));
+  }
 
   try {
     await assertRealPathInsideRoot(root, '.claude');
