@@ -380,7 +380,7 @@ git status --porcelain=v1 -b > after.txt
 5. WS5 gate 结果语义（P1）。
 6. WS6 本地 adoption matrix（P0/P1 验证）。
 7. WS7 文档和 0.2.1 发布准备。
-8. WS8–WS15 pilot 反馈项（需 spec 更新后决定是否进入 0.2.1；WS11/WS12 是 gate 可信度优先项，WS13/WS14 是 adoption 体验优先项）。
+8. WS8–WS16 pilot 反馈项（需 spec 更新后决定是否进入 0.2.1；WS11/WS12 是 gate 可信度优先项，WS13/WS14/WS16 是 adoption 体验优先项）。
 
 WS1/WS2 可以同一个 PR；WS3 单独 PR，因为会改 gate schema 和 runner；WS4/WS5 可以合并；WS6 必须在 0.2.1 发布前完成，并覆盖 baseline 与 hardening 后两轮。
 
@@ -424,6 +424,7 @@ WS1/WS2 可以同一个 PR；WS3 单独 PR，因为会改 gate schema 和 runner
 - gate 结果区分 PASS/PASS (warnings)/FAIL。
 - 若 WS11 纳入 0.2.1：manual-only CI 有 `verification.ci-manual-only` 诊断和 fixture；若 WS12 纳入：notes-only 治理路径有 `change.governance-unchecked`，默认 ignore 不再隐藏治理配置。
 - 若 WS13 纳入：uninitialized dry-run 与 apply 的 settings 阻断一致；若 WS14 纳入：minimal AGENTS 不引用未创建的文件/skill。
+- 若 WS16 纳入：有 warning 时 `nextActions` 不为空，checklist warning 行带 next，adoption/CI 动作去重。
 - 文档、Agent Note、0.2.1 changelog 和 roadmap 同变更更新。
 - `pnpm test`、`pnpm typecheck`、`pnpm doc-sync`、`pnpm build`、`node scripts/dab-check.mjs --strict` 通过。
 - 不声称 L3 或 L4 已通过。
@@ -460,6 +461,16 @@ WS1/WS2 可以同一个 PR；WS3 单独 PR，因为会改 gate schema 和 runner
 - `normalize --dry-run` 在 uninitialized 阶段 exit 0 且无诊断，实际 apply exit 3（`claude-settings.unmanaged`）；dry-run/apply parity 失败。
 - minimal adoption 生成的 `AGENTS.md` 引用未创建的 `.agents/rules/testing.md`、`.agents/rules/generated-files.md` 和 `feature-delivery` skill；agent 手工移除。
 - `AGENTS.md` 仍引用 `.claude/rules/*`，而规则已迁移到 `.agents/rules/`。
+
+第四个 pilot：Orca session `c1331d2c-e120-4889-9cff-b9f1c8da4584`，项目 `geoclar-portal`。
+
+- `dab detect --strict`：exit 3，27/40，0 errors，13 warnings，1 info。
+- 12× `adoption.source-untracked`，1× `verification.ci-missing`。
+- `detect --json` 的 `nextActions` 为空；checklist 中的 warning 也没有 next。
+- CI 有 push/PR workflow，但没有 DAB step。
+- `pnpm test` 仍未运行；gate 没有实际执行。
+- 未 commit、push 或 merge；DAB source 仍是 untracked。
+- AGENTS.md 从 161 行收敛到 87 行，架构事实移入 docs/architecture.md；normalize 刷新了 stale manifest。
 
 ### P1：嵌套 iOS/Android 项目扫描
 
@@ -582,6 +593,25 @@ feature-delivery skill
 - 不阻断已存在的 symlink 引用，但要求作者确认；
 - 该改动是 detect 增量检查，需 spec 更新。
 
+### P1：Warning 没有 nextActions
+
+`geoclar-portal` 有 13 个 warning，但 `detect --json`：
+
+```json
+"nextActions": []
+```
+
+checklist 中 adoption/CI 的 warning 也没有 `next`。结果是 agent 必须自己推断“提交 DAB source”和“补 DAB CI step”。
+
+拟增加 **WS16 actionable warning next actions**：
+
+- `adoption.source-untracked` 的 next 指向 commit/review DAB source；
+- `verification.ci-missing` 的 next 指向加入 `node scripts/dab-check.mjs --strict`；
+- 同一动作在 `nextActions` 中去重；
+- checklist 的 warning 行也要带 next；
+- 增加 `nextActions` 和 checklist 的测试。
+- 该改动改变 detect 输出契约，需先更新 spec。
+
 ### P2：本地 CLI 和发布后 CI 固定方式
 
 本地测试阶段不作为 blocker。当前目标是先用 local build/link 完成 pilot，再发布正式版本；`DAB_BIN` 只作为发布前/纯净 CI 的可选固定方式，不纳入本地 pilot 的优化重点。
@@ -590,8 +620,8 @@ feature-delivery skill
 
 ### 处理顺序
 
-1. 先决定 WS8/WS9/WS11/WS12/WS13/WS14/WS15 是否纳入 0.2.1；这些都需要 spec 更新。
-2. WS10 可独立做，只改诊断聚合；WS13/WS14 应优先于发布。
+1. 先决定 WS8/WS9/WS11/WS12/WS13/WS14/WS15/WS16 是否纳入 0.2.1；这些都需要 spec 更新。
+2. WS10/WS16 可独立做，只改诊断聚合和 nextActions；WS13/WS14/WS16 应优先于发布。
 3. 本地 pilot 继续使用 local build/link；DAB_BIN 不作为本地 blocker，发布后再处理 CI 固定版本。
 4. 当前 pilot 先由人决定是否提交 DAB source、补 code commands 和 change paths；DAB 不自动 commit。
 5. 本 backlog 不改变现有 0.2.1 实现状态，也不声称 L3。
