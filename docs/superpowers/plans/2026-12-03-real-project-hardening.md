@@ -1,6 +1,6 @@
 # 0.2.1 真实项目加固实现计划
 
-状态：WS1–WS5、G1–G4 已实现；G5 推迟到 0.3。Spec：[0.2.1 真实项目加固设计](../specs/2026-12-03-real-project-hardening-design.md) 已加入 G1–G4。0.2.1 尚未 tag/publish；PR #28 已合入，PR #29 的 gitignore dry-run 修复作为 0.2.1 的一部分。本文档只写实现计划，不包含代码。
+状态：WS1–WS5、G1–G4 已实现；G5 推迟到 0.3。Spec：[0.2.1 真实项目加固设计](../specs/2026-12-03-real-project-hardening-design.md) 已加入 G1–G4。0.2.1 已于 2026-12-04 发布为 `v0.2.1`；PR #28、#29、#30 已合入，PR #29 的 gitignore dry-run 修复包含在发布中。本文档只写实现计划，不包含代码。
 
 ## 1. 目标
 

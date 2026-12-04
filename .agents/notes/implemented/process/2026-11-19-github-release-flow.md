@@ -40,6 +40,8 @@ The first npm release needed a repeatable, auditable path from a tagged commit t
 - `pnpm test`, `pnpm typecheck` and `pnpm doc-sync` pass.
 - The `v0.1.1` tag run (`45116029166`) passed. The publish job skipped `npm publish` because `@saydone/dab@0.1.1` already existed and created the [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.1.1).
 - The `v0.1.2` tag run (`45387402531`) passed end-to-end after the Trusted Publisher and `npm-release` environment were configured: verify passed, the publish job was approved, npm published `0.1.2` with provenance, and the [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.1.2) was created. npm now serves `0.1.2` as latest.
+- The `v0.2.0` tag run (`46604672576`) passed end-to-end: verify passed, the publish job was approved, npm published `0.2.0` with provenance, and the [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.2.0) was created.
+- The `v0.2.1` tag run (`47299450530`) passed end-to-end: verify passed, the publish job was approved, npm published `0.2.1` with provenance, and the [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.2.1) was created. npm serves `0.2.1` as latest.
 
 ## Related
 
