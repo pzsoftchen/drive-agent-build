@@ -145,7 +145,7 @@ node scripts/dab-check.mjs --json
 - scanner 检测到但配置省略的必需命令是 `verification.command-missing`，即 error。
 - 未解析命令是 `verification.command-needs-config`，会让 `--strict` 失败的 warning；runner 报告 `CONFIG`。
 - 被修改、无版本和较新的 runner 或快照会保留并保持非 strict：`verification.runner-modified`、`runner-unversioned`、`runner-newer`、`snapshot-modified`、`snapshot-unversioned` 和 `snapshot-newer`。
-- 缺少 CI 引用是 `verification.ci-missing`，非 strict。完全没有命令是 `verification.commands-empty`，非 strict。
+- 缺少 CI 引用是 `verification.ci-missing`，非 strict，并提供加入 runner 的 next action。GitHub workflow 引用了 DAB，但没有 `push`/`pull_request`/`merge_group` trigger 时是 `verification.ci-manual-only`，在 strict 下失败。完全没有命令是 `verification.commands-empty`，非 strict。
 - `Verification` 组增加一行 `change`。没有 `change` 的配置报告 `SKIP: change gate off` 并保持非 strict；有效配置报告 `mode`、checks 和 base。无效的 `change` 段是 `verification.config-invalid`。Detect 从不执行 `git diff`。
 - 受管门禁路径不是普通文件或会逃逸项目时，`verification.artifact-path` 是 error；planning 和写入之间文件被并发修改时，`verification.artifact-concurrent-change` 是 normalize 阶段的 warning。
 - `verification.starter-invalid` 表示 scanner 默认值生成了无效 starter；应作为 DAB bug 报告。

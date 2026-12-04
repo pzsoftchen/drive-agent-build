@@ -1,5 +1,6 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { parse as parseYaml } from 'yaml';
 import { governanceIgnoredPaths, governanceUncheckedPaths, resolveGateChangeConfig } from '../core/change-gate.ts';
 import type { Diagnostic, DiagnosticSeverity } from '../core/diagnostics.ts';
 import { readTextFile } from '../core/fs-atomic.ts';
@@ -259,11 +260,12 @@ const CI_FILE_CANDIDATES = [
 ] as const;
 
 const WORKFLOW_DIR = '.github/workflows';
-const RUNNER_REFERENCE = 'dab-check';
+const RUNNER_REFERENCE = /dab-check|@saydone\/dab|dab detect/;
+const AUTOMATED_TRIGGERS = new Set(['push', 'pull_request', 'merge_group']);
 
 async function fileReferencesRunner(root: string, relative: string): Promise<boolean> {
   try {
-    return (await readTextFile(join(root, relative))).includes(RUNNER_REFERENCE);
+    return RUNNER_REFERENCE.test(await readTextFile(join(root, relative)));
   } catch {
     // CI wiring is advisory: an unreadable provider file simply does not
     // prove the runner is wired. The missing report stays a warning.
@@ -276,10 +278,45 @@ async function fileReferencesRunner(root: string, relative: string): Promise<boo
  * provider-neutral: GitHub Actions is one candidate among several, and no CI
  * file is required or generated.
  */
-async function findCiWiring(root: string): Promise<string | undefined> {
+interface CiWiring {
+  file: string;
+  manualOnly: boolean;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function workflowManualOnly(text: string): boolean {
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(text);
+  } catch {
+    // An unparseable provider file cannot prove an automated trigger; keep it
+    // out of the strict-only manual diagnosis.
+    return false;
+  }
+  if (!isRecord(parsed) || !Object.prototype.hasOwnProperty.call(parsed, 'on')) {
+    return true;
+  }
+  const on = parsed.on;
+  let triggers: string[];
+  if (typeof on === 'string') {
+    triggers = [on];
+  } else if (Array.isArray(on)) {
+    triggers = on.filter((item): item is string => typeof item === 'string');
+  } else if (isRecord(on)) {
+    triggers = Object.keys(on);
+  } else {
+    triggers = [];
+  }
+  return !triggers.some((trigger) => AUTOMATED_TRIGGERS.has(trigger));
+}
+
+async function findCiWiring(root: string): Promise<CiWiring | undefined> {
   for (const file of CI_FILE_CANDIDATES) {
     if (await fileReferencesRunner(root, file)) {
-      return file;
+      return { file, manualOnly: false };
     }
   }
 
@@ -292,13 +329,25 @@ async function findCiWiring(root: string): Promise<string | undefined> {
   } catch {
     names = [];
   }
+  let manual: CiWiring | undefined;
   for (const name of names) {
     const relative = `${WORKFLOW_DIR}/${name}`;
-    if (await fileReferencesRunner(root, relative)) {
-      return relative;
+    if (!(await fileReferencesRunner(root, relative))) {
+      continue;
     }
+    let text: string;
+    try {
+      text = await readTextFile(join(root, relative));
+    } catch {
+      continue;
+    }
+    const wiring = { file: relative, manualOnly: workflowManualOnly(text) };
+    if (!wiring.manualOnly) {
+      return wiring;
+    }
+    manual ??= wiring;
   }
-  return undefined;
+  return manual;
 }
 
 function commandNeedsConfig(
@@ -634,9 +683,9 @@ export async function inspectVerification(input: {
     diagnostics.push(...changeInspection.diagnostics);
   }
 
-  const ciFile = await findCiWiring(input.root);
+  const ciWiring = await findCiWiring(input.root);
   let ciEntry: ChecklistEntry;
-  if (ciFile === undefined) {
+  if (ciWiring === undefined) {
     diagnostics.push({
       code: 'verification.ci-missing',
       severity: 'warning',
@@ -650,13 +699,29 @@ export async function inspectVerification(input: {
       // The human checklist shows the detail, so the repair command belongs
       // here rather than only in the JSON diagnostics hint.
       detail: 'no CI call; add node scripts/dab-check.mjs --strict to a CI workflow',
+      next: 'add node scripts/dab-check.mjs --strict to CI',
+    };
+  } else if (ciWiring.manualOnly) {
+    diagnostics.push({
+      code: 'verification.ci-manual-only',
+      severity: 'warning',
+      file: ciWiring.file,
+      message: `${ciWiring.file} calls DAB but has no push/pull_request/merge_group trigger`,
+      hint: 'Add a push, pull_request or merge_group trigger so the DAB gate runs automatically.',
+    });
+    ciEntry = {
+      group: 'Verification',
+      label: CI_LABEL,
+      status: 'warn',
+      detail: `${ciWiring.file}; manual-only trigger`,
+      next: `add a push, pull_request or merge_group trigger to ${ciWiring.file}`,
     };
   } else {
     ciEntry = {
       group: 'Verification',
       label: CI_LABEL,
       status: 'ok',
-      detail: ciFile,
+      detail: ciWiring.file,
     };
   }
 

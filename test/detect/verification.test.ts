@@ -248,10 +248,10 @@ const GOVERNANCE_IGNORE_CONFIG = `${NODE_CONFIG}  change:
       - .gitignore
 `;
 
-async function wireCi(path = CI_PATH): Promise<void> {
+async function wireCi(path = CI_PATH, triggers = 'push'): Promise<void> {
   await write(
     path,
-    'gate:\n  script:\n    - node scripts/dab-check.mjs --strict\n',
+    `on: ${triggers}\nsteps:\n  - run: node scripts/dab-check.mjs --strict\n`,
   );
 }
 
@@ -802,6 +802,57 @@ describe('inspectVerification', () => {
     expect(strictWouldFail(result)).toBe(false);
   });
 
+  it('reports manual-only GitHub workflows as strict-fatal CI gaps', async () => {
+    await scaffold(nodeScan(), NODE_CONFIG);
+    await wireCi(CI_PATH, 'workflow_dispatch');
+
+    const result = await inspect(nodeScan());
+
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'verification.ci-manual-only',
+      severity: 'warning',
+      file: CI_PATH,
+    }));
+    expect(rows(result, 'CI')).toEqual([
+      expect.objectContaining({ status: 'warn', next: expect.stringContaining('push') }),
+    ]);
+    expect(strictWouldFail(result)).toBe(true);
+  });
+
+  it('accepts push, pull_request and merge_group workflows', async () => {
+    for (const trigger of ['push', 'pull_request', 'merge_group']) {
+      await scaffold(nodeScan(), NODE_CONFIG);
+      await wireCi(CI_PATH, trigger);
+      const result = await inspect(nodeScan());
+      expect(codes(result)).not.toContain('verification.ci-manual-only');
+      expect(rows(result, 'CI')).toEqual([
+        expect.objectContaining({ status: 'ok', detail: CI_PATH }),
+      ]);
+    }
+  });
+
+  it('parses .yaml workflow extensions', async () => {
+    await scaffold(nodeScan(), NODE_CONFIG);
+    await wireCi('.github/workflows/ci.yaml', 'push');
+
+    const result = await inspect(nodeScan());
+
+    expect(codes(result)).not.toContain('verification.ci-missing');
+    expect(rows(result, 'CI')).toEqual([
+      expect.objectContaining({ status: 'ok', detail: '.github/workflows/ci.yaml' }),
+    ]);
+  });
+
+  it('treats schedule-only workflows as manual-only', async () => {
+    await scaffold(nodeScan(), NODE_CONFIG);
+    await wireCi(CI_PATH, 'schedule');
+
+    const result = await inspect(nodeScan());
+
+    expect(codes(result)).toContain('verification.ci-manual-only');
+    expect(strictWouldFail(result)).toBe(true);
+  });
+
   it('warns for missing CI without failing strict and accepts non-GitHub CI', async () => {
     await scaffold(nodeScan(), NODE_CONFIG);
 
@@ -813,7 +864,7 @@ describe('inspectVerification', () => {
     expect(rows(missing, 'CI')).toEqual([
       expect.objectContaining({ status: 'warn' }),
     ]);
-    expect(rows(missing, 'CI')[0]?.next).toBeUndefined();
+    expect(rows(missing, 'CI')[0]?.next).toContain('node scripts/dab-check.mjs --strict');
     expect(VERIFICATION_NON_STRICT_WARNING_CODES.has('verification.ci-missing')).toBe(true);
     expect(strictWouldFail(missing)).toBe(false);
 

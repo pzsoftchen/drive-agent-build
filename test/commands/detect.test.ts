@@ -844,7 +844,7 @@ gates:
     await writeProjectFile(
       project.root,
       '.github/workflows/ci.yml',
-      'steps:\n  - run: node scripts/dab-check.mjs --strict\n',
+      'on: push\nsteps:\n  - run: node scripts/dab-check.mjs --strict\n',
     );
 
     const result = await detectProject(detectOptions(project));
@@ -1228,7 +1228,10 @@ describe('runDetect', () => {
     ]));
     expect(payload.score.ok).toBeGreaterThan(0);
     expect(payload.score.total).toBeGreaterThanOrEqual(payload.score.ok);
-    expect(payload.nextActions).toEqual(['dab normalize']);
+    expect(payload.nextActions).toEqual([
+      'dab normalize',
+      'add node scripts/dab-check.mjs --strict to CI',
+    ]);
     expect(payload.agentActions).toContainEqual(expect.objectContaining({
       action: 'dab normalize',
       kind: 'command',
@@ -1376,7 +1379,9 @@ describe('runDetect', () => {
     expect(result.checklist).toEqual(expect.arrayContaining([
       expect.objectContaining({ group: 'Instructions', label: 'CLAUDE.md', status: 'error' }),
     ]));
-    expect(result.nextActions).toEqual([]);
+    expect(result.nextActions).toEqual([
+      'add node scripts/dab-check.mjs --strict to CI',
+    ]);
   });
 
   it('reports superpowers as OK when the recommended plugin is enabled', async () => {

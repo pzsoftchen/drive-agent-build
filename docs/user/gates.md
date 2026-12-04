@@ -145,7 +145,7 @@ The `change` gate is an optional fourth dimension. It compares changed paths wit
 - A required command that the scanner detects but the config omits is `verification.command-missing`, an error.
 - An unresolved command is `verification.command-needs-config`, a warning that fails `--strict`; the runner reports `CONFIG`.
 - Modified, unversioned and newer runner or snapshot files are preserved and stay non-strict: `verification.runner-modified`, `runner-unversioned`, `runner-newer`, `snapshot-modified`, `snapshot-unversioned` and `snapshot-newer`.
-- A missing CI reference is `verification.ci-missing`, non-strict. No commands at all is `verification.commands-empty`, non-strict.
+- A missing CI reference is `verification.ci-missing`, non-strict, with a next action to add the runner. A GitHub workflow that references DAB but has no `push`/`pull_request`/`merge_group` trigger is `verification.ci-manual-only`, which is strict-fatal. No commands at all is `verification.commands-empty`, non-strict.
 - The `Verification` group adds one `change` row. A config without `change` reports `SKIP: change gate off` and stays non-strict; a valid config reports `mode`, checks and base. An invalid `change` section is `verification.config-invalid`. Detect never executes `git diff`.
 - `verification.artifact-path` is an error when a managed gate path is not a regular file or would escape the project; `verification.artifact-concurrent-change` is a normalize-time warning when a file changed between planning and writing.
 - `verification.starter-invalid` means scanner defaults produced an invalid starter; report it as a DAB bug.
