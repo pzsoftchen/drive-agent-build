@@ -244,7 +244,7 @@ next: use dab-architecture-writing
 dab normalize [--dry-run] [--fix] [--json]
 ```
 
-规划或应用 authored source adoption、Claude import、缺失的 documentation 和 authoring skills、受管 authoring-skill 更新、project 门禁产物、投影修复、`.claude/CLAUDE.md` 指令产物、`.claude/settings.json`、`dab.yaml` 生成记录和 `.gitignore`。它在写入 target 输出前预检每个启用的 target；一个 target 失败会阻止所有 target 写入。`--fix` 会在替换前把非 import 的冲突路径备份到 `.dab/backups/`。
+规划或应用 authored source adoption、Claude import、缺失的 documentation 和 authoring skills、受管 authoring-skill 更新、项目门禁产物、投影修复、`.claude/CLAUDE.md` 指令产物、`.claude/settings.json`、`dab.yaml` 生成记录和 `.gitignore`。它在写入 target 输出前预检每个启用的 target；一个 target 失败会阻止所有 target 写入。`--dry-run` 会在 managed block 将被创建或更新时报告 `gitignore.changed`，但不写入文件。`--fix` 会在替换前把非 import 的冲突路径备份到 `.dab/backups/`。
 
 - Project normalize 创建缺失的门禁产物，更新未修改的较旧 runner 或过期快照，并保留被修改、无版本或较新的生成文件且产生 warning。它把运行中的 DAB 版本写入 `dab.yaml.generated.dabVersion`；当运行中的 DAB 更旧时拒绝降级生成物。在 uninitialized/partial adoption 中，dry-run 和 apply 都会预检已有的未管理 `.claude/settings.json`。Minimal adoption 使用不引用 full-profile rules/skills 的 AGENTS 模板。无效门禁配置会阻止所有写入。见[项目门禁](gates.zh.md)。
 

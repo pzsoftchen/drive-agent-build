@@ -17,6 +17,7 @@ English | [中文](CHANGELOG.zh.md)
 - Added multi-command gate entries. `code.commands.<dimension>.command` accepts a non-empty string array; the runner executes every command with stable names such as `test[0]`, and optional `timeoutMs` is a total dimension budget with `TIMEOUT`/`SKIP` results. Single-command, `null` and `xcodebuild` configs remain compatible.
 - Added project-scope `adoption.source-untracked`: authored DAB source that is untracked or gitignored is reported by `detect` and fails `--strict`, because a clean CI checkout would not see it. Non-git projects report `adoption.git-unavailable` info.
 - Added gate result semantics: `GATE RESULT PASS (warnings)` when non-strict check/advisory warnings exist, a top-level JSON `status` (`pass`, `pass-with-warnings`, `fail`, `skip`), per-gate `mode`, `enforced` and `warnings`, and `TIMEOUT` for budget-exhausted commands. Exit codes remain `0`/`1`/`2`.
+- Fixed `dab normalize --dry-run` to report a planned `.gitignore` managed-block change through `gitignore.changed` instead of always returning `false`; the apply path already updated the file.
 - Updated release/roadmap status for v0.2.0 and clarified that the L3 evidence gate remains pending real harness runs and human review.
 - No new CLI command, schema or runtime capability.
 

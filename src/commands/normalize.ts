@@ -14,7 +14,12 @@ import { ExitCode } from '../core/exit-codes.ts';
 import { DAB_VERSION } from '../core/version.ts';
 import { checkDabVersion, readGateSnapshotVersion } from '../core/version-contract.ts';
 import { lstatOrNull, readTextFile } from '../core/fs-atomic.ts';
-import { DAB_GITIGNORE_ENTRIES, ensureGitignoreBlock } from '../core/gitignore.ts';
+import {
+  DAB_GITIGNORE_ENTRIES,
+  ensureGitignoreBlock,
+  gitignoreMarkersError,
+  inspectGitignoreBlock,
+} from '../core/gitignore.ts';
 import { contractJson, stableJson } from '../core/json.ts';
 import {
   assertRealPathInsideRoot,
@@ -384,6 +389,23 @@ function compatShimAction(targets: readonly TargetNormalizeResult[]): string {
   return claudeTargetResult(targets)?.instructions?.action ?? 'none';
 }
 
+async function plannedGitignore(
+  root: string,
+  scope: Scope,
+): Promise<NormalizeResult['gitignore']> {
+  if (scope === 'global') {
+    return { changed: false, path: '' };
+  }
+  const inspection = await inspectGitignoreBlock(root, DAB_GITIGNORE_ENTRIES);
+  if (inspection.state === 'markers') {
+    throw gitignoreMarkersError();
+  }
+  return {
+    changed: inspection.state !== 'current',
+    path: toPosix(relative(root, inspection.path)),
+  };
+}
+
 function blockedResult(
   root: string,
   scope: Scope,
@@ -714,7 +736,7 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
         settings: emptySettings(),
         shimAction: 'none',
         backups: importPreview.backups,
-        gitignore: { changed: false, path: '' },
+        gitignore: await plannedGitignore(root, scope),
         manifestUpdated: false,
         adoption: {
           ...adoption,
@@ -1019,6 +1041,7 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
 
   if (options.dryRun === true) {
     const targets = plans.map((plan) => targetResult(plan));
+    const gitignore = await plannedGitignore(root, paths.scope);
     return {
       ok: true,
       root,
@@ -1035,10 +1058,7 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
       settings: topLevelSettings(targets),
       shimAction: compatShimAction(targets),
       backups: importPreview.backups,
-      gitignore: {
-        changed: false,
-        path: paths.scope === 'global' ? '' : '.gitignore',
-      },
+      gitignore,
       manifestUpdated,
       ...adoptionExtras({
         ...adoption,

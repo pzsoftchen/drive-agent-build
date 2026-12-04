@@ -17,6 +17,7 @@
 - 新增多命令 gate 条目。`code.commands.<dimension>.command` 接受非空字符串数组；runner 以 `test[0]` 等稳定名称执行每条命令，可选 `timeoutMs` 是该维度的总预算，并产生 `TIMEOUT`/`SKIP` 结果。单命令、`null` 和 `xcodebuild` 配置保持兼容。
 - 新增 project-scope `adoption.source-untracked`：未跟踪或 gitignored 的 authored DAB source 会被 `detect` 报告，并让 `--strict` 失败，因为干净的 CI checkout 看不到它。非 git 项目报告 `adoption.git-unavailable` info。
 - 新增 gate 结果语义：存在非 strict 的 check/advisory warning 时输出 `GATE RESULT PASS (warnings)`；JSON 增加顶层 `status`（`pass`、`pass-with-warnings`、`fail`、`skip`），以及每个 gate 的 `mode`、`enforced`、`warnings`；预算耗尽的命令报告 `TIMEOUT`。退出码仍为 `0`/`1`/`2`。
+- 修复 `dab normalize --dry-run` 的 `.gitignore` 计划：managed block 创建或更新时 `gitignore.changed` 不再始终返回 `false`；实际 apply 原本已会更新文件。
 - 更新 v0.2.0 的发布/roadmap 状态，并明确 L3 evidence gate 仍待真实 harness 运行和人工 review。
 - 不新增 CLI command、schema 或 runtime 能力。
 
