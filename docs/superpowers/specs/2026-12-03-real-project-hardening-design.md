@@ -29,6 +29,10 @@
 6. 保持 0.2.1 发布边界：L3 evidence gate 仍 pending。
 7. 让已 adoption 项目的常规升级保持为一次 `dab normalize`；清理重跑只用于未提交或 dev link 的例外。
 8. 让 `dab init` 生成的 change base 在本地 git、无 remote、无 git 项目中可解析或显式关闭。
+9. 让治理配置只进入 `notes` 时可见并阻断（G1）。
+10. 区分 CI missing 和 manual-only，并为 CI 缺失提供可执行 next（G2）。
+11. 聚合 untracked DAB source 并给出 next action（G3）。
+12. 保证 dry-run/apply 和 minimal adoption 模板在首次 adoption 时一致（G4）。
 
 ## 3. 非目标
 
@@ -75,9 +79,11 @@
 
 1. 非空 `DAB_BIN` 环境变量指向的可执行文件；设置后禁止回退。
 2. 项目本地 `node_modules/.bin/dab`（存在且可执行时）；不读取 PATH 中的裸 `dab`，避免全局 npm link 混入。
-3. `npx --yes @saydone/dab@<generated.dabVersion>`，固定到生成版本；不得使用无版本 `npx @saydone/dab`。
+3. `npx --yes @saydone/dab@<snapshot.dabVersion>`，固定到 snapshot 版本；不得使用无版本 `npx @saydone/dab`。manifest 版本由所选 DAB 的 `detect` 检查，不由 npx fallback 读取。
 
-runner 必须执行 `--version` 并解析出 semver，与 `generated.dabVersion`（以及 snapshot 版本）比较。二进制缺失、不可执行、版本无法解析、版本不一致、或固定版本 `npx` 的 404/网络失败都是 `CONFIG`，不执行 source gate。`DAB_BIN` 设置后即使项目本地也有 `dab`，也不得回退。
+runner 的 source gate 不把 snapshot 当作版本权威：manifest `generated.dabVersion` 才能触发 `dab.version-*` 诊断。runner 选择二进制后执行 `dab detect --strict`，由该 DAB 进程完成版本判断；snapshot 只用于在没有 `DAB_BIN`/本地依赖时选择固定版本的 `npx` fallback。
+
+二进制缺失、不可执行或固定版本 `npx` 的 404/网络失败是 `CONFIG`，不执行 gate。若 binary 版本与 manifest 不一致，`dab detect --strict` 负责报 `dab.version-older`/`dab.version-newer` 并让 source gate 失败。snapshot 落后且没有 `DAB_BIN`/本地依赖时，固定 snapshot 的 npx 可能运行旧版本并失败；此时先运行 `dab normalize`。`DAB_BIN` 设置后即使项目本地也有 `dab`，也不得回退。
 
 ### 5.4 文档和 skill
 
@@ -195,7 +201,7 @@ project scope 的 `dab detect` 或 source gate 检查 DAB authored source 是否
 
 规则：
 
-- 存在未跟踪或 gitignored 的 DAB source 时，报一个按 source root 聚合的 `adoption.source-untracked` warning；message 和 structured paths 列出全部路径和 `untracked`/`ignored` 原因。
+- 存在未跟踪或 gitignored 的 DAB source 时，报一个按 source root 聚合的 `adoption.source-untracked` warning；message 保留摘要，`diagnostic.details` 提供 `sourceRoot` 和 `paths: [{ path, state: 'untracked' | 'ignored' }]`，列出全部路径和原因。`Diagnostic` 的 `details` 是 additive 字段。
 - 该诊断只产生一个 next action：review/commit DAB authored source；`nextActions` 必须包含它并去重。
 - 检查使用 git 的 tracked/untracked/ignored 状态，不能只使用默认排除 ignored 的 untracked 列表。
 - `--strict` 提升为 FAIL；普通模式 WARN。
@@ -245,7 +251,7 @@ JSON 增加：
 
 - `generated.dabVersion` 是 additive 可选字段；旧 manifest 可解析，但 `--strict` 要求补齐。
 - `command` 的字符串、`null` 和 `xcodebuild` 形式不变；数组和 `timeoutMs` 是新增形式。
-- `change.governance-ignored`、`change.governance-unchecked`、`verification.ci-manual-only`、`adoption.source-untracked` 和 generated-path reference warning 是新增诊断，不改变既有成功路径。
+- `change.governance-ignored`、`change.governance-unchecked`、`verification.ci-manual-only`、`adoption.source-untracked` 和 `instructions.generated-reference` 是新增诊断，不改变既有成功路径。`Diagnostic.details` 是 additive 字段，用于 G3 的 structured source paths。
 - branch protection、CI 和 git 仍归项目所有；DAB 不自动修改。
 - 0.2.1 包含 G1–G4；G5 nested scanner 推迟到 0.3；不拆 0.2.2。`DAB_BIN` 不作为本地 pilot blocker，发布后 CI 使用正式版本或 tarball。
 - L3 evidence gate 仍 pending，不得用本次加固宣称 L3。
@@ -255,8 +261,8 @@ JSON 增加：
 
 ### 11.1 G2 CI 证据
 
-- `dab detect` 解析 `.github/workflows/*.yml` 的 `on` 和 job/step，识别包含 DAB 检查的 workflow。
-- workflow 有 DAB step，但 `on` 只有 `workflow_dispatch`/`workflow_call` 或其他非 `push`/`pull_request`/`merge_group` 触发器时，报 `verification.ci-manual-only` warning；`--strict` 失败。
+- `dab detect` 解析 `.github/workflows/*.yml` 和 `*.yaml` 的 `on` 和 job/step，识别包含 DAB 检查的 workflow；DAB step 匹配 `node scripts/dab-check.mjs`、`@saydone/dab` 或 `dab detect`。
+- workflow 有 DAB step，但 `on` 只有 `workflow_dispatch`/`workflow_call`/`schedule`/`workflow_run` 或其他非 `push`/`pull_request`/`merge_group` 触发器时，报 `verification.ci-manual-only` warning；`--strict` 失败。只有 `workflow_call` 的 reusable workflow 按 manual-only 处理，除非同一文件也声明自动化 trigger。
 - 没有 DAB step 时继续报 `verification.ci-missing`；两者都提供一个 next action：加入 `node scripts/dab-check.mjs --strict`。
 - `push`、`pull_request` 或 `merge_group` 触发且有 DAB step 时通过。
 - CI 仍归项目所有；DAB 不生成 workflow。
@@ -264,8 +270,8 @@ JSON 增加：
 ### 11.2 G4 首次 adoption 正确性
 
 - uninitialized/partial `dab normalize --dry-run` 也必须预检已有 `.claude/settings.json`；如果 apply 会以 `claude-settings.unmanaged` 阻断，dry-run 必须给出相同阻断诊断，不得返回干净的 `ok: true`。
-- minimal adoption 生成的 `AGENTS.md` 不得引用只有 full profile 才创建的 `.agents/rules/testing.md`、`.agents/rules/generated-files.md`、`feature-delivery` skill 等内容；选择简化模板或补齐文件。
-- `AGENTS.md` 引用 `.claude/` authored path 时报告 generated-path reference warning，hint 指向 `.agents/` 对应路径；不阻断 symlink 存在本身。
+- minimal adoption 固定使用简化 AGENTS 模板，只引用 minimal adoption 实际创建的文件和 skill；不得引用只有 full profile 才创建的 `.agents/rules/testing.md`、`.agents/rules/generated-files.md`、`feature-delivery` skill 等内容。full profile 使用完整模板。
+- `AGENTS.md` 引用 `.claude/` authored path 时报告 `instructions.generated-reference` warning，hint 指向 `.agents/` 对应路径；不阻断 symlink 存在本身。
 - 以上检查都只读；DAB 不自动修改 AGENTS 或项目规则。
 
 ## 12. 验收标准

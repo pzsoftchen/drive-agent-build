@@ -1,6 +1,6 @@
 # 0.2.1 真实项目加固实现计划
 
-状态：WS1–WS5 已实现；G1–G4 为 0.2.1 发布前待实现；G5 推迟到 0.3。Spec：[0.2.1 真实项目加固设计](../specs/2026-12-03-real-project-hardening-design.md) 已加入 G1–G4；待批准后实现。0.2.1 尚未 tag/publish；PR #28 已合入，PR #29 的 gitignore dry-run 修复作为 0.2.1 的一部分。本文档只写实现计划，不包含代码。
+状态：WS1–WS5 已实现；G1–G4 仍待实现；G5 推迟到 0.3。Spec：[0.2.1 真实项目加固设计](../specs/2026-12-03-real-project-hardening-design.md) 已加入 G1–G4；待批准后实现。0.2.1 尚未 tag/publish；PR #28 已合入，PR #29 的 gitignore dry-run 修复作为 0.2.1 的一部分。本文档只写实现计划，不包含代码。
 
 ## 1. 目标
 
@@ -61,10 +61,10 @@
 **决策草案**：
 
 - `dab.yaml.generated.dabVersion` 是项目级权威版本记录；`scripts/dab-gates.json.generated.dabVersion` 继续作为 gate snapshot 版本。snapshot 可暂时落后，由 normalize 更新，不单独视为冲突。
-- `scripts/dab-check.mjs` 的 `source` gate 使用 `DAB_BIN`、项目本地 `node_modules/.bin/dab` 或固定版本 `npx`，必须与 `generated.dabVersion` 和 snapshot 一致；不匹配返回 `CONFIG`（exit 2），不执行 source gate。
-- `DAB_BIN` 非空时禁止回退；项目本地二进制优先于固定版本 `npx`；PATH 中的裸 `dab` 不参与选择。
-- `dab detect` 增加 `dab.version-older`/`dab.version-newer`/`config.dab-version-missing`：低版本和缺失在 `--strict` 下失败，高版本 warning 且 `--strict` 失败。
-- `dab normalize` 在当前 DAB 低于任一生成版本时，写入前以 `dab.version-older` 失败，禁止静默降级；高版本允许升级并同步 snapshot。
+- `scripts/dab-check.mjs` 的 `source` gate 使用 `DAB_BIN`、项目本地 `node_modules/.bin/dab` 或固定版本 `npx`。source gate 不把 snapshot 当作版本权威，而是运行所选 binary 的 `dab detect --strict`，由它按 manifest 执行版本检查；snapshot 只在没有 DAB_BIN/本地依赖时决定 npx fallback 的版本。
+- 二进制缺失、不可执行或固定 npx 的 404/网络失败返回 `CONFIG`（exit 2），不执行 source gate。`DAB_BIN` 设置后不读取本地或 npx；项目本地二进制优先于 npx；PATH 中的裸 `dab` 不参与选择。
+- `dab detect` 增加 `dab.version-older`/`dab.version-newer`/`config.dab-version-missing`：低版本和缺失在 `--strict` 下失败，高版本 warning 且 `--strict` 失败。snapshot 落后不是 `dab detect` 的版本错误。
+- `dab normalize` 在当前 DAB 低于 manifest/生成版本时，写入前以 `dab.version-older` 失败，禁止静默降级；高版本允许升级并同步 snapshot。
 - 版本校验必须在 `prepareNormalizeAdoption` 之后、任何 adoption/practice/target 写入之前完成；失败时项目文件和备份保持不变。
 - 生成/更新 `AGENTS.md`、`dab-self-governance` skill 和 CI 文档时，使用固定版本或 `DAB_BIN`，不再推荐无版本 `npx @saydone/dab`。
 - 未发布版本只能通过 tarball、本地 `DAB_BIN` 或项目 toolchain 使用；文档不得把 npm link 当发布版本。
@@ -72,6 +72,7 @@
 **Files**：
 
 - `src/model/schemas.ts` / `src/model/types.ts` / `src/model/project-manifest.ts`
+- `src/core/version-contract.ts`
 - `src/init/gate-runner-template.ts`
 - `src/core/gate-artifacts.ts`
 - `src/detect/verification.ts`
@@ -85,13 +86,13 @@
 **测试**：
 
 - `dab init` 写入 `generated.dabVersion`；`dab normalize` 补齐缺失版本。
-- snapshot 版本落后于 manifest 时，`normalize` 更新 snapshot；不以冲突阻断正常升级。
+- snapshot 版本落后于 manifest 时，`normalize` 更新 snapshot；`detect` 不以 snapshot 落后阻断正常升级。
 - `DAB_BIN`、本地 `node_modules/.bin/dab` 和固定版本 `npx` 的优先级分别验证；`DAB_BIN` 设置后不回退到本地或 `npx`；PATH 中的裸 `dab` 不参与选择。
-- `DAB_BIN` 版本与 `generated.dabVersion`/snapshot 不一致 → gate source `CONFIG`/exit 2。
-- `DAB_BIN` 不可执行或 `--version` 无法解析 → `CONFIG`。
-- 固定版本 `npx` 的 404 或网络失败 → `CONFIG`，不执行 source gate。
-- 当前 DAB 低于生成版本 → `dab.version-older`，`--strict` 失败；`dab-check` source gate 也以 `CONFIG`/exit 2 失败。
-- 当前 DAB 高于生成版本 → `dab.version-newer` warning，`--strict` 失败。
+- snapshot 落后但 `DAB_BIN` 是匹配 manifest 的当前版本时，source gate 通过；source gate 不把 snapshot 当作版本权威。
+- snapshot 落后且没有 `DAB_BIN`/本地依赖时，固定 snapshot 的 npx 可能运行旧版本，`dab detect --strict` 必须以版本诊断失败；先 normalize 才能通过。
+- `DAB_BIN` 版本与 manifest 不一致 → source gate 的 `dab detect --strict` 失败；不是静默 PASS。
+- `DAB_BIN` 不可执行、二进制无法启动或固定版本 `npx` 404/网络失败 → `CONFIG`/exit 2，不执行 source gate。
+- 当前 DAB 低于生成版本 → `dab.version-older`，`--strict` 失败；当前高于生成版本 → `dab.version-newer` warning，`--strict` 失败。
 - 当前 DAB 等于生成版本 → 正常；版本缺失 → `config.dab-version-missing`，`--strict` 失败，`dab normalize` 补齐。
 - 版本诊断 hint 分别指向 `dab normalize` 或安装匹配/更高 DAB。
 - 当前 DAB 低于生成版本时 normalize 在写入前失败，不能降级；失败时 adoption、practice、target 和备份均无写入。
@@ -412,9 +413,14 @@ G1/G2 是 gate 可信度；G3/G4 是 adoption 正确性和可行动性。四组�
 本节不再保留开放问题；实现以 [spec](../specs/2026-12-03-real-project-hardening-design.md) 为准：
 
 - 版本记录在 `dab.yaml.generated.dabVersion`；snapshot 版本是生成物，可由 normalize 更新，不要求与 manifest 同步一致。
+- source gate 的 DAB binary 由 `DAB_BIN`/本地依赖/固定 snapshot npx 选择；选中 binary 执行 `dab detect --strict`，由 manifest 完成版本检查；snapshot 落后不是 detect 版本错误。
 - 当前 DAB 低于或高于生成版本时 `--strict` 失败；普通模式给出明确诊断；旧 DAB 的 normalize 在写入前失败，不能降级。
 - `DAB_BIN` 非空不回退；项目本地 `node_modules/.bin/dab` 优先于固定版本 npx；PATH 裸 `dab` 不参与选择。
 - 治理路径使用固定集合 `change.governance-ignored`，包含 `AGENTS.md`、docs practice files、`.agents`、`.github`、`dab.yaml`、`.gitignore` 和 gate scripts；required FAIL，check/advisory WARN，`--strict` FAIL。`ignore` 优先于 `paths`。
+- G1：starter 默认分类治理配置；治理路径只进 notes 报 `change.governance-unchecked`；default ignore 不隐藏治理配置。
+- G2：CI missing/manual-only 都必须有 next；manual-only `--strict` FAIL。
+- G3：`adoption.source-untracked` 聚合为一条并带 next。
+- G4：dry-run/apply settings 阻断一致；minimal AGENTS 无死引用；`.claude` authored path 报 `instructions.generated-reference`。
 - 多命令使用 `command: string | string[] | null`，保留 `xcodebuild`；数组命令名为 `dimension[index]`；`timeoutMs` 是维度总预算。
 - 非 git 项目报 `adoption.git-unavailable` info，不伪造已跟踪。
 - 未跟踪或 gitignored DAB source 使用 `adoption.source-untracked` warning，`--strict` FAIL。
@@ -455,13 +461,13 @@ G1/G2 是 gate 可信度；G3/G4 是 adoption 正确性和可行动性。四组�
 
 #### G1：治理变化可信度（0.2.1）
 
-合并原 WS9/WS12 和 governance ignore 的延伸：
+合并前期 pilot 治理忽略反馈：
 
 - 首次 starter 的 `change.paths.code` 默认包含治理配置路径；
 - `.agents/notes/**` 仍属于 notes，不算治理配置；
 - 治理配置只命中 `change.paths.notes` 时报告 `change.governance-unchecked`；
 - `required` error；`check`/`advisory` warning；`--strict` fail；
-- 从 `DEFAULT_CHANGE_IGNORE` 移除 `dab.yaml`、gate scripts 等治理路径的默认隐藏；
+- 从 `DEFAULT_CHANGE_IGNORE` 移除 `dab.yaml`、`scripts/dab-check.mjs`、`scripts/dab-gates.json`、`.agents/skills/dab-*/**` 等治理路径的默认隐藏；
 - 保留项目显式分类权力，但分类不能绕过检查；
 - 测试：starter、notes-only、default-ignore、required/strict。
 
@@ -469,41 +475,45 @@ Spec 已加入该组；待批准后实现。
 
 #### G2：CI 证据可信度（0.2.1）
 
-合并原 WS11 和 WS16 的 CI next action：
+合并前期 pilot 的 CI next action 反馈：
 
-- 解析 `.github/workflows/*.yml` 的 `on` 和 job/step；
-- 有 DAB step 但只有 `workflow_dispatch`/`workflow_call`：`verification.ci-manual-only` warning；`--strict` fail；
+- 解析 `.github/workflows/*.yml` 和 `*.yaml` 的 `on` 和 job/step；
+- DAB step 识别 `node scripts/dab-check.mjs`、`@saydone/dab` 或 `dab detect`；
+- 有 DAB step 但没有 `push`/`pull_request`/`merge_group`（`workflow_dispatch`、`workflow_call`、`schedule`、`workflow_run` 等）：`verification.ci-manual-only` warning；`--strict` fail；
 - 没有 DAB step：`verification.ci-missing`；
 - 两者都必须有 next：加入 `node scripts/dab-check.mjs --strict`；
-- 支持 `push`/`pull_request`/`merge_group`；
-- 测试：manual-only、push、pull_request、missing。
+- 支持 `push`/`pull_request`/`merge_group`；只有 `workflow_call` 的文件按 manual-only 处理，除非它同时显式声明 push/pull_request/merge_group；
+- trigger truth table：`push`/`pull_request`/`merge_group` = automated；只有 `workflow_dispatch`/`workflow_call`/`schedule`/`workflow_run` = manual-only；无 DAB step = missing；
+- 测试：manual-only、push、pull_request、merge_group、schedule、`.yaml`、missing。
 
 Spec 已加入该组；待批准后实现。
 
 #### G3：adoption source 可行动性（0.2.1）
 
-合并原 WS10 和 WS16 的 source next action：
+合并前期 pilot 的 source next action 反馈：
 
 - 将 `adoption.source-untracked` 按 source root 聚合成一条诊断；
-- structured paths 列出文件；
-- next 指向 review/commit DAB source；
+- 扩展 `Diagnostic.details`（additive）/detect JSON，提供 `details.sourceRoot` 和 `details.paths: [{ path, state: 'untracked' | 'ignored' }]`，message 只保留摘要；
+- next 指向 review/commit DAB source，并加入 `nextActions` 去重结果；
 - `--strict` 仍失败；
-- 测试：多路径、忽略路径、非 git info。
+- 测试：多路径、忽略路径、非 git info、next action。
+
+Spec 已加入该组；待批准后实现。
 
 #### G4：首次 adoption 正确性（0.2.1）
 
-合并原 WS13/WS14/WS15：
+合并前期 pilot 的首次 adoption 反馈：
 
 - uninitialized dry-run 也预检 `.claude/settings.json`，与 apply 的 `claude-settings.unmanaged` 一致；
-- minimal adoption 的 AGENTS 不引用 full-profile 才存在的 rules/skills；
-- `AGENTS.md` 引用 `.claude/` authored path 时给 warning，指向 `.agents/`；
+- minimal adoption 固定使用简化 AGENTS 模板，只引用 minimal adoption 实际创建的文件和 skill；full profile 才引用 full-profile rules/skills；
+- `AGENTS.md` 引用 `.claude/` authored path 时给 `instructions.generated-reference` warning，指向 `.agents/`；
 - 测试：dry-run/apply parity、minimal dead references、generated-path reference。
 
 Spec 已加入该组；待批准后实现。
 
 #### G5：嵌套项目 scanner（0.3）
 
-合并原 WS8：
+合并前期 pilot 的 nested scanner 反馈：
 
 - 识别嵌套 `src/ios/Minis.xcodeproj`、`src/android/gradlew`；
 - 或明确报告 `scan.nested-stack-unresolved`；
