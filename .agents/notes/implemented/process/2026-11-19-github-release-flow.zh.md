@@ -40,6 +40,8 @@ Status: implemented
 - `pnpm test`、`pnpm typecheck` 和 `pnpm doc-sync` 通过。
 - `v0.1.1` tag run（`45116029166`）通过。publish job 跳过了 `npm publish`，因为 `@saydone/dab@0.1.1` 已存在，并创建了 [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.1.1)。
 - `v0.1.2` tag run（`45387402531`）在配置 Trusted Publisher 和 `npm-release` environment 后端到端通过：verify 通过，publish job 获得批准，npm 以 provenance 发布 `0.1.2`，并创建了 [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.1.2)。npm 现在以 `0.1.2` 作为 latest。
+- `v0.2.0` tag run（`46604672576`）端到端通过：verify 通过，publish job 获得批准，npm 以 provenance 发布 `0.2.0`，并创建了 [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.2.0)。
+- `v0.2.1` tag run（`47299450530`）端到端通过：verify 通过，publish job 获得批准，npm 以 provenance 发布 `0.2.1`，并创建了 [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.2.1)。npm 以 `0.2.1` 作为 latest。
 
 ## 相关
 
