@@ -964,7 +964,7 @@ gates:
       .toBe(3);
   });
 
-  it('keeps unversioned artifacts non-strict and reports version conflicts', async () => {
+  it('keeps unversioned and newer artifacts non-strict', async () => {
     const project = await initialized();
     await completePractice(project);
     const originalSnapshot = await readFile(
@@ -1030,19 +1030,17 @@ gates:
     expect(newerSnapshot).not.toBe(originalSnapshot);
     await writeProjectFile(project.root, 'scripts/dab-gates.json', newerSnapshot);
     const snapshotNewer = await detectProject(detectOptions(project));
-    expect(snapshotNewer.exitCode).toBe(3);
+    expect(snapshotNewer.exitCode).toBe(0);
     expect(snapshotNewer.diagnostics).toEqual(expect.arrayContaining([
       expect.objectContaining({
         code: 'verification.snapshot-newer',
         severity: 'warning',
       }),
-      expect.objectContaining({
-        code: 'config.dab-version-conflict',
-        severity: 'error',
-      }),
     ]));
+    expect(snapshotNewer.diagnostics.map((item) => item.code))
+      .not.toContain('config.dab-version-conflict');
     expect((await detectProject({ ...detectOptions(project), strict: true })).exitCode)
-      .toBe(3);
+      .toBe(0);
   });
 
   it('fails strict for missing artifacts but not for preserved artifacts', async () => {

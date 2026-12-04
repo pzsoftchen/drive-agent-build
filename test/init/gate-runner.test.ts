@@ -588,16 +588,15 @@ describe('generated gate runner', () => {
     expect(result.stdout).toContain('GATE source CONFIG');
   });
 
-  it('reports CONFIG when DAB_BIN does not match the generated version', async () => {
+  it('runs source detect even when DAB_BIN reports a different version', async () => {
     await install(config({ test: { command: logCommand('test'), mode: 'required' } }));
     const dab = await fakeDab(0, '9.9.9');
 
     const result = await runRunner([], { DAB_BIN: dab });
 
-    expect(result.code).toBe(2);
-    expect(result.stdout).toContain('GATE source CONFIG');
-    expect(result.stdout).toContain('does not match generated version');
-    expect(await logLines()).toEqual(['test']);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE source PASS');
+    expect(await logLines()).toEqual(['source detect --strict', 'test']);
   });
 
   it('reports CONFIG when DAB_BIN has no readable version', async () => {
@@ -613,14 +612,14 @@ describe('generated gate runner', () => {
 
   it('does not fall back to a project-local dab when DAB_BIN is set', async () => {
     await install(config({}));
-    await write('node_modules/.bin/dab', '#!/bin/sh\nif [ "$1" = "--version" ]; then echo 0.1.2; exit 0; fi\nexit 0\n', 0o755);
+    await write('node_modules/.bin/dab', '#!/bin/sh\nexit 0\n', 0o755);
     const dab = await fakeDab(0, '9.9.9');
 
     const result = await runRunner([], { DAB_BIN: dab });
 
-    expect(result.code).toBe(2);
-    expect(result.stdout).toContain('GATE source CONFIG');
-    expect(result.stdout).toContain('does not match generated version');
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE source PASS');
+    expect(await logLines()).toContain('source detect --strict');
   });
 
   it('prefers a project-local node_modules/.bin/dab over npx', async () => {

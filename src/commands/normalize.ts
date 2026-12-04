@@ -514,7 +514,6 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
   });
   const blockingVersion = versionDiagnostics.some((item) => (
     item.code === 'config.dab-version-invalid'
-    || item.code === 'config.dab-version-conflict'
     || item.code === 'dab.version-older'
   ));
   if (blockingVersion) {

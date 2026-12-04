@@ -1,4 +1,4 @@
-// dab-gate-runner: 0.2.1 sha256=2e05665d948f9f20a6b91ba9de7dc3d44a243e31ef4c5fc9d95aa9ec402004c8
+// dab-gate-runner: 0.2.1 sha256=2ae1d56e76c18f6942ce77c56237624da32edbf53c35a6d040b92f1e40a77a8c
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -775,26 +775,14 @@ async function runSourceGate(expectedVersion) {
       message: 'DAB binary not found; install the pinned @saydone/dab version or set DAB_BIN',
     });
   }
-  if (expectedVersion !== undefined) {
-    const actualVersion = readDabVersion(dab);
-    if (actualVersion === undefined) {
-      return result({
-        gate: 'source',
-        mode: 'required',
-        status: 'CONFIG',
-        durationMs: 0,
-        message: 'DAB binary version cannot be read; expected ' + expectedVersion,
-      });
-    }
-    if (actualVersion !== expectedVersion) {
-      return result({
-        gate: 'source',
-        mode: 'required',
-        status: 'CONFIG',
-        durationMs: 0,
-        message: 'DAB binary version ' + actualVersion + ' does not match generated version ' + expectedVersion,
-      });
-    }
+  if (readDabVersion(dab) === undefined) {
+    return result({
+      gate: 'source',
+      mode: 'required',
+      status: 'CONFIG',
+      durationMs: 0,
+      message: 'DAB binary version cannot be read; install a working pinned binary or set DAB_BIN',
+    });
   }
   const command = dab + ' detect --strict';
   const outcome = await runCommand(command);

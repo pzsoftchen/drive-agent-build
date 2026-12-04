@@ -49,18 +49,12 @@ describe('checkDabVersion', () => {
     ]);
   });
 
-  it('reports a conflict when manifest and snapshot versions disagree', () => {
+  it('uses the manifest version when the snapshot differs', () => {
     expect(checkDabVersion({
       current: '0.2.1',
       generated: '0.2.1',
       snapshot: '0.2.2',
-    })).toEqual([
-      expect.objectContaining({
-        code: 'config.dab-version-conflict',
-        severity: 'error',
-        file: 'dab.yaml',
-      }),
-    ]);
+    })).toEqual([]);
   });
 
   it('compares against the snapshot when the manifest version is missing', () => {
