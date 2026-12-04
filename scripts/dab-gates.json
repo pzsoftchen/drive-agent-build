@@ -2,7 +2,7 @@
   "version": 1,
   "generated": {
     "dabVersion": "0.2.1",
-    "sha256": "b08f3902f664f1d4fcd67456a88444f029a0e3da4d8724b83aebf98aef429230"
+    "sha256": "73638f27a31a457c659267ee5964c7f79f47d59bbba02ed4245abad5838054ea"
   },
   "gates": {
     "source": {
@@ -45,7 +45,11 @@
           "server/**",
           ".github/**",
           "**/package.json",
-          ".agents/gates.yaml"
+          ".agents/**",
+          ".gitignore",
+          "dab.yaml",
+          "scripts/dab-check.mjs",
+          "scripts/dab-gates.json"
         ],
         "tests": [
           "**/test/**",
@@ -73,10 +77,6 @@
         "**/dist/**",
         "**/build/**",
         "**/node_modules/**",
-        "scripts/dab-check.mjs",
-        "scripts/dab-gates.json",
-        ".agents/skills/dab-*/**",
-        "dab.yaml",
         "pnpm-lock.yaml",
         "package-lock.json",
         "yarn.lock",

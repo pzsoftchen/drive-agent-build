@@ -225,6 +225,18 @@ gates:
     mode: check
 `;
 
+const GOVERNANCE_NOTES_CONFIG = `${NODE_CONFIG}  change:
+    mode: advisory
+    checks:
+      - tests
+      - docs
+    base: main
+    paths:
+      notes:
+        - .agents/**
+        - .gitignore
+`;
+
 const GOVERNANCE_IGNORE_CONFIG = `${NODE_CONFIG}  change:
     mode: advisory
     checks:
@@ -440,6 +452,39 @@ describe('inspectVerification', () => {
     expect(rows(result, GATE_RUNNER_PATH)[0]?.status).toBe('ok');
     expect(rows(result, GATE_SNAPSHOT_PATH)[0]?.status).toBe('ok');
     expect(await exists(GATE_CONFIG_PATH)).toBe(false);
+  });
+
+  it('reports governance config paths that only reach notes', async () => {
+    await scaffold(nodeScan(), GOVERNANCE_NOTES_CONFIG);
+    await wireCi();
+
+    const result = await inspect(nodeScan());
+
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'change.governance-unchecked',
+      severity: 'warning',
+      file: GATE_CONFIG_PATH,
+    }));
+    expect(rows(result, 'change')).toEqual([
+      expect.objectContaining({ status: 'warn', next: 'edit .agents/gates.yaml' }),
+    ]);
+    expect(strictWouldFail(result)).toBe(true);
+  });
+
+  it('fails notes-only governance paths when the change mode is required', async () => {
+    await scaffold(nodeScan(), GOVERNANCE_NOTES_CONFIG.replace('change:\n    mode: advisory', 'change:\n    mode: required'));
+    await wireCi();
+
+    const result = await inspect(nodeScan());
+
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'change.governance-unchecked',
+      severity: 'error',
+      file: GATE_CONFIG_PATH,
+    }));
+    expect(rows(result, 'change')).toEqual([
+      expect.objectContaining({ status: 'error' }),
+    ]);
   });
 
   it('reports governance paths hidden by change.ignore', async () => {

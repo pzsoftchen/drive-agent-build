@@ -19,9 +19,7 @@ export const DEFAULT_CHANGE_PATHS = {
 
 export const DEFAULT_CHANGE_IGNORE = [
   '.claude/**', '**/dist/**', '**/build/**', '**/node_modules/**',
-  'scripts/dab-check.mjs', 'scripts/dab-gates.json',
-  '.agents/skills/dab-*/**', 'dab.yaml', 'pnpm-lock.yaml',
-  'package-lock.json', 'yarn.lock', 'bun.lockb',
+  'pnpm-lock.yaml', 'package-lock.json', 'yarn.lock', 'bun.lockb',
 ] as const;
 
 export const GOVERNANCE_CHANGE_PATHS = [
@@ -50,6 +48,21 @@ export const GOVERNANCE_CHANGE_PATHS = [
 export function governanceIgnoredPaths(ignore: readonly string[]): string[] {
   return GOVERNANCE_CHANGE_PATHS.filter((path) => (
     ignore.some((pattern) => posix.matchesGlob(toPosixPath(path), pattern))
+  ));
+}
+
+/** Governance configuration paths; `.agents/notes/**` is decision content, not config. */
+export const GOVERNANCE_CONFIG_PATHS = GOVERNANCE_CHANGE_PATHS.filter((path) => (
+  path !== 'AGENTS.md'
+  && path !== 'docs/AGENTS.md'
+  && path !== 'docs/architecture.md'
+  && path !== '.agents/notes/**'
+));
+
+/** Governance configuration paths classified only as notes. */
+export function governanceUncheckedPaths(notes: readonly string[]): string[] {
+  return GOVERNANCE_CONFIG_PATHS.filter((path) => (
+    notes.some((pattern) => posix.matchesGlob(toPosixPath(path), pattern))
   ));
 }
 

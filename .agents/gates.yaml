@@ -32,7 +32,11 @@ gates:
         - server/**
         - .github/**
         - "**/package.json"
-        - .agents/gates.yaml
+        - .agents/**
+        - .gitignore
+        - dab.yaml
+        - scripts/dab-check.mjs
+        - scripts/dab-gates.json
       tests:
         - "**/test/**"
         - "**/tests/**"

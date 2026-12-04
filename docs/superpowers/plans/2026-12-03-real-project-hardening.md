@@ -1,6 +1,6 @@
 # 0.2.1 真实项目加固实现计划
 
-状态：WS1–WS5 已实现；G1–G4 仍待实现；G5 推迟到 0.3。Spec：[0.2.1 真实项目加固设计](../specs/2026-12-03-real-project-hardening-design.md) 已加入 G1–G4；待批准后实现。0.2.1 尚未 tag/publish；PR #28 已合入，PR #29 的 gitignore dry-run 修复作为 0.2.1 的一部分。本文档只写实现计划，不包含代码。
+状态：WS1–WS5 和 G1 已实现；G2–G4 待实现；G5 推迟到 0.3。Spec：[0.2.1 真实项目加固设计](../specs/2026-12-03-real-project-hardening-design.md) 已加入 G1–G4；待批准后实现。0.2.1 尚未 tag/publish；PR #28 已合入，PR #29 的 gitignore dry-run 修复作为 0.2.1 的一部分。本文档只写实现计划，不包含代码。
 
 ## 1. 目标
 
@@ -383,7 +383,7 @@ git status --porcelain=v1 -b > after.txt
 5. WS5 gate 结果语义（已实现）。
 6. WS6 本地 adoption matrix（baseline 与 hardening 后两轮已完成）。
 7. WS7 文档和发布准备（部分完成）。
-8. G1 治理变化可信度（0.2.1 发布前）。
+8. G1 治理变化可信度（已实现）。
 9. G2 CI 证据可信度（0.2.1 发布前）。
 10. G3 adoption source 可行动性（0.2.1 发布前）。
 11. G4 首次 adoption 正确性（0.2.1 发布前）。
@@ -471,7 +471,7 @@ G1/G2 是 gate 可信度；G3/G4 是 adoption 正确性和可行动性。四组�
 - 保留项目显式分类权力，但分类不能绕过检查；
 - 测试：starter、notes-only、default-ignore、required/strict。
 
-Spec 已加入该组；待批准后实现。
+已实现；spec 已记录该组。
 
 #### G2：CI 证据可信度（0.2.1）
 

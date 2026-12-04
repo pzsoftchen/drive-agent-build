@@ -107,6 +107,16 @@ export function renderGateStarter(
             mode: 'advisory',
             checks: ['tests', 'docs'],
             base: changeBase,
+            paths: {
+              code: [
+                '.agents/**',
+                '.github/**',
+                '.gitignore',
+                'dab.yaml',
+                'scripts/dab-check.mjs',
+                'scripts/dab-gates.json',
+              ],
+            },
           },
     },
   };

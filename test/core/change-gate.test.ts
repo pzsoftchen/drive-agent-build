@@ -10,6 +10,7 @@ import {
   collectChangePaths,
   evaluateChange,
   governanceIgnoredPaths,
+  governanceUncheckedPaths,
   resolveGateChangeConfig,
 } from '../../src/core/change-gate.ts';
 import type { CommandRunner } from '../../src/core/command.ts';
@@ -129,6 +130,23 @@ describe('governanceIgnoredPaths', () => {
   });
 });
 
+describe('governanceUncheckedPaths', () => {
+  it('returns governance config paths classified only as notes', () => {
+    expect(governanceUncheckedPaths(['.agents/**', '.gitignore'])).toEqual(
+      expect.arrayContaining([
+        '.agents/gates.yaml',
+        '.agents/skills/**',
+        '.agents/agents/**',
+        '.agents/rules/**',
+        '.agents/policies/**',
+        '.agents/adapters/**',
+        '.gitignore',
+      ]),
+    );
+    expect(governanceUncheckedPaths(['.agents/notes/**'])).toEqual([]);
+  });
+});
+
 describe('resolveGateChangeConfig', () => {
   it('applies defaults for omitted fields', () => {
     const config = resolveGateChangeConfig({ mode: 'advisory' });
@@ -206,10 +224,6 @@ describe('classifyChangePaths', () => {
       'dist/foo.test.ts',
       'build/out.js',
       'node_modules/pkg/index.js',
-      'scripts/dab-check.mjs',
-      'scripts/dab-gates.json',
-      '.agents/skills/dab-feature/SKILL.md',
-      'dab.yaml',
       'pnpm-lock.yaml',
     ];
 

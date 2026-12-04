@@ -269,8 +269,17 @@ describe('renderGateStarter', () => {
       mode: 'advisory',
       checks: ['tests', 'docs'],
       base: 'origin/main',
+      paths: {
+        code: [
+          '.agents/**',
+          '.github/**',
+          '.gitignore',
+          'dab.yaml',
+          'scripts/dab-check.mjs',
+          'scripts/dab-gates.json',
+        ],
+      },
     });
-    expect(config.gates.change?.paths).toBeUndefined();
     expect(config.gates.change?.ignore).toBeUndefined();
   });
 
@@ -281,6 +290,16 @@ describe('renderGateStarter', () => {
       mode: 'advisory',
       checks: ['tests', 'docs'],
       base: 'origin/main',
+      paths: {
+        code: [
+          '.agents/**',
+          '.github/**',
+          '.gitignore',
+          'dab.yaml',
+          'scripts/dab-check.mjs',
+          'scripts/dab-gates.json',
+        ],
+      },
     });
   });
 
@@ -291,6 +310,16 @@ describe('renderGateStarter', () => {
       mode: 'advisory',
       checks: ['tests', 'docs'],
       base: 'main',
+      paths: {
+        code: [
+          '.agents/**',
+          '.github/**',
+          '.gitignore',
+          'dab.yaml',
+          'scripts/dab-check.mjs',
+          'scripts/dab-gates.json',
+        ],
+      },
     });
   });
 

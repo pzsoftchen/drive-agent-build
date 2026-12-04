@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { governanceIgnoredPaths, resolveGateChangeConfig } from '../core/change-gate.ts';
+import { governanceIgnoredPaths, governanceUncheckedPaths, resolveGateChangeConfig } from '../core/change-gate.ts';
 import type { Diagnostic, DiagnosticSeverity } from '../core/diagnostics.ts';
 import { readTextFile } from '../core/fs-atomic.ts';
 import { resolveGateCommand } from '../core/gate-artifacts.ts';
@@ -478,29 +478,47 @@ function changeEntry(config: GateConfig): {
   const governed = change.mode === 'off'
     ? []
     : governanceIgnoredPaths(change.ignore ?? []);
-  const status = governed.length === 0
+  const unchecked = change.mode === 'off'
+    ? []
+    : governanceUncheckedPaths(change.paths?.notes ?? []);
+  const status = governed.length === 0 && unchecked.length === 0
     ? 'ok'
     : change.mode === 'required' ? 'error' : 'warn';
-  const detail = governed.length === 0
-    ? `${resolved.mode}; ${checks}; base ${resolved.base}`
-    : `${resolved.mode}; ${checks}; base ${resolved.base}; governance ignored: ${governed.join(', ')}`;
+  const details = [`${resolved.mode}; ${checks}; base ${resolved.base}`];
+  if (governed.length > 0) {
+    details.push(`governance ignored: ${governed.join(', ')}`);
+  }
+  if (unchecked.length > 0) {
+    details.push(`governance unchecked: ${unchecked.join(', ')}`);
+  }
+  const diagnostics: Diagnostic[] = [];
+  if (governed.length > 0) {
+    diagnostics.push({
+      code: 'change.governance-ignored',
+      severity: change.mode === 'required' ? 'error' : 'warning',
+      file: '.agents/gates.yaml',
+      message: `change.ignore hides DAB governance paths: ${governed.join(', ')}`,
+      hint: 'Remove these paths from change.ignore and classify them in change.paths, or accept the governance risk explicitly.',
+    });
+  }
+  if (unchecked.length > 0) {
+    diagnostics.push({
+      code: 'change.governance-unchecked',
+      severity: change.mode === 'required' ? 'error' : 'warning',
+      file: '.agents/gates.yaml',
+      message: `change.paths.notes hides DAB governance paths: ${unchecked.join(', ')}`,
+      hint: 'Move these paths from change.paths.notes to change.paths.code or change.paths.docs.',
+    });
+  }
   return {
     entry: {
       group: 'Verification',
       label: 'change',
       status,
-      detail,
+      detail: details.join('; '),
       ...(status === 'ok' ? {} : { next: 'edit .agents/gates.yaml' }),
     },
-    diagnostics: governed.length === 0
-      ? []
-      : [{
-          code: 'change.governance-ignored',
-          severity: change.mode === 'required' ? 'error' : 'warning',
-          file: '.agents/gates.yaml',
-          message: `change.ignore hides DAB governance paths: ${governed.join(', ')}`,
-          hint: 'Remove these paths from change.ignore and classify them in change.paths, or accept the governance risk explicitly.',
-        }],
+    diagnostics,
   };
 }
 
