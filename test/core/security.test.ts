@@ -36,4 +36,12 @@ describe('secret scanning', () => {
     expect(findings).toHaveLength(1);
     expect(findings[0]?.message).toContain('Anthropic');
   });
+
+  it('does not read an assignment across a newline', () => {
+    const findings = scanSecrets(
+      'Admin-Token:\n   mcp__plugin_chrome-devtools-mcp__evaluate_script',
+      'agent.md',
+    );
+    expect(findings).toEqual([]);
+  });
 });
