@@ -81,6 +81,14 @@ export async function inspectGitignoreBlock(
   return { path, state: planned.next === text ? 'current' : 'stale' };
 }
 
+export function gitignoreMarkersError(): ConfigError {
+  return new ConfigError(
+    'half-written dab managed block in .gitignore',
+    'gitignore.markers',
+    { hint: 'Remove the incomplete "# >>> dab managed >>>" block and run dab normalize again.' },
+  );
+}
+
 export async function ensureGitignoreBlock(
   root: string,
   entries: readonly string[],
@@ -90,11 +98,7 @@ export async function ensureGitignoreBlock(
   const text = exists ? await readTextFile(path) : '';
   const planned = planGitignoreBlock(text, entries);
   if (planned.markers) {
-    throw new ConfigError(
-      'half-written dab managed block in .gitignore',
-      'gitignore.markers',
-      { hint: 'Remove the incomplete "# >>> dab managed >>>" block and run dab normalize again.' },
-    );
+    throw gitignoreMarkersError();
   }
   if (planned.next === text) {
     return { changed: false, path };

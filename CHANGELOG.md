@@ -7,6 +7,7 @@ English | [中文](CHANGELOG.zh.md)
 - Completed the DAB repository governance wrap-up: `main` requires a pull request and the `verify` check, force pushes and deletions are disabled, and branch protection is documented as hosted configuration rather than generated output.
 - Added command-level coverage for `agentActions` approval on initialized gate-config normalization; the unit suite covers global, importable, initialization, `--fix` and dry-run boundaries.
 - Documented the `run.json` format v2 migration rule: old records fail with `eval.run-version-unsupported` and must be re-recorded, not edited.
+- Fixed `dab normalize --dry-run` to report a planned `.gitignore` managed-block change through `gitignore.changed` instead of always returning `false`; the apply path already updated the file.
 - Updated release/roadmap status for v0.2.0 and clarified that the L3 evidence gate remains pending real harness runs and human review.
 - No new CLI command, schema or runtime capability.
 
