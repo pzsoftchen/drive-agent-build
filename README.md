@@ -76,7 +76,7 @@ The evidence gates and release mapping are in [Roadmap](docs/roadmap.md).
 
 ## Current status
 
-The `0.2.1` governance patch completes the 0.2.0 wrap-up and is pending tag/publish. The task evidence recorder and evaluator remain: `dab run --record` records isolated harness events and independent verification, `dab eval` compares latest runs with a committed baseline, and `dab-self-governance` lets an agent run the detect, normalize and gate loop under human approval boundaries. The DAB repository's `main` branch now requires a pull request and the `verify` check. The L3 evidence gate remains pending real harness runs; DAB does not claim L3 is passed. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
+The `0.2.1` governance patch completes the 0.2.0 wrap-up and is released as `v0.2.1` on 2026-12-04. The task evidence recorder and evaluator remain: `dab run --record` records isolated harness events and independent verification, `dab eval` compares latest runs with a committed baseline, and `dab-self-governance` lets an agent run the detect, normalize and gate loop under human approval boundaries. The DAB repository's `main` branch now requires a pull request and the `verify` check. The L3 evidence gate remains pending real harness runs; DAB does not claim L3 is passed. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
 
 ## Quick start
 
