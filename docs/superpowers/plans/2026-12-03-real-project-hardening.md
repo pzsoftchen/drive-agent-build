@@ -1,6 +1,6 @@
 # 0.2.1 真实项目加固实现计划
 
-状态：草案；待 spec 批准。Spec：[0.2.1 真实项目加固设计](../specs/2026-12-03-real-project-hardening-design.md)。0.2.1 尚未 tag/publish；PR #28 已合入，PR #29 的 gitignore dry-run 修复作为 0.2.1 的一部分。本计划所有工作流在 0.2.1 tag 前完成；本文档只写实现计划，不包含代码。
+状态：WS1–WS5 已实现；G1–G4 为 0.2.1 发布前待实现；G5 推迟到 0.3。Spec：[0.2.1 真实项目加固设计](../specs/2026-12-03-real-project-hardening-design.md) 仍需为 G1–G4 更新。0.2.1 尚未 tag/publish；PR #28 已合入，PR #29 的 gitignore dry-run 修复作为 0.2.1 的一部分。本文档只写实现计划，不包含代码。
 
 ## 1. 目标
 
@@ -17,6 +17,8 @@
 7. 让已 adoption 项目的常规升级保持为一次 `dab normalize`；清理重跑只用于未提交或 dev link 的例外。
 8. 用本地 adoption matrix 反复验证不同项目类型的 init/normalize 体验，并收集 release blocker。
 9. 修复首次 gate starter 的 change base：本地 git/无 remote/无 git 不生成必然 CONFIG 的 base。
+10. 把四类 pilot 反馈合并为 G1–G4，并在 0.2.1 发布前完成。
+11. 将嵌套项目 scanner（G5）和 L3 真实证据留到 0.3。
 
 ## 2. Pilot 证据
 
@@ -373,16 +375,22 @@ git status --porcelain=v1 -b > after.txt
 
 ## 6. 建议顺序
 
-1. WS1 版本契约（P0）。
-2. WS2 治理 ignored（P0）。
-3. WS3 多命令 gate（P1，真实项目阻塞）。
-4. WS4 adoption 未跟踪（P1）。
-5. WS5 gate 结果语义（P1）。
-6. WS6 本地 adoption matrix（P0/P1 验证）。
-7. WS7 文档和 0.2.1 发布准备。
-8. WS8–WS16 pilot 反馈项（需 spec 更新后决定是否进入 0.2.1；WS11/WS12 是 gate 可信度优先项，WS13/WS14/WS16 是 adoption 体验优先项）。
+1. WS1 版本契约（已实现）。
+2. WS2 治理 ignored / change base（已实现）。
+3. WS3 多命令 gate（已实现）。
+4. WS4 adoption 未跟踪（已实现）。
+5. WS5 gate 结果语义（已实现）。
+6. WS6 本地 adoption matrix（baseline 与 hardening 后两轮已完成）。
+7. WS7 文档和发布准备（部分完成）。
+8. G1 治理变化可信度（0.2.1 发布前）。
+9. G2 CI 证据可信度（0.2.1 发布前）。
+10. G3 adoption source 可行动性（0.2.1 发布前）。
+11. G4 首次 adoption 正确性（0.2.1 发布前）。
+12. 发布 0.2.1。
+13. G5 嵌套 scanner（0.3）。
+14. L3 真实任务证据（0.3 及之后）。
 
-WS1/WS2 可以同一个 PR；WS3 单独 PR，因为会改 gate schema 和 runner；WS4/WS5 可以合并；WS6 必须在 0.2.1 发布前完成，并覆盖 baseline 与 hardening 后两轮。
+G1/G2 是 gate 可信度；G3/G4 是 adoption 正确性和可行动性。四组完成后再发布 0.2.1；G5 不作为 0.2.1 的 release blocker，期间要求项目显式配置 gate commands。
 
 ## 7. Pilot 验收
 
@@ -392,7 +400,7 @@ WS1/WS2 可以同一个 PR；WS3 单独 PR，因为会改 gate schema 和 runner
 - `dab detect --strict` 与生成物版本一致，达到 22/22。
 - `dab-check` 的 source gate 校验 `DAB_BIN` 版本，不匹配时失败。
 - `change.ignore` 如果包含治理路径，`dab detect`/runner 明确 WARN/FAIL。
-- iOS 与 Android 的 test/build 命令都进入 gate；失败时不会显示为无警告 PASS。
+- iOS 与 Android 的 test/build 命令都进入 gate（0.2.1 要求项目显式配置；自动 nested scanner 是 0.3）；失败时不会显示为无警告 PASS。
 - 未提交的 `dab.yaml`/`.agents` 在 CI 前会提示 `adoption.source-untracked`。
 - `node scripts/dab-check.mjs` 在没有 `--strict` 且 code 命令 WARN 时显示 `PASS (warnings)`，不显示裸 PASS。
 - 区分一次性 pilot clean re-adoption（source 未提交、dev link）与普通已 adoption 项目的升级；后者必须通过一次 `dab normalize` 完成。
@@ -422,206 +430,105 @@ WS1/WS2 可以同一个 PR；WS3 单独 PR，因为会改 gate schema 和 runner
 - 多平台命令有可执行 gate 配置和 runner 测试。
 - 未跟踪 DAB source 有 warning。
 - gate 结果区分 PASS/PASS (warnings)/FAIL。
-- 若 WS11 纳入 0.2.1：manual-only CI 有 `verification.ci-manual-only` 诊断和 fixture；若 WS12 纳入：notes-only 治理路径有 `change.governance-unchecked`，默认 ignore 不再隐藏治理配置。
-- 若 WS13 纳入：uninitialized dry-run 与 apply 的 settings 阻断一致；若 WS14 纳入：minimal AGENTS 不引用未创建的文件/skill。
-- 若 WS16 纳入：有 warning 时 `nextActions` 不为空，checklist warning 行带 next，adoption/CI 动作去重。
+- G1：notes-only 治理路径有 `change.governance-unchecked`；starter 默认分类治理配置；default ignore 不隐藏治理文件。
+- G2：manual-only CI 有 `verification.ci-manual-only`，missing/manual-only 都有 next action；push/pull_request fixture 通过。
+- G3：`adoption.source-untracked` 聚合为一条诊断并带 next action；strict 仍失败。
+- G4：uninitialized dry-run 与 apply 的 settings 阻断一致；minimal AGENTS 不引用未创建的文件/skill；`.claude` 引用有 warning。
 - 文档、Agent Note、0.2.1 changelog 和 roadmap 同变更更新。
 - `pnpm test`、`pnpm typecheck`、`pnpm doc-sync`、`pnpm build`、`node scripts/dab-check.mjs --strict` 通过。
-- 不声称 L3 或 L4 已通过。
+- G5 和 L3 不进入 0.2.1 验收；不声称 L3 或 L4 已通过。
 
-## 10. 2026-12-04 pilot feedback backlog
+## 10. 四类 pilot 反馈合并与取舍
 
-来源：Orca session `028eac09-554c-4022-b488-becac706787e`，项目 `jingyang-habit-coach-app`。会话状态 `done`，未 commit，未运行昂贵 build/test。
+2026-12-04 决定：采纳推荐选项。G1–G4 进入 0.2.1 发布前范围；G5 进入 0.3；L3 仍单独推进。
 
-### 观察结果
+### 10.1 证据
 
-- `AGENTS.md`、`docs/AGENTS.md`、`docs/architecture.md` 已由 authoring skills 补齐；19 个 TODO 清除。
-- `normalize` 写入 `generated.dabVersion: 0.2.1`。
-- `dab detect --strict`：exit 3，17/31，0 errors，14 warnings，1 info。
-- 12× `adoption.source-untracked`：AGENTS.md、dab.yaml、`.agents/**`、docs practice files。
-- `verification.commands-empty`：`.agents/gates.yaml` 的 code commands 为空。
-- `verification.ci-missing`。
-- `change` gate：warn，unclassified `.agents/adapters`、`.agents/gates.yaml`、`.agents/policies`、`.gitignore`。
-- 会话使用 `npx @saydone/dab` / `command -v dab`，依赖本机 global link；没有使用显式 `DAB_BIN`。
-- L1 未完成（source 未提交），L2 未完成（无真实 code commands/测试），L3 未开始。
+| 项目 | 类型 | 结果 | 主要反馈 |
+|---|---|---|---|
+| `jingyang-habit-coach-app` | iOS/Android app | 本地 22/22；后续 17/31 | 嵌套 Xcode/Gradle 未识别；DAB source 未提交；governance ignore |
+| `geoclar-java` | Java/Maven | 33/33，真实 test/build 通过 | CI 仅 manual；治理路径进 notes；0.2.1 未发布 |
+| `geoclar-admin` | React/admin | 25/26 | CI 缺失；dry-run/apply 不一致；minimal AGENTS 死引用；未跑 lint/build |
+| `geoclar-portal` | TypeScript/React | 27/40 | 13 warnings；`nextActions` 为空；source 未提交；CI/test 未完成 |
 
-第二个 pilot：Orca session `5b446696-9d92-44c7-99ee-3aa1e794c652`，项目 `geoclar-java`。
+### 10.2 合并后的工作流
 
-- `dab detect --strict`：33/33，0 warnings；真实 `./mvnw test` 和 build 通过；DAB source 已 commit。
-- CI workflow 的 DAB job 只在 `workflow_dispatch` 触发，但 `verification.ci-missing` 已消失。
-- `.agents/**`、`.github/**`、`.gitignore` 被放入 `change.paths.notes`，change gate 因此 PASS；治理变化没有进入 tests/docs 检查。
-- CI 安装 `@saydone/dab@0.2.1`，但 npm 仍只有 0.2.0；本地 33/33 依赖 global link。
-- `.claude` 生成目录已从 git 跟踪移除；`.claude/commands` 仍保留，属于项目自定义内容。
+#### G1：治理变化可信度（0.2.1）
 
-第三个 pilot：Orca session `4e892ece-cddb-4ee6-b452-837d9cee8b49`，项目 `geoclar-admin`。
+合并原 WS9/WS12 和 governance ignore 的延伸：
 
-- `dab detect --strict`：25/26（96%），0 errors，1 warning（`verification.ci-missing`），1 info。
-- DAB source 已提交，分支 `chore/dab-adoption`，commit `54756c2`。
-- 未 push、未改 CI、未运行 `pnpm lint` / `pnpm build`；lint/build 只是 advisory。
-- `normalize --dry-run` 在 uninitialized 阶段 exit 0 且无诊断，实际 apply exit 3（`claude-settings.unmanaged`）；dry-run/apply parity 失败。
-- minimal adoption 生成的 `AGENTS.md` 引用未创建的 `.agents/rules/testing.md`、`.agents/rules/generated-files.md` 和 `feature-delivery` skill；agent 手工移除。
-- `AGENTS.md` 仍引用 `.claude/rules/*`，而规则已迁移到 `.agents/rules/`。
+- 首次 starter 的 `change.paths.code` 默认包含治理配置路径；
+- `.agents/notes/**` 仍属于 notes，不算治理配置；
+- 治理配置只命中 `change.paths.notes` 时报告 `change.governance-unchecked`；
+- `required` error；`check`/`advisory` warning；`--strict` fail；
+- 从 `DEFAULT_CHANGE_IGNORE` 移除 `dab.yaml`、gate scripts 等治理路径的默认隐藏；
+- 保留项目显式分类权力，但分类不能绕过检查；
+- 测试：starter、notes-only、default-ignore、required/strict。
 
-第四个 pilot：Orca session `c1331d2c-e120-4889-9cff-b9f1c8da4584`，项目 `geoclar-portal`。
+该组需要 spec 更新后实现。
 
-- `dab detect --strict`：exit 3，27/40，0 errors，13 warnings，1 info。
-- 12× `adoption.source-untracked`，1× `verification.ci-missing`。
-- `detect --json` 的 `nextActions` 为空；checklist 中的 warning 也没有 next。
-- CI 有 push/PR workflow，但没有 DAB step。
-- `pnpm test` 仍未运行；gate 没有实际执行。
-- 未 commit、push 或 merge；DAB source 仍是 untracked。
-- AGENTS.md 从 161 行收敛到 87 行，架构事实移入 docs/architecture.md；normalize 刷新了 stale manifest。
+#### G2：CI 证据可信度（0.2.1）
 
-### P1：嵌套 iOS/Android 项目扫描
-
-项目结构为 `src/ios/Minis.xcodeproj`、`src/android/gradlew`，scanner 没有生成任何 code commands，导致 gate 的 `code` 维度和真实构建/测试脱节。
-
-拟增加 **WS8 nested stack detection**：
-
-- scanner 识别嵌套的 Xcode/Gradle/Android 目录，或使用显式项目根；
-- gate starter 使用识别到的命令；
-- 至少报告 `scan.nested-stack-unresolved`，而不是静默生成空 commands；
-- 增加嵌套 iOS/Android fixture。
-- 该改动改变 scanner 契约，需先更新 spec。
-
-### P1：Starter 未分类 DAB 治理路径
-
-pilot 没有显式 `change.ignore`，但 change gate 仍对 DAB authored files 报 unclassified：
-
-```text
-.agents/adapters/claude-code.yaml
-.agents/gates.yaml
-.agents/policies/project.yaml
-.gitignore
-```
-
-拟增加 **WS9 starter governance classification**：
-
-- 首次生成的 `change.paths` 默认包含 DAB governance paths；
-- 至少覆盖 `.agents/**`、`.gitignore`、`dab.yaml`、gate scripts 和 `.github/**`；
-- 与 `change.governance-ignored` 配合：分类不是 ignore，不能隐藏变化；
-- 增加 starter/detect 测试。
-- 该改动改变 starter 契约，需先更新 spec。
-
-### P2：Aggregate adoption source warnings
-
-12 个 `adoption.source-untracked` 各自占一个 checklist/warning，淹没了 `commands-empty` 和 `ci-missing`，并使 score 明显偏低。
-
-拟增加 **WS10 adoption source aggregation**：
-
-- 按 DAB source root 聚合成一条诊断；
-- message 或 structured field 列出路径；
-- 仍让 `--strict` 失败；
-- 增加多路径测试。
-
-### P1：CI manual-only 假绿
-
-`geoclar-java` 的 `.github/workflows/docker-build.yml` 只有：
-
-```yaml
-on:
-  workflow_dispatch:
-```
-
-但 DAB 的 CI 检查只看到 `dab-check` 文本，不判断 trigger。项目因此得到 33/33，但 PR/push 不会运行 gate。
-
-拟增加 **WS11 CI trigger verification**：
+合并原 WS11 和 WS16 的 CI next action：
 
 - 解析 `.github/workflows/*.yml` 的 `on` 和 job/step；
-- 有 DAB step 但没有 `push`/`pull_request`/`merge_group` 时报告 `verification.ci-manual-only`；
-- 该 warning 在 `--strict` 下失败，next 指向编辑 workflow；
-- 没有 DAB step 仍报告 `verification.ci-missing`；
-- 增加 manual-only、push、pull_request、无 DAB step 的 fixture。
-- 该改动改变 CI 检查契约，需先更新 spec。
+- 有 DAB step 但只有 `workflow_dispatch`/`workflow_call`：`verification.ci-manual-only` warning；`--strict` fail；
+- 没有 DAB step：`verification.ci-missing`；
+- 两者都必须有 next：加入 `node scripts/dab-check.mjs --strict`；
+- 支持 `push`/`pull_request`/`merge_group`；
+- 测试：manual-only、push、pull_request、missing。
 
-### P1：治理路径只分类到 notes
+该组需要 spec 更新后实现。
 
-`geoclar-java` 把 `.agents/**`、`.github/**`、`.gitignore` 放入 `change.paths.notes`，change gate 通过，但 notes 不参与 tests/docs 检查。
+#### G3：adoption source 可行动性（0.2.1）
 
-拟增加 **WS12 governance classification guard**：
+合并原 WS10 和 WS16 的 source next action：
 
-- 治理配置路径只命中 `change.paths.notes`、没有进入 `code`/`docs` 时，报告 `change.governance-unchecked`；
-- `required` 报 error，`check`/`advisory` 报 warning，`--strict` 失败；
-- 不能把 `.agents/notes/**` 当作治理配置；decision notes 仍合法；
-- 从 `DEFAULT_CHANGE_IGNORE` 移除 `dab.yaml`、gate scripts 等治理路径的默认隐藏；
-- 首次 starter 的 `change.paths.code` 默认包含治理配置路径；
-- 增加 detect/starter/default-ignore 测试。
-- 该改动改变 change classification 契约，需先更新 spec。
+- 将 `adoption.source-untracked` 按 source root 聚合成一条诊断；
+- structured paths 列出文件；
+- next 指向 review/commit DAB source；
+- `--strict` 仍失败；
+- 测试：多路径、忽略路径、非 git info。
 
-### P1：normalize dry-run/apply parity
+#### G4：首次 adoption 正确性（0.2.1）
 
-`geoclar-admin` 的 uninitialized adoption 出现：
+合并原 WS13/WS14/WS15：
 
-```text
-normalize --dry-run -> exit 0, no claude-settings.unmanaged
-normalize apply     -> exit 3, claude-settings.unmanaged
-```
+- uninitialized dry-run 也预检 `.claude/settings.json`，与 apply 的 `claude-settings.unmanaged` 一致；
+- minimal adoption 的 AGENTS 不引用 full-profile 才存在的 rules/skills；
+- `AGENTS.md` 引用 `.claude/` authored path 时给 warning，指向 `.agents/`；
+- 测试：dry-run/apply parity、minimal dead references、generated-path reference。
 
-已用临时项目复现。dry-run 在 minimal adoption 阶段提前返回，没有执行 apply 时才会触发的 target/settings 预检。
+该组需要 spec 更新后实现。
 
-拟增加 **WS13 settings preflight parity**：
+#### G5：嵌套项目 scanner（0.3）
 
-- uninitialized/partial dry-run 也预检已有 `.claude/settings.json`；
-- 或在 adoption preparation 阶段统一产生 `claude-settings.unmanaged`；
-- dry-run 和 apply 的 blocking diagnostics 必须一致；
-- 增加 uninitialized + unmanaged settings 的 parity 测试。
-- 该改动改变 normalize 预检契约，需先更新 spec。
+合并原 WS8：
 
-### P1：minimal adoption 的 AGENTS dead references
+- 识别嵌套 `src/ios/Minis.xcodeproj`、`src/android/gradlew`；
+- 或明确报告 `scan.nested-stack-unresolved`；
+- 不静默生成空 code commands；
+- 测试：嵌套 iOS/Android fixture。
 
-minimal source 生成的 `AGENTS.md` 引用了只有 full profile 才创建的：
+取舍：0.2.1 不做自动 nested scanner；期间要求项目显式配置 gate commands。0.3 再处理，避免 DAB 变成构建系统探测器。
 
-```text
-.agents/rules/testing.md
-.agents/rules/generated-files.md
-feature-delivery skill
-```
+#### G6：发布与版本（0.2.1 发布边界）
 
-`geoclar-admin` 的 agent 只能手工移除。拟增加 **WS14 minimal AGENTS template**：
+- 本地测试继续使用 local build/link；`DAB_BIN` 不作为本地 pilot blocker；
+- G1–G4 完成后发布 0.2.1；
+- 发布后 CI 可使用正式版本；
+- L3 不随 0.2.1 发布。
 
-- minimal adoption 使用简化 AGENTS 模板，不引用 full-profile 文件；
-- 或 minimal source 同时创建被引用的 rules/skills；
-- 增加 uninitialized normalize 的 dead-reference 测试。
-- 该改动改变 minimal adoption 模板，需先更新 spec。
+### 10.3 采纳的取舍
 
-### P2：AGENTS 引用 `.claude/` 路径
+- CI manual-only：warning + `--strict` fail，不做永久 warning。
+- 治理路径：默认进入 `code`，notes-only 报 `change.governance-unchecked`；不允许多数治理路径绕过 tests/docs。
+- adoption source：聚合 + next action，保留路径细节。
+- nested scanner：0.3 自动识别；0.2.1 先依赖显式 gate commands。
+- DAB_BIN：本地不阻塞；发布后 CI 使用正式版本。
 
-`geoclar-admin` 的 `AGENTS.md` 仍引用 `.claude/rules/*`，而规则已迁移到 `.agents/rules/`。拟增加 **WS15 generated-path reference warning**：
+### 10.4 发布和后续
 
-- `AGENTS.md` 引用 `.claude/` authored path 时报告 warning；
-- hint 指向 `.agents/` 对应路径；
-- 不阻断已存在的 symlink 引用，但要求作者确认；
-- 该改动是 detect 增量检查，需 spec 更新。
-
-### P1：Warning 没有 nextActions
-
-`geoclar-portal` 有 13 个 warning，但 `detect --json`：
-
-```json
-"nextActions": []
-```
-
-checklist 中 adoption/CI 的 warning 也没有 `next`。结果是 agent 必须自己推断“提交 DAB source”和“补 DAB CI step”。
-
-拟增加 **WS16 actionable warning next actions**：
-
-- `adoption.source-untracked` 的 next 指向 commit/review DAB source；
-- `verification.ci-missing` 的 next 指向加入 `node scripts/dab-check.mjs --strict`；
-- 同一动作在 `nextActions` 中去重；
-- checklist 的 warning 行也要带 next；
-- 增加 `nextActions` 和 checklist 的测试。
-- 该改动改变 detect 输出契约，需先更新 spec。
-
-### P2：本地 CLI 和发布后 CI 固定方式
-
-本地测试阶段不作为 blocker。当前目标是先用 local build/link 完成 pilot，再发布正式版本；`DAB_BIN` 只作为发布前/纯净 CI 的可选固定方式，不纳入本地 pilot 的优化重点。
-
-发布后 CI 使用已发布版本，或在发布前用本地 tarball/`DAB_BIN`；不能依赖 npm link。最终 pilot prompt 可以显式给出本地路径，但这不是 0.2.1 的本地优化项。
-
-### 处理顺序
-
-1. 先决定 WS8/WS9/WS11/WS12/WS13/WS14/WS15/WS16 是否纳入 0.2.1；这些都需要 spec 更新。
-2. WS10/WS16 可独立做，只改诊断聚合和 nextActions；WS13/WS14/WS16 应优先于发布。
-3. 本地 pilot 继续使用 local build/link；DAB_BIN 不作为本地 blocker，发布后再处理 CI 固定版本。
-4. 当前 pilot 先由人决定是否提交 DAB source、补 code commands 和 change paths；DAB 不自动 commit。
-5. 本 backlog 不改变现有 0.2.1 实现状态，也不声称 L3。
+- 0.2.1：WS1–WS5 已实现；G1–G4 完成并通过测试后再 tag/publish。
+- 0.3：G5 nested scanner + L3 真实任务证据；L3 仍需真实 harness、三个任务和人工 review。
+- 不把 G5 或 L3 算入 0.2.1 验收，也不声称 L4。

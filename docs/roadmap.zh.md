@@ -98,8 +98,10 @@ DAB 是长期方向。产品路线先走 DAD：先证明单个开发任务能够
 - 诊断被 `change.ignore` 隐藏的治理路径、未跟踪 DAB source 和非 strict gate warning，而不是视为干净。
 - 支持多命令 gate 条目和维度总 timeout 预算。
 - 在 baseline 和 hardening 后运行本地 adoption matrix；pilot 只是其中一个 fixture，不是 L3 evidence。
+- 将四类 pilot 反馈合并为 G1–G4：治理分类完整性、CI 证据（missing/manual-only）、可行动的 adoption 诊断、首次 dry-run/minimal 模板正确性；这些是 0.2.1 tag 前的必做项。
+- 将嵌套 iOS/Android 栈识别（G5）推迟到 0.3；在此之前项目显式配置 gate commands。
 - 保持 L3 evidence gate 待真实 harness 运行和人工 review。
-- 状态：实现完成；0.2.1 是 release candidate，经维护者批准后 tag/publish。
+- 状态：核心实现完成；G1–G4 trust-first 加固待完成；在通过前 0.2.1 不是 release candidate。
 
 ### v0.3 DAD 加固与记忆
 

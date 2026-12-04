@@ -98,8 +98,10 @@ A status is a snapshot, not a gate. The evidence gate decides whether a layer is
 - Diagnose governance paths hidden by `change.ignore`, untracked DAB source and non-strict gate warnings without treating them as clean.
 - Support multi-command gate entries with a total timeout budget.
 - Run the local adoption matrix in baseline and post-hardening modes; the pilot is one fixture, not L3 evidence.
+- Fold four pilot feedback reports into G1–G4: governance classification integrity, CI evidence (missing/manual-only), actionable adoption diagnostics, and first-run dry-run/minimal-template correctness. These are required before the 0.2.1 tag.
+- Defer nested iOS/Android stack detection (G5) to 0.3; projects explicitly configure gate commands until then.
 - Keep the L3 evidence gate pending real harness runs and human review.
-- Status: implementation complete; 0.2.1 is a release candidate, tag/publish after maintainer approval.
+- Status: core implementation complete; G1–G4 trust-first hardening pending; 0.2.1 is not a release candidate until those pass.
 
 ### v0.3 DAD Hardening and Memory
 
