@@ -22,6 +22,18 @@ const VERSION_FILE = 'dab.yaml';
  */
 export function checkDabVersion(input: DabVersionState): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
+  if (input.generated !== undefined
+    && input.snapshot !== undefined
+    && input.generated !== input.snapshot) {
+    diagnostics.push({
+      code: 'config.dab-version-conflict',
+      severity: 'error',
+      file: VERSION_FILE,
+      message: `dab.yaml records DAB version ${input.generated}, but the gate snapshot records ${input.snapshot}`,
+      hint: 'Run dab normalize with the matching DAB binary; do not edit only one generated version.',
+    });
+    return diagnostics;
+  }
   if (input.generated === undefined) {
     diagnostics.push({
       code: 'config.dab-version-missing',

@@ -78,6 +78,15 @@ timeout: 10
 order: 10
 `;
 
+async function setSnapshotDabVersion(root: string, version: string): Promise<void> {
+  const path = join(root, 'scripts/dab-gates.json');
+  const snapshot = JSON.parse(await readFile(path, 'utf8')) as {
+    generated: { dabVersion: string };
+  };
+  snapshot.generated.dabVersion = version;
+  await writeFile(path, `${JSON.stringify(snapshot, null, 2)}\n`);
+}
+
 async function projectFixture(
   options: { instructions?: 'generated' | 'disabled'; legacy?: boolean } = {},
 ): Promise<ProjectFixture> {
@@ -347,6 +356,7 @@ describe('normalizeProject', () => {
       throw new Error('fixture generated manifest missing');
     }
     await updateGeneratedManifest(project.root, { ...generated, dabVersion: '9.0.0' });
+    await setSnapshotDabVersion(project.root, '9.0.0');
     const manifestBefore = await readFile(join(project.root, 'dab.yaml'), 'utf8');
 
     const result = await normalizeProject({ cwd: project.root, runner: goodRunner });
@@ -356,6 +366,30 @@ describe('normalizeProject', () => {
     expect(result.diagnostics).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: 'dab.version-older', severity: 'warning' }),
     ]));
+    expect(await readFile(join(project.root, 'dab.yaml'), 'utf8')).toBe(manifestBefore);
+  });
+
+  it('does not write adoption source before rejecting an older DAB', async () => {
+    const project = await projectFixture();
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+    const loaded = await loadProjectManifest(project.root);
+    const generated = loaded.manifest.generated;
+    if (generated === undefined) {
+      throw new Error('fixture generated manifest missing');
+    }
+    await updateGeneratedManifest(project.root, { ...generated, dabVersion: '9.0.0' });
+    await setSnapshotDabVersion(project.root, '9.0.0');
+    await rm(join(project.root, '.agents'), { recursive: true, force: true });
+    const manifestBefore = await readFile(join(project.root, 'dab.yaml'), 'utf8');
+
+    const result = await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    expect(result.ok).toBe(false);
+    expect(result.exitCode).toBe(3);
+    expect(result.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'dab.version-older', severity: 'warning' }),
+    ]));
+    expect(await lstatOrNull(join(project.root, '.agents'))).toBeNull();
     expect(await readFile(join(project.root, 'dab.yaml'), 'utf8')).toBe(manifestBefore);
   });
 
@@ -1116,6 +1150,12 @@ describe('normalize managed gates', () => {
     if (loaded.config === undefined) {
       throw new Error('fixture gate configuration is missing or invalid');
     }
+    const loadedManifest = await loadProjectManifest(project.root);
+    const generated = loadedManifest.manifest.generated;
+    if (generated === undefined) {
+      throw new Error('fixture generated manifest missing');
+    }
+    await updateGeneratedManifest(project.root, { ...generated, dabVersion: '0.0.9' });
     const staleSnapshot = compileGateSnapshot(
       loaded.config,
       await scanProject(project.root),

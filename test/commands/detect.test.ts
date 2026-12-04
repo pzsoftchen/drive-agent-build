@@ -25,6 +25,15 @@ import { loadProjectManifest, updateGeneratedManifest } from '../../src/model/pr
 const projects: ProjectFixture[] = [];
 const homes: string[] = [];
 
+async function setSnapshotDabVersion(root: string, version: string): Promise<void> {
+  const path = join(root, 'scripts', 'dab-gates.json');
+  const snapshot = JSON.parse(await readFile(path, 'utf8')) as {
+    generated: { dabVersion: string };
+  };
+  snapshot.generated.dabVersion = version;
+  await writeFile(path, `${JSON.stringify(snapshot, null, 2)}\n`);
+}
+
 async function initialized(): Promise<ProjectFixture> {
   const project = await makeInitializedProject();
   projects.push(project);
@@ -221,6 +230,7 @@ describe('detectProject', () => {
     expect((await detectProject({ ...detectOptions(project), strict: true })).exitCode).toBe(3);
 
     await updateGeneratedManifest(project.root, { ...generated, dabVersion: '9.0.0' });
+    await setSnapshotDabVersion(project.root, '9.0.0');
     const older = await detectProject(detectOptions(project));
     expect(older.diagnostics).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: 'dab.version-older', severity: 'warning' }),
@@ -228,6 +238,7 @@ describe('detectProject', () => {
     expect((await detectProject({ ...detectOptions(project), strict: true })).exitCode).toBe(3);
 
     await updateGeneratedManifest(project.root, { ...generated, dabVersion: '0.0.1' });
+    await setSnapshotDabVersion(project.root, '0.0.1');
     const newer = await detectProject(detectOptions(project));
     expect(newer.diagnostics).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: 'dab.version-newer', severity: 'warning' }),
@@ -953,7 +964,7 @@ gates:
       .toBe(3);
   });
 
-  it('keeps unversioned and newer artifacts non-strict', async () => {
+  it('keeps unversioned artifacts non-strict and reports version conflicts', async () => {
     const project = await initialized();
     await completePractice(project);
     const originalSnapshot = await readFile(
@@ -1019,15 +1030,19 @@ gates:
     expect(newerSnapshot).not.toBe(originalSnapshot);
     await writeProjectFile(project.root, 'scripts/dab-gates.json', newerSnapshot);
     const snapshotNewer = await detectProject(detectOptions(project));
-    expect(snapshotNewer.exitCode).toBe(0);
+    expect(snapshotNewer.exitCode).toBe(3);
     expect(snapshotNewer.diagnostics).toEqual(expect.arrayContaining([
       expect.objectContaining({
         code: 'verification.snapshot-newer',
         severity: 'warning',
       }),
+      expect.objectContaining({
+        code: 'config.dab-version-conflict',
+        severity: 'error',
+      }),
     ]));
     expect((await detectProject({ ...detectOptions(project), strict: true })).exitCode)
-      .toBe(0);
+      .toBe(3);
   });
 
   it('fails strict for missing artifacts but not for preserved artifacts', async () => {

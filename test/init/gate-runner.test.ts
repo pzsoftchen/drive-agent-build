@@ -647,6 +647,39 @@ describe('generated gate runner', () => {
     expect(result.code).toBe(2);
     expect(result.stdout).toContain('GATE source CONFIG');
   });
+
+  it('uses fixed-version npx when no local DAB exists', async () => {
+    await install(config({}));
+    const bin = join(root, 'fake-npx-bin');
+    await mkdir(bin, { recursive: true });
+    await write('fake-npx-bin/npx', `#!/bin/sh
+case "$*" in
+  *--version*) echo 0.1.2; exit 0;;
+esac
+echo "source $@" >> "$DAB_LOG"
+exit 0
+`, 0o755);
+
+    const result = await runRunner([], { DAB_BIN: '', PATH: bin });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE source PASS');
+    expect(await logLines()).toContain('source --yes @saydone/dab@0.1.2 detect --strict');
+  });
+
+  it('rejects a non-semver snapshot version', async () => {
+    await install(config({}));
+    await patchSnapshot((snapshot) => {
+      (snapshot.generated as Record<string, unknown>).dabVersion = '0.1.2; touch /tmp/dab-pwn';
+    });
+    const bin = join(root, 'empty-bin');
+    await mkdir(bin, { recursive: true });
+
+    const result = await runRunner([], { DAB_BIN: '', PATH: bin });
+
+    expect(result.code).toBe(2);
+    expect(result.stdout).toContain('GATE config.snapshot CONFIG');
+  });
 });
 
 // Every case initializes a git repository and commits real paths, so it is

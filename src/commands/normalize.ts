@@ -504,6 +504,25 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
   });
   const root = preparation.sourceRoot.root;
   const scope = preparation.sourceRoot.scope;
+  const snapshotVersion = await readGateSnapshotVersion(root);
+  const versionDiagnostics = checkDabVersion({
+    current: DAB_VERSION,
+    ...(preparation.manifest.generated?.dabVersion === undefined
+      ? {}
+      : { generated: preparation.manifest.generated.dabVersion }),
+    ...(snapshotVersion === undefined ? {} : { snapshot: snapshotVersion }),
+  });
+  const blockingVersion = versionDiagnostics.some((item) => (
+    item.code === 'config.dab-version-invalid'
+    || item.code === 'config.dab-version-conflict'
+    || item.code === 'dab.version-older'
+  ));
+  if (blockingVersion) {
+    return blockedResult(root, scope, options, [
+      ...preparation.diagnostics,
+      ...versionDiagnostics,
+    ]);
+  }
   const backupRoot = backupRootFor(root, options.now ?? new Date());
   const practicePlan = preparation.practicePlan;
   const sourceProblems = preparation.sourceProblems ?? [];
@@ -718,25 +737,6 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
     ? undefined
     : parseClaudeTargetOptions(claudeTarget);
   const diagnostics: Diagnostic[] = [...preparationDiagnostics];
-  const snapshotVersion = await readGateSnapshotVersion(root);
-  const versionDiagnostics = checkDabVersion({
-    current: DAB_VERSION,
-    ...(loaded.manifest.generated?.dabVersion === undefined
-      ? {}
-      : { generated: loaded.manifest.generated.dabVersion }),
-    ...(snapshotVersion === undefined ? {} : { snapshot: snapshotVersion }),
-  });
-  const blockingVersion = versionDiagnostics.some((item) => (
-    item.code === 'config.dab-version-invalid'
-    || item.code === 'dab.version-older'
-  ));
-  if (blockingVersion) {
-    diagnostics.push(...versionDiagnostics);
-    return blockedResult(root, scope, options, diagnostics, {
-      ...adoptionExtras(adoption),
-      ...practiceExtras(scope, practices),
-    });
-  }
 
   try {
     await assertSourceTreesSafe(root);

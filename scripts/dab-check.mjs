@@ -1,4 +1,4 @@
-// dab-gate-runner: 0.2.1 sha256=0963b1f3494f0011cb78298ec4fbd1e349e75a11261a8ce65f2e21a769f674ad
+// dab-gate-runner: 0.2.1 sha256=2e05665d948f9f20a6b91ba9de7dc3d44a243e31ef4c5fc9d95aa9ec402004c8
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -53,6 +53,10 @@ function isHex64(value) {
     }
   }
   return true;
+}
+
+function isDabVersion(value) {
+  return typeof value === 'string' && /^\d+(?:\.\d+)+$/.test(value);
 }
 
 function canonicalGates(gates) {
@@ -241,8 +245,10 @@ function loadSnapshot() {
     return { error: 'unsupported gate snapshot version' };
   }
   const generated = value.generated;
-  if (!isRecord(generated) || typeof generated.dabVersion !== 'string' || !isHex64(generated.sha256)) {
-    return { error: 'gate snapshot generated metadata is invalid' };
+  if (!isRecord(generated)
+    || !isDabVersion(generated.dabVersion)
+    || !isHex64(generated.sha256)) {
+    return { error: 'gate snapshot generated metadata is invalid (dabVersion must be semver)' };
   }
   const problem = gatesProblem(value.gates);
   if (problem !== undefined) {
@@ -307,8 +313,8 @@ function resolveDab(expectedVersion) {
   if (existsSync(local)) {
     return shellQuote(local);
   }
-  if (typeof expectedVersion === 'string' && expectedVersion.length > 0) {
-    return 'npx --no-install ' + DAB_PACKAGE + '@' + expectedVersion;
+  if (isDabVersion(expectedVersion)) {
+    return 'npx --yes ' + DAB_PACKAGE + '@' + expectedVersion;
   }
   return undefined;
 }
@@ -323,7 +329,7 @@ function readDabVersion(command) {
     return undefined;
   }
   const first = String(probe.stdout || '').trim().split(/\s+/)[0];
-  return /^\d+(?:\.\d+)+$/.test(first) ? first : undefined;
+  return isDabVersion(first) ? first : undefined;
 }
 
 function errorMessage(error) {
@@ -766,7 +772,7 @@ async function runSourceGate(expectedVersion) {
       mode: 'required',
       status: 'ERROR',
       durationMs: 0,
-      message: 'DAB binary not found; install the pinned @saydone/dab version or set DAB_BIN (npx --no-install never uses the network)',
+      message: 'DAB binary not found; install the pinned @saydone/dab version or set DAB_BIN',
     });
   }
   if (expectedVersion !== undefined) {
