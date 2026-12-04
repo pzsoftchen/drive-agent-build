@@ -258,6 +258,9 @@ function nextFromHint(hint: string | undefined): string | undefined {
   if (hint === undefined) {
     return undefined;
   }
+  if (hint.includes('commit DAB authored source')) {
+    return 'review and commit DAB authored source';
+  }
   if (hint.includes('dab normalize')) {
     return 'dab normalize';
   }

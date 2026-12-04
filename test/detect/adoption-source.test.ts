@@ -81,14 +81,19 @@ describe('checkAdoptionSourceTracking', () => {
     await write(root, '.agents/gates.yaml', 'version: 1\n');
 
     const diagnostics = await checkAdoptionSourceTracking(root);
-    expect(codes(diagnostics)).toEqual(expect.arrayContaining([
-      'adoption.source-untracked',
-      'adoption.source-untracked',
-    ]));
-    expect(diagnostics).toEqual(expect.arrayContaining([
-      expect.objectContaining({ file: 'dab.yaml', message: expect.stringContaining('ignored') }),
-      expect.objectContaining({ file: '.agents/gates.yaml', message: expect.stringContaining('untracked') }),
-    ]));
+    expect(codes(diagnostics)).toEqual(['adoption.source-untracked']);
+    expect(diagnostics[0]).toMatchObject({
+      code: 'adoption.source-untracked',
+      severity: 'warning',
+      message: expect.stringContaining('2 DAB authored source paths'),
+    });
+    expect(diagnostics[0]?.details).toEqual({
+      sourceRoot: '.',
+      paths: expect.arrayContaining([
+        { path: 'dab.yaml', state: 'ignored' },
+        { path: '.agents/gates.yaml', state: 'untracked' },
+      ]),
+    });
   });
 
   it('warns for an untracked DAB workflow', async () => {
@@ -103,9 +108,12 @@ describe('checkAdoptionSourceTracking', () => {
       'steps:\n  - run: node scripts/dab-check.mjs --strict\n',
     );
 
-    expect(await checkAdoptionSourceTracking(root)).toEqual([
-      expect.objectContaining({ code: 'adoption.source-untracked', file: '.github/workflows/dab.yml' }),
-    ]);
+    const diagnostics = await checkAdoptionSourceTracking(root);
+    expect(codes(diagnostics)).toEqual(['adoption.source-untracked']);
+    expect(diagnostics[0]?.details).toEqual({
+      sourceRoot: '.',
+      paths: [{ path: '.github/workflows/dab.yml', state: 'untracked' }],
+    });
   });
 
   it('does not inspect generated .claude or .dab paths', async () => {

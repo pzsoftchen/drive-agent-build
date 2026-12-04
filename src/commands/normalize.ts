@@ -602,6 +602,26 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
         ...practiceExtras(scope, practices),
       });
     }
+    // A dry run must preview the same existing-settings conflict that the
+    // target plan would hit during apply. The target plan needs the source
+    // tree written, so check the pre-existing managed path here as well.
+    if (options.fix !== true
+      && (await lstatOrNull(join(root, '.claude/settings.json'))) !== null) {
+      const settingsDiagnostic: Diagnostic = {
+        code: 'claude-settings.unmanaged',
+        severity: 'error',
+        message: 'existing .claude/settings.json is not DAB-managed',
+        file: '.claude/settings.json',
+        hint: 'Move or merge the file into .agents/ policies, then rerun with --fix to back it up and replace it.',
+      };
+      return blockedResult(root, scope, options, [
+        ...preparationDiagnostics,
+        settingsDiagnostic,
+      ], {
+        adoption,
+        ...practiceExtras(scope, practices),
+      });
+    }
     const applied = await applyNormalizeAdoption(
       { ...preparation, claudePlan: undefined, managedSkills: managedWritePlan },
       { dryRun: options.dryRun === true, backupRoot },

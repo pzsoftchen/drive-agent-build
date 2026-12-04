@@ -20,6 +20,8 @@ export interface RenderAgentsMdOptions {
    * link is never added to a document that is not planned or already present.
    */
   documentation?: DocumentationLinks;
+  /** Adoption output must not reference full-profile-only files or skills. */
+  minimal?: boolean;
 }
 
 function documentationSection(links: DocumentationLinks): string {
@@ -45,6 +47,23 @@ export function renderAgentsMd(
   const documentation = options.documentation === undefined
     ? ''
     : documentationSection(options.documentation);
+  const dabRules = options.minimal === true
+    ? `## DAB rules
+
+- \`AGENTS.md\` and \`.agents/\` are the only authored agent configuration.
+- \`.claude/\` is generated. Do not edit it by hand; run \`dab normalize\`.
+- Run \`dab detect\` before handing off configuration changes.
+`
+    : `## DAB rules
+
+- \`AGENTS.md\` and \`.agents/\` are the only authored agent configuration.
+- \`.claude/\` is generated. Do not edit it by hand; run \`dab normalize\`.
+- Use the \`feature-delivery\` skill for scoped feature work.
+- Use the \`dab-agents-writing\` skill to initialize this file's project facts and real commands.
+- Use the \`dab-self-governance\` skill for DAB setup, drift repair and final gate checks.
+- Durable team knowledge lives in \`.agents/notes/\` and project docs; personal auto memory stays machine-local.
+- Read \`.agents/rules/testing.md\` and \`.agents/rules/generated-files.md\` before changing those areas.
+`;
   return `# ${scan.projectName}
 
 ## Project map
@@ -62,16 +81,7 @@ export function renderAgentsMd(
 - Lint: \`${commandOrTodo(scan.commands.lint)}\`
 - Typecheck: \`${commandOrTodo(scan.commands.typecheck)}\`
 
-## DAB rules
-
-- \`AGENTS.md\` and \`.agents/\` are the only authored agent configuration.
-- \`.claude/\` is generated. Do not edit it by hand; run \`dab normalize\`.
-- Use the \`feature-delivery\` skill for scoped feature work.
-- Use the \`dab-agents-writing\` skill to initialize this file's project facts and real commands.
-- Use the \`dab-self-governance\` skill for DAB setup, drift repair and final gate checks.
-- Durable team knowledge lives in \`.agents/notes/\` and project docs; personal auto memory stays machine-local.
-- Read \`.agents/rules/testing.md\` and \`.agents/rules/generated-files.md\` before changing those areas.
-
+${dabRules}
 ## Working agreement
 
 1. Read the relevant skill before starting.

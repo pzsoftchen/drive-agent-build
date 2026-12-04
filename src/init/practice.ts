@@ -147,7 +147,7 @@ function adoptionFiles(context: PracticeContext): Record<string, string> {
   const agentsMd = context.scope === 'global' ? '.agents/AGENTS.md' : 'AGENTS.md';
   const documentation = documentationLinks(context);
   if (files[agentsMd] !== undefined && documentation !== undefined) {
-    files[agentsMd] = renderAgentsMd(context.scan, undefined, { documentation });
+    files[agentsMd] = renderAgentsMd(context.scan, undefined, { documentation, minimal: true });
   }
   return files;
 }

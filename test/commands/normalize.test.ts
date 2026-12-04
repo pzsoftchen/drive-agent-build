@@ -321,6 +321,38 @@ describe('normalizeProject', () => {
     expect(await readFile(ignore, 'utf8')).toBe(content);
   });
 
+  it('reports unmanaged settings in uninitialized dry-run and apply', async () => {
+    const root = await makeTempDir('dab-normalize-dry-settings-');
+    projects.push({
+      root,
+      agents: join(root, '.agents'),
+      claude: join(root, '.claude'),
+    });
+    await writeFile(join(root, 'package.json'), JSON.stringify({
+      name: 'dry-settings',
+      scripts: { build: 'node -e "process.exit(0)"' },
+    }));
+    await mkdir(join(root, '.claude'), { recursive: true });
+    const settings = '{"permissions":{"deny":["Bash(rm -rf *)"]}}\n';
+    await writeFile(join(root, '.claude/settings.json'), settings);
+
+    const dry = await normalizeProject({ cwd: root, runner: goodRunner, dryRun: true });
+    expect(dry.ok).toBe(false);
+    expect(dry.exitCode).toBe(3);
+    expect(dry.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'claude-settings.unmanaged', severity: 'error' }),
+    ]));
+    expect(await readFile(join(root, '.claude/settings.json'), 'utf8')).toBe(settings);
+
+    const apply = await normalizeProject({ cwd: root, runner: goodRunner });
+    expect(apply.ok).toBe(false);
+    expect(apply.exitCode).toBe(3);
+    expect(apply.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'claude-settings.unmanaged', severity: 'error' }),
+    ]));
+    expect(await readFile(join(root, '.claude/settings.json'), 'utf8')).toBe(settings);
+  });
+
   it('records the generated DAB version and predicts the manifest update in dry-run', async () => {
     const project = await projectFixture();
 

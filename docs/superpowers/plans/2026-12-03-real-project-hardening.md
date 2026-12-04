@@ -1,6 +1,6 @@
 # 0.2.1 真实项目加固实现计划
 
-状态：WS1–WS5、G1、G2 已实现；G3–G4 待实现；G5 推迟到 0.3。Spec：[0.2.1 真实项目加固设计](../specs/2026-12-03-real-project-hardening-design.md) 已加入 G1–G4；待批准后实现。0.2.1 尚未 tag/publish；PR #28 已合入，PR #29 的 gitignore dry-run 修复作为 0.2.1 的一部分。本文档只写实现计划，不包含代码。
+状态：WS1–WS5、G1–G4 已实现；G5 推迟到 0.3。Spec：[0.2.1 真实项目加固设计](../specs/2026-12-03-real-project-hardening-design.md) 已加入 G1–G4；待批准后实现。0.2.1 尚未 tag/publish；PR #28 已合入，PR #29 的 gitignore dry-run 修复作为 0.2.1 的一部分。本文档只写实现计划，不包含代码。
 
 ## 1. 目标
 
@@ -385,8 +385,8 @@ git status --porcelain=v1 -b > after.txt
 7. WS7 文档和发布准备（部分完成）。
 8. G1 治理变化可信度（已实现）。
 9. G2 CI 证据可信度（已实现）。
-10. G3 adoption source 可行动性（0.2.1 发布前）。
-11. G4 首次 adoption 正确性（0.2.1 发布前）。
+10. G3 adoption source 可行动性（已实现）。
+11. G4 首次 adoption 正确性（已实现）。
 12. 发布 0.2.1。
 13. G5 嵌套 scanner（0.3）。
 14. L3 真实任务证据（0.3 及之后）。
@@ -498,7 +498,7 @@ G1/G2 是 gate 可信度；G3/G4 是 adoption 正确性和可行动性。四组�
 - `--strict` 仍失败；
 - 测试：多路径、忽略路径、非 git info、next action。
 
-Spec 已加入该组；待批准后实现。
+已实现；spec 已记录该组。
 
 #### G4：首次 adoption 正确性（0.2.1）
 
@@ -509,7 +509,7 @@ Spec 已加入该组；待批准后实现。
 - `AGENTS.md` 引用 `.claude/` authored path 时给 `instructions.generated-reference` warning，指向 `.agents/`；
 - 测试：dry-run/apply parity、minimal dead references、generated-path reference。
 
-Spec 已加入该组；待批准后实现。
+已实现；spec 已记录该组。
 
 #### G5：嵌套项目 scanner（0.3）
 

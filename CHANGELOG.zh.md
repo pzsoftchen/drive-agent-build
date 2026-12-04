@@ -12,6 +12,8 @@
 - 新增 `change.governance-ignored`：被 `change.ignore` 隐藏的治理路径在 `required` 下报错，在 `check`/`advisory` 下告警；`--strict` 会失败。self-governance skill 要求 agent 在 `change.paths` 中分类治理路径，而不是 ignore。
 - 新增 G1 治理完整性：生成的 starter 把治理路径分类到 `change.paths.code`；只分类到 `change.paths.notes` 的治理配置报告 `change.governance-unchecked`；默认 ignore 不再隐藏 `dab.yaml`、gate scripts 或受管 gate skills。
 - 新增 G2 CI 证据：解析 GitHub workflow 的 DAB step 和 trigger。缺少 DAB 接线报告 `verification.ci-missing` 并带 next action；只有手动触发的 workflow 报告 strict-fatal 的 `verification.ci-manual-only`；push/pull_request/merge_group 的 workflow 通过。
+- 新增 G3 adoption 可行动性：`adoption.source-untracked` 按 source root 聚合，带 structured paths 和 review/commit next action；`--strict` 仍会失败。
+- 新增 G4 首次 adoption 正确性：uninitialized/partial `dab normalize --dry-run` 与 apply 一致预检未管理的 `.claude/settings.json`；minimal adoption 使用不引用 full-profile rules/skills 的 AGENTS 模板；AGENTS 链接到生成的 `.claude/` 路径时报告非 strict 的 `instructions.generated-reference`。
 - 新增多命令 gate 条目。`code.commands.<dimension>.command` 接受非空字符串数组；runner 以 `test[0]` 等稳定名称执行每条命令，可选 `timeoutMs` 是该维度的总预算，并产生 `TIMEOUT`/`SKIP` 结果。单命令、`null` 和 `xcodebuild` 配置保持兼容。
 - 新增 project-scope `adoption.source-untracked`：未跟踪或 gitignored 的 authored DAB source 会被 `detect` 报告，并让 `--strict` 失败，因为干净的 CI checkout 看不到它。非 git 项目报告 `adoption.git-unavailable` info。
 - 新增 gate 结果语义：存在非 strict 的 check/advisory warning 时输出 `GATE RESULT PASS (warnings)`；JSON 增加顶层 `status`（`pass`、`pass-with-warnings`、`fail`、`skip`），以及每个 gate 的 `mode`、`enforced`、`warnings`；预算耗尽的命令报告 `TIMEOUT`。退出码仍为 `0`/`1`/`2`。

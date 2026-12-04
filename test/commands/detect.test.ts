@@ -838,6 +838,31 @@ gates:
     expect(calls.some((call) => call.includes('diff'))).toBe(false);
   });
 
+  it('warns when AGENTS.md links to generated .claude paths', async () => {
+    const project = await initialized();
+    await completePractice(project);
+    await writeProjectFile(
+      project.root,
+      'AGENTS.md',
+      `# Project
+
+- [generated instructions](.claude/CLAUDE.md)
+`,
+    );
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    const result = await detectProject(detectOptions(project));
+
+    expect(result.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: 'instructions.generated-reference',
+        severity: 'warning',
+        file: 'AGENTS.md',
+      }),
+    ]));
+    expect((await detectProject({ ...detectOptions(project), strict: true })).exitCode).toBe(0);
+  });
+
   it('reports wired CI without a non-strict warning', async () => {
     const project = await initialized();
     await completePractice(project);

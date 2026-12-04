@@ -103,19 +103,25 @@ export async function checkAdoptionSourceTracking(root: string): Promise<Diagnos
     paths.add(path);
   }
 
-  const diagnostics: Diagnostic[] = [];
+  const untracked: Array<{ path: string; state: 'untracked' | 'ignored' }> = [];
   for (const path of [...paths].sort()) {
     const state = await trackedOrIgnored(root, path);
     if (state !== 'untracked' && state !== 'ignored') {
       continue;
     }
-    diagnostics.push({
-      code: 'adoption.source-untracked',
-      severity: 'warning',
-      file: path,
-      message: `DAB authored source ${path} is ${state}; CI will not see it`,
-      hint: `Commit ${path} before relying on CI, or explicitly accept that it is local-only.`,
-    });
+    untracked.push({ path, state });
   }
-  return diagnostics;
+  if (untracked.length === 0) {
+    return [];
+  }
+  return [{
+    code: 'adoption.source-untracked',
+    severity: 'warning',
+    message: `${untracked.length} DAB authored source paths are not tracked; CI will not see them`,
+    hint: 'Review and commit DAB authored source before relying on CI, or explicitly accept that it is local-only.',
+    details: {
+      sourceRoot: '.',
+      paths: untracked,
+    },
+  }];
 }

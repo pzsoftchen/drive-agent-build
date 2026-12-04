@@ -1,0 +1,39 @@
+version: 1
+source: .agents/notes/implemented/architecture/2026-12-04-adoption-correctness.md
+translation: .agents/notes/implemented/architecture/2026-12-04-adoption-correctness.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - index: 1
+    level: 1
+    source: a9816bf28d6c316e9b091984dbd7fceb3bd123fabccc96d1e93ab7c6b1812be8
+    translation: 19a4cb3278c53f77b3f4ad1ec792f5e7d8a34106025a92835e35616b907fc4cc
+  - index: 2
+    level: 2
+    source: bee6f821f30a1113fc6bd1d0e0bc109185ac38d9f0fe1244fbdd66735d9d898e
+    translation: 7cfb4601e6a7aa8bed850426be0f081440edfc0db6aa86d555b7525bceec8050
+  - index: 3
+    level: 2
+    source: 679abac16eed72b8671d9d3d427455f530b2d66f631ce8e8ceb6381e0283804a
+    translation: b74834b5bcb0f665d73ff1e8c9e4bb5d9f50a3123b09da40b31242141c2c69a2
+  - index: 4
+    level: 2
+    source: 851b6a2ccb4fcbe280b017ee8d6ff7961a7f8cd253fa3d85dc9a02b688b1d342
+    translation: cb6921b9fce38d6c05d116c3f1b58c1570e3d88e23d1e79fc6352d0dc693a288
+  - index: 5
+    level: 2
+    source: 01e54710cd6ca13388ba8581949b84dcf97ace8f443ed900a07daefe456a326f
+    translation: 11e6ecc65c63654b053f8e896c011291391210a08a668458bc2ad6f7f85b5f9f
+  - index: 6
+    level: 2
+    source: be96ff0f7e624f1b2b3b8a470a24eb588e6287b85a0ffb4959d99236c034ca08
+    translation: f101b90d3bf11979b4641d5229c2ffb4c90019a062b8dd2fa7e0ee715a5add85
+  - index: 7
+    level: 2
+    source: e7162179fcad77cce3b656a4a7513fb8166f41b106aa251af314512700a208bf
+    translation: c68cc8e19adafef46e19d5bb0e46ecdbe516caaa3480bc5a18f873515991d8cc
