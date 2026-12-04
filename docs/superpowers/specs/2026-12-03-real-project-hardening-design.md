@@ -135,6 +135,11 @@ scripts/dab-gates.json
 - `mode: off` 不执行 diff，但 `detect` 必须显示 change 为 off，不能显示为 PASS。
 - 项目可以在 `change.paths` 中显式分类治理文件，而不是默认 ignore。
 - `dab-self-governance` skill 明确禁止通过把治理路径加入 `change.ignore` 来消除 unclassified warning。
+- 首次 starter 的 `change.paths.code` 默认包含治理配置路径：`.agents/**`、`.github/**`、`.gitignore`、`dab.yaml`、`scripts/dab-check.mjs`、`scripts/dab-gates.json`。`.agents/notes/**` 仍是 `notes`，不算治理配置。
+- 治理配置路径只命中 `change.paths.notes`、没有进入 `code`/`docs` 时，`dab detect` 报 `change.governance-unchecked`。
+- `change.governance-unchecked` 在 `required` 下是 FAIL，在 `check`/`advisory` 下是 WARN，`--strict` 提升为 FAIL。
+- `DEFAULT_CHANGE_IGNORE` 不默认 ignore `dab.yaml`、`scripts/dab-check.mjs`、`scripts/dab-gates.json` 和 `.agents/skills/dab-*/**`；生成 `.claude/**`、构建输出和 `node_modules/**` 仍可 ignore。
+- 分类不是 ignore：项目可以显式分类治理文件，但不能用 notes 或 ignore 让治理变化绕过检查。
 
 生成的 `.claude/**`、构建输出、`node_modules/**` 不在此集合内，项目可以继续 ignore。
 
@@ -190,7 +195,8 @@ project scope 的 `dab detect` 或 source gate 检查 DAB authored source 是否
 
 规则：
 
-- 存在未跟踪或 gitignored 的 DAB source 时，报 `adoption.source-untracked` warning，列出路径和 `untracked`/`ignored` 原因，提示 commit 后 CI 才能看到。
+- 存在未跟踪或 gitignored 的 DAB source 时，报一个按 source root 聚合的 `adoption.source-untracked` warning；message 和 structured paths 列出全部路径和 `untracked`/`ignored` 原因。
+- 该诊断只产生一个 next action：review/commit DAB authored source；`nextActions` 必须包含它并去重。
 - 检查使用 git 的 tracked/untracked/ignored 状态，不能只使用默认排除 ignored 的 untracked 列表。
 - `--strict` 提升为 FAIL；普通模式 WARN。
 - 检查只针对 initialized project；uninitialized/partial 阶段由缺失 source 诊断负责。
@@ -239,12 +245,30 @@ JSON 增加：
 
 - `generated.dabVersion` 是 additive 可选字段；旧 manifest 可解析，但 `--strict` 要求补齐。
 - `command` 的字符串、`null` 和 `xcodebuild` 形式不变；数组和 `timeoutMs` 是新增形式。
-- `change.governance-ignored` 和 `adoption.source-untracked` 是新增诊断，不改变既有成功路径。
+- `change.governance-ignored`、`change.governance-unchecked`、`verification.ci-manual-only`、`adoption.source-untracked` 和 generated-path reference warning 是新增诊断，不改变既有成功路径。
 - branch protection、CI 和 git 仍归项目所有；DAB 不自动修改。
-- 0.2.1 包含本设计全部工作流，不拆 0.2.2；L3 evidence gate 仍 pending，不得用本次加固宣称 L3。
+- 0.2.1 包含 G1–G4；G5 nested scanner 推迟到 0.3；不拆 0.2.2。`DAB_BIN` 不作为本地 pilot blocker，发布后 CI 使用正式版本或 tarball。
+- L3 evidence gate 仍 pending，不得用本次加固宣称 L3。
 - 发布前运行 `pnpm test`、`pnpm typecheck`、`pnpm doc-sync`、`pnpm build`、`node scripts/dab-check.mjs --strict`。
 
-## 11. 验收标准
+## 11. G2/G4：CI 证据和首次 adoption
+
+### 11.1 G2 CI 证据
+
+- `dab detect` 解析 `.github/workflows/*.yml` 的 `on` 和 job/step，识别包含 DAB 检查的 workflow。
+- workflow 有 DAB step，但 `on` 只有 `workflow_dispatch`/`workflow_call` 或其他非 `push`/`pull_request`/`merge_group` 触发器时，报 `verification.ci-manual-only` warning；`--strict` 失败。
+- 没有 DAB step 时继续报 `verification.ci-missing`；两者都提供一个 next action：加入 `node scripts/dab-check.mjs --strict`。
+- `push`、`pull_request` 或 `merge_group` 触发且有 DAB step 时通过。
+- CI 仍归项目所有；DAB 不生成 workflow。
+
+### 11.2 G4 首次 adoption 正确性
+
+- uninitialized/partial `dab normalize --dry-run` 也必须预检已有 `.claude/settings.json`；如果 apply 会以 `claude-settings.unmanaged` 阻断，dry-run 必须给出相同阻断诊断，不得返回干净的 `ok: true`。
+- minimal adoption 生成的 `AGENTS.md` 不得引用只有 full profile 才创建的 `.agents/rules/testing.md`、`.agents/rules/generated-files.md`、`feature-delivery` skill 等内容；选择简化模板或补齐文件。
+- `AGENTS.md` 引用 `.claude/` authored path 时报告 generated-path reference warning，hint 指向 `.agents/` 对应路径；不阻断 symlink 存在本身。
+- 以上检查都只读；DAB 不自动修改 AGENTS 或项目规则。
+
+## 12. 验收标准
 
 - 用已发布 0.2.1 或本地 tarball + `DAB_BIN` 在干净环境运行 pilot，不使用 npm link，得到与生成物版本一致的 `detect`/gate 结果。
 - 一个已提交、已 adoption 的 0.2.0 生成物 fixture，用 0.2.1 执行一次 `dab normalize` 即可升级；无需手工删除、重建或重新 adoption，重复执行幂等。
@@ -257,10 +281,15 @@ JSON 增加：
 - 多命令的 `timeoutMs` 作为维度总预算生效；超时后剩余命令为 `SKIPPED (timeout)`，不显示裸 `PASS`。
 - 未跟踪或 gitignored 的 DAB authored source 产生 `adoption.source-untracked`，`--strict` FAIL；非 git 项目为 info。
 - runner 区分 `PASS`/`PASS (warnings)`/`FAIL`/`SKIP`，JSON 包含 mode、enforced 和 warnings，且 `enforced` 遵循 strict truth table。
+- G1：starter 默认分类治理配置；notes-only 治理路径报 `change.governance-unchecked`；default ignore 不再隐藏治理文件。
+- G2：manual-only CI 报 `verification.ci-manual-only`；missing/manual-only 都有 next action；push/pull_request fixture 通过。
+- G3：`adoption.source-untracked` 聚合为一条并带 next action；strict 仍失败。
+- G4：uninitialized dry-run/apply 的 settings 阻断一致；minimal AGENTS 无死引用；`.claude` authored path 引用有 warning。
+- G5 nested scanner 不进入 0.2.1 验收；项目显式配置 gate commands。
 - 文档、Agent Note、0.2.1 changelog 和 roadmap 同变更更新。
 - L3 仍 pending，未产生 L4 或目标循环。
 
-## 12. 备选方案
+## 13. 备选方案
 
 **只在文档中要求固定版本。** 拒绝：pilot 已经证明 agent 会把 npm link 当成发布版本；必须有运行时校验。
 

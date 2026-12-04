@@ -1,6 +1,6 @@
 # 0.2.1 真实项目加固实现计划
 
-状态：WS1–WS5 已实现；G1–G4 为 0.2.1 发布前待实现；G5 推迟到 0.3。Spec：[0.2.1 真实项目加固设计](../specs/2026-12-03-real-project-hardening-design.md) 仍需为 G1–G4 更新。0.2.1 尚未 tag/publish；PR #28 已合入，PR #29 的 gitignore dry-run 修复作为 0.2.1 的一部分。本文档只写实现计划，不包含代码。
+状态：WS1–WS5 已实现；G1–G4 为 0.2.1 发布前待实现；G5 推迟到 0.3。Spec：[0.2.1 真实项目加固设计](../specs/2026-12-03-real-project-hardening-design.md) 已加入 G1–G4；待批准后实现。0.2.1 尚未 tag/publish；PR #28 已合入，PR #29 的 gitignore dry-run 修复作为 0.2.1 的一部分。本文档只写实现计划，不包含代码。
 
 ## 1. 目标
 
@@ -465,7 +465,7 @@ G1/G2 是 gate 可信度；G3/G4 是 adoption 正确性和可行动性。四组�
 - 保留项目显式分类权力，但分类不能绕过检查；
 - 测试：starter、notes-only、default-ignore、required/strict。
 
-该组需要 spec 更新后实现。
+Spec 已加入该组；待批准后实现。
 
 #### G2：CI 证据可信度（0.2.1）
 
@@ -478,7 +478,7 @@ G1/G2 是 gate 可信度；G3/G4 是 adoption 正确性和可行动性。四组�
 - 支持 `push`/`pull_request`/`merge_group`；
 - 测试：manual-only、push、pull_request、missing。
 
-该组需要 spec 更新后实现。
+Spec 已加入该组；待批准后实现。
 
 #### G3：adoption source 可行动性（0.2.1）
 
@@ -499,7 +499,7 @@ G1/G2 是 gate 可信度；G3/G4 是 adoption 正确性和可行动性。四组�
 - `AGENTS.md` 引用 `.claude/` authored path 时给 warning，指向 `.agents/`；
 - 测试：dry-run/apply parity、minimal dead references、generated-path reference。
 
-该组需要 spec 更新后实现。
+Spec 已加入该组；待批准后实现。
 
 #### G5：嵌套项目 scanner（0.3）
 
