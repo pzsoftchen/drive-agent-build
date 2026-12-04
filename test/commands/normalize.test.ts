@@ -336,6 +336,29 @@ describe('normalizeProject', () => {
     expect(await readFile(settingsPath, 'utf8')).toBe(original);
   });
 
+  it('does not block identical settings when the manifest is missing', async () => {
+    const project = await projectFixture();
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+    const settingsPath = join(project.root, '.claude/settings.json');
+    const settingsBefore = await readFile(settingsPath, 'utf8');
+    await rm(join(project.root, 'dab.yaml'));
+
+    const dry = await normalizeProject({
+      cwd: project.root,
+      runner: goodRunner,
+      dryRun: true,
+    });
+
+    expect(dry.ok).toBe(true);
+    expect(dry.diagnostics.map((item) => item.code)).not.toContain('claude-settings.unmanaged');
+    expect(await readFile(settingsPath, 'utf8')).toBe(settingsBefore);
+
+    const apply = await normalizeProject({ cwd: project.root, runner: goodRunner });
+    expect(apply.ok).toBe(true);
+    expect(apply.diagnostics.map((item) => item.code)).not.toContain('claude-settings.unmanaged');
+    expect(await readFile(settingsPath, 'utf8')).toBe(settingsBefore);
+  });
+
   it('does not mistake managed settings for unmanaged in a partial project', async () => {
     const project = await projectFixture();
     await normalizeProject({ cwd: project.root, runner: goodRunner });

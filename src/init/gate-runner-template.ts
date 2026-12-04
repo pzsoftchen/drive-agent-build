@@ -387,23 +387,43 @@ function runCommand(command, timeoutMs) {
       resolve(value);
     };
     let child;
+    const detached = timeoutMs !== undefined && timeoutMs > 0 && process.platform !== 'win32';
     try {
       child = spawn(command, {
         shell: true,
         cwd: PROJECT_ROOT,
         stdio: ['ignore', 'pipe', 'pipe'],
+        detached: detached,
       });
     } catch (error) {
       finish({ error: error });
       return;
     }
-    if (timeoutMs !== undefined && timeoutMs > 0) {
-      timer = setTimeout(function () {
+    const killTree = function (signal) {
+      if (child.pid === undefined) {
+        return;
+      }
+      if (process.platform === 'win32') {
+        child.kill(signal);
+        return;
+      }
+      try {
+        process.kill(-child.pid, signal);
+      } catch {
         try {
-          child.kill('SIGTERM');
+          child.kill(signal);
         } catch {
           // The process may already have exited; close still settles it.
         }
+      }
+    };
+    if (timeoutMs !== undefined && timeoutMs > 0) {
+      timer = setTimeout(function () {
+        killTree('SIGTERM');
+        const killTimer = setTimeout(function () {
+          killTree('SIGKILL');
+        }, 250);
+        killTimer.unref();
         finish({ timedOut: true, exitCode: 124 });
       }, timeoutMs);
     }

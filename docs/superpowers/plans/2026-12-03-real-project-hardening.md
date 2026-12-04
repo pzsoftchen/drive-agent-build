@@ -496,8 +496,10 @@ G1/G2 是 gate 可信度；G3/G4 是 adoption 正确性和可行动性。四组�
 - 将 `adoption.source-untracked` 按 source root 聚合成一条诊断；
 - 扩展 `Diagnostic.details`（additive）/detect JSON，提供 `details.sourceRoot` 和 `details.paths: [{ path, state: 'untracked' | 'ignored' }]`，message 只保留摘要；
 - next 指向 review/commit DAB source，并加入 `nextActions` 去重结果；
+- 不可读目录报告 `adoption.source-unreadable`；git 错误/超时报告 `adoption.git-error`；
+- tracked 以 committed `HEAD` 为准，staged-only 仍为 untracked；
 - `--strict` 仍失败；
-- 测试：多路径、忽略路径、非 git info、next action。
+- 测试：多路径、忽略路径、非 git info、unreadable、git error、staged-only、next action。
 
 已实现；spec 已记录该组。
 
@@ -505,7 +507,7 @@ G1/G2 是 gate 可信度；G3/G4 是 adoption 正确性和可行动性。四组�
 
 合并前期 pilot 的首次 adoption 反馈：
 
-- uninitialized dry-run 也预检 `.claude/settings.json`，与 apply 的 `claude-settings.unmanaged` 一致；
+- uninitialized dry-run 也预检 `.claude/settings.json`，与 apply 的 `claude-settings.unmanaged` 一致；与计划生成内容字节相同时接受；
 - minimal adoption 固定使用简化 AGENTS 模板，只引用 minimal adoption 实际创建的文件和 skill；full profile 才引用 full-profile rules/skills；
 - `AGENTS.md` 引用 `.claude/` authored path 时给 `instructions.generated-reference` warning，指向 `.agents/`；
 - 测试：dry-run/apply parity、minimal dead references、generated-path reference。

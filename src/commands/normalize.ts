@@ -1,4 +1,5 @@
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
+import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { runCommand, type CommandRunner } from '../core/command.ts';
 import {
@@ -12,7 +13,7 @@ import { DabError } from '../core/errors.ts';
 import { ExitCode } from '../core/exit-codes.ts';
 import { DAB_VERSION } from '../core/version.ts';
 import { checkDabVersion, readGateSnapshotVersion } from '../core/version-contract.ts';
-import { lstatOrNull } from '../core/fs-atomic.ts';
+import { lstatOrNull, readTextFile } from '../core/fs-atomic.ts';
 import { DAB_GITIGNORE_ENTRIES, ensureGitignoreBlock } from '../core/gitignore.ts';
 import { contractJson, stableJson } from '../core/json.ts';
 import {
@@ -31,8 +32,11 @@ import type {
 } from '../adapter/types.ts';
 import { previewClaudeAdoption } from '../adapter/claude-code/adoption.ts';
 import { parseClaudeTargetOptions } from '../adapter/claude-code/options.ts';
+import { compilePolicy } from '../adapter/claude-code/policy-compile.ts';
+import { renderSettings } from '../adapter/claude-code/settings.ts';
 import { discoverProjections } from '../adapter/claude-code/projection.ts';
 import { checkClaudeCode } from '../adapter/claude-code/version.ts';
+import { loadClaudeCodePolicy } from '../model/policy.ts';
 import { checkAgentHooks, checkHookSafety, checkSecrets } from '../detect/checks.ts';
 import {
   applyNormalizeAdoption,
@@ -318,6 +322,29 @@ function emptySettings(): NormalizeResult['settings'] {
     sha256: '',
     changed: false,
   };
+}
+
+async function expectedAdoptionSettings(
+  root: string,
+  sourcePlan: MinimalSourcePlan,
+): Promise<string | undefined> {
+  const temporary = await mkdtemp(join(tmpdir(), 'dab-settings-preflight-'));
+  try {
+    const agents = join(root, '.agents');
+    if (await lstatOrNull(agents) !== null) {
+      await cp(agents, join(temporary, '.agents'), { recursive: true });
+    }
+    await writeSourceFiles(temporary, sourcePlan);
+    const paths = resolveProjectPaths(temporary, sourcePlan.manifest);
+    const facts = await discoverCommonFacts(temporary, paths);
+    const targetPolicy = await loadClaudeCodePolicy(paths);
+    const compiled = compilePolicy(facts.policy, targetPolicy.policy, facts.hooks.items);
+    return renderSettings(compiled.effective);
+  } catch {
+    return undefined;
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
 }
 
 function targetResult(
@@ -607,12 +634,20 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
     // tree written, so check the pre-existing path here as well. A manifest
     // that records the generated settings target owns that file; only an
     // unmanaged settings file is a conflict.
+    const settingsPath = join(root, '.claude/settings.json');
+    const existingSettings = await lstatOrNull(settingsPath);
     const generatedTarget = getGeneratedTarget(preparation.manifest, 'claude-code');
     const managedSettings = generatedTarget?.settings !== undefined
       && generatedTarget.settings !== null;
-    if (options.fix !== true
-      && !managedSettings
-      && (await lstatOrNull(join(root, '.claude/settings.json'))) !== null) {
+    let identicalSettings = false;
+    if (!managedSettings && existingSettings !== null
+      && existingSettings.isFile() && !existingSettings.isSymbolicLink()) {
+      const expected = await expectedAdoptionSettings(root, sourcePlan);
+      identicalSettings = expected !== undefined
+        && await readTextFile(settingsPath) === expected;
+    }
+    if (options.fix !== true && !managedSettings && existingSettings !== null
+      && !identicalSettings) {
       const settingsDiagnostic: Diagnostic = {
         code: 'claude-settings.unmanaged',
         severity: 'error',

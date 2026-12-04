@@ -40,21 +40,62 @@ export const GOVERNANCE_CHANGE_PATHS = [
   'scripts/dab-gates.json',
 ] as const;
 
-/**
- * Return governance paths hidden by the authored `change.ignore` list.
- * Default ignores are deliberately not considered: this diagnostic is about a
- * project explicitly hiding DAB's own configuration surface.
- */
-export function governanceIgnoredPaths(ignore: readonly string[]): string[] {
-  return GOVERNANCE_CHANGE_PATHS.filter((path) => (
-    ignore.some((pattern) => posix.matchesGlob(toPosixPath(path), pattern))
-  ));
+interface GovernanceSample {
+  path: string;
+  label: (typeof GOVERNANCE_CHANGE_PATHS)[number];
 }
+
+const GOVERNANCE_SAMPLES: readonly GovernanceSample[] = [
+  { path: 'AGENTS.md', label: 'AGENTS.md' },
+  { path: 'docs/AGENTS.md', label: 'docs/AGENTS.md' },
+  { path: 'docs/architecture.md', label: 'docs/architecture.md' },
+  { path: '.agents/gates.yaml', label: '.agents/gates.yaml' },
+  { path: '.agents/skills/dab-example/SKILL.md', label: '.agents/skills/**' },
+  { path: '.agents/agents/example.md', label: '.agents/agents/**' },
+  { path: '.agents/rules/example.md', label: '.agents/rules/**' },
+  { path: '.agents/policies/example.yaml', label: '.agents/policies/**' },
+  { path: '.agents/adapters/example.yaml', label: '.agents/adapters/**' },
+  { path: '.agents/notes/example.md', label: '.agents/notes/**' },
+  { path: '.github/workflows/ci.yml', label: '.github/**' },
+  { path: 'dab.yaml', label: 'dab.yaml' },
+  { path: '.gitignore', label: '.gitignore' },
+  { path: 'scripts/dab-check.mjs', label: 'scripts/dab-check.mjs' },
+  { path: 'scripts/dab-gates.json', label: 'scripts/dab-gates.json' },
+];
 
 /** Governance configuration paths; `.agents/notes/**` is decision content, not config. */
 export const GOVERNANCE_CONFIG_PATHS = GOVERNANCE_CHANGE_PATHS.filter((path) => (
   path !== '.agents/notes/**'
 ));
+
+function normalizedPatterns(patterns: readonly string[]): string[] {
+  return patterns.map((pattern) => toPosixPath(pattern));
+}
+
+function coveredLabels(
+  patterns: readonly string[],
+  predicate: (sample: GovernanceSample) => boolean = () => true,
+): string[] {
+  const normalized = normalizedPatterns(patterns);
+  const labels = new Set<string>();
+  for (const sample of GOVERNANCE_SAMPLES) {
+    if (!predicate(sample)) {
+      continue;
+    }
+    if (normalized.some((pattern) => posix.matchesGlob(sample.path, pattern))) {
+      labels.add(sample.label);
+    }
+  }
+  return [...labels];
+}
+
+/**
+ * Return governance paths hidden by the authored `change.ignore` list.
+ * Samples cover subpaths (` .github/workflows/**`) and leading `./`.
+ */
+export function governanceIgnoredPaths(ignore: readonly string[]): string[] {
+  return coveredLabels(ignore);
+}
 
 export interface GovernanceUncheckedOptions {
   ignore?: readonly string[];
@@ -67,20 +108,26 @@ export function governanceUncheckedPaths(
   notes: readonly string[],
   options: GovernanceUncheckedOptions = {},
 ): string[] {
+  const notesPatterns = normalizedPatterns(notes);
   const higherPrecedence = [
     ...(options.ignore ?? []),
     ...(options.tests ?? []),
     ...(options.docs ?? []),
-  ];
-  return GOVERNANCE_CONFIG_PATHS.filter((path) => {
-    const normalized = toPosixPath(path);
-    if (!notes.some((pattern) => posix.matchesGlob(normalized, pattern))) {
-      return false;
+  ].map((pattern) => toPosixPath(pattern));
+  const labels = new Set<string>();
+  for (const sample of GOVERNANCE_SAMPLES) {
+    if (!GOVERNANCE_CONFIG_PATHS.some((path) => path === sample.label)) {
+      continue;
     }
-    return !higherPrecedence.some((pattern) => (
-      posix.matchesGlob(normalized, toPosixPath(pattern))
-    ));
-  });
+    if (!notesPatterns.some((pattern) => posix.matchesGlob(sample.path, pattern))) {
+      continue;
+    }
+    if (higherPrecedence.some((pattern) => posix.matchesGlob(sample.path, pattern))) {
+      continue;
+    }
+    labels.add(sample.label);
+  }
+  return [...labels];
 }
 
 const DEFAULT_CHANGE_CHECKS: readonly GateChangeCheck[] = ['tests', 'docs'];

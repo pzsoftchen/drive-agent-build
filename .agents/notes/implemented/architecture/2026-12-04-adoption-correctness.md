@@ -15,8 +15,9 @@ Pilot projects showed two first-adoption problems:
 
 - Aggregate `adoption.source-untracked` per source root. `Diagnostic.details` carries `sourceRoot` and `paths: [{ path, state }]`; the message is a summary.
 - The aggregated warning has one next action: review/commit DAB authored source. `--strict` still fails.
+- Unreadable `.agents` directories report `adoption.source-unreadable`; git errors/timeouts report `adoption.git-error` instead of being treated as untracked. Tracked means committed `HEAD`, not merely staged.
 - Uninitialized/partial `normalize --dry-run` preflights an existing unmanaged `.claude/settings.json` and reports the same `claude-settings.unmanaged` blocking diagnostic as apply.
-- Minimal adoption uses a reduced AGENTS template that does not reference `feature-delivery`, full-profile rules or authoring skills it does not create. Full `dab init` keeps the complete template.
+- Minimal adoption uses a reduced AGENTS template that does not reference `feature-delivery`, full-profile rules or authoring skills it does not create. Full `dab init` keeps the complete template. An existing settings file byte-identical to the planned adoption settings is accepted even when the manifest record is missing.
 - AGENTS.md links to `.claude/` authored paths report `instructions.generated-reference` (warning, non-strict) with a hint to reference `.agents/`.
 
 ## Alternatives considered

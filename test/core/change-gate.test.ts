@@ -120,6 +120,14 @@ describe('governanceIgnoredPaths', () => {
     ]));
   });
 
+  it('matches governance subpaths and leading ./ patterns', () => {
+    expect(governanceIgnoredPaths(['.github/workflows/**'])).toContain('.github/**');
+    expect(governanceIgnoredPaths(['./.agents/**'])).toContain('.agents/gates.yaml');
+    expect(governanceIgnoredPaths(['.agents/skills/dab-*/**'])).toContain('.agents/skills/**');
+    expect(governanceUncheckedPaths(['./.agents/**'], {})).toContain('.agents/gates.yaml');
+    expect(governanceUncheckedPaths(['.github/workflows/**'], {})).toContain('.github/**');
+  });
+
   it('does not treat generated or build ignores as governance', () => {
     expect(governanceIgnoredPaths([
       '.claude/**',

@@ -203,6 +203,9 @@ project scope 的 `dab detect` 或 source gate 检查 DAB authored source 是否
 
 - 存在未跟踪或 gitignored 的 DAB source 时，报一个按 source root 聚合的 `adoption.source-untracked` warning；message 保留摘要，`diagnostic.details` 提供 `sourceRoot` 和 `paths: [{ path, state: 'untracked' | 'ignored' }]`，列出全部路径和原因。`Diagnostic` 的 `details` 是 additive 字段。
 - 该诊断只产生一个 next action：review/commit DAB authored source；`nextActions` 必须包含它并去重。
+- `.agents` 下不可读的目录报告 `adoption.source-unreadable` warning，details 列出路径；不得让 detect 抛内部异常。
+- git 调用失败或超时报告 `adoption.git-error` warning，不得把 git 错误推断成 untracked/ignored。
+- tracked 判定使用 committed tree（例如 `git ls-tree HEAD`），staged-only 文件仍按 untracked 处理。
 - 检查使用 git 的 tracked/untracked/ignored 状态，不能只使用默认排除 ignored 的 untracked 列表。
 - `--strict` 提升为 FAIL；普通模式 WARN。
 - 检查只针对 initialized project；uninitialized/partial 阶段由缺失 source 诊断负责。
@@ -270,7 +273,7 @@ JSON 增加：
 
 ### 11.2 G4 首次 adoption 正确性
 
-- uninitialized/partial `dab normalize --dry-run` 也必须预检已有 `.claude/settings.json`；如果 apply 会以 `claude-settings.unmanaged` 阻断，dry-run 必须给出相同阻断诊断，不得返回干净的 `ok: true`。
+- uninitialized/partial `dab normalize --dry-run` 也必须预检已有 `.claude/settings.json`；如果 apply 会以 `claude-settings.unmanaged` 阻断，dry-run 必须给出相同阻断诊断，不得返回干净的 `ok: true`。如果文件字节与该次 adoption 将生成的 settings 相同，则视为可接受，不阻断。
 - minimal adoption 固定使用简化 AGENTS 模板，只引用 minimal adoption 实际创建的文件和 skill；不得引用只有 full profile 才创建的 `.agents/rules/testing.md`、`.agents/rules/generated-files.md`、`feature-delivery` skill 等内容。full profile 使用完整模板。
 - `AGENTS.md` 引用 `.claude/` authored path 时报告 `instructions.generated-reference` warning，hint 指向 `.agents/` 对应路径；不阻断 symlink 存在本身。
 - 以上检查都只读；DAB 不自动修改 AGENTS 或项目规则。

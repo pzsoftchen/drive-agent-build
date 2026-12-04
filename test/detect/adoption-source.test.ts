@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runCommand } from '../../src/core/command.ts';
 import { checkAdoptionSourceTracking } from '../../src/detect/adoption-source.ts';
@@ -96,6 +96,24 @@ describe('checkAdoptionSourceTracking', () => {
     });
   });
 
+  it('treats staged-only source as untracked in a clean checkout', async () => {
+    const root = await tempDir();
+    await initRepo(root);
+    await write(root, 'AGENTS.md', '# Project\n');
+    await git(root, 'add', 'AGENTS.md');
+
+    const diagnostics = await checkAdoptionSourceTracking(root);
+
+    expect(diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'adoption.source-untracked' }),
+    ]));
+    expect(diagnostics[0]?.details).toEqual(expect.objectContaining({
+      paths: expect.arrayContaining([
+        { path: 'AGENTS.md', state: 'untracked' },
+      ]),
+    }));
+  });
+
   it('warns for an untracked DAB workflow', async () => {
     const root = await tempDir();
     await initRepo(root);
@@ -114,6 +132,30 @@ describe('checkAdoptionSourceTracking', () => {
       sourceRoot: '.',
       paths: [{ path: '.github/workflows/dab.yml', state: 'untracked' }],
     });
+  });
+
+  it('reports unreadable authored directories instead of throwing', async () => {
+    if (typeof process.getuid === 'function' && process.getuid() === 0) {
+      return;
+    }
+    const root = await tempDir();
+    await initRepo(root);
+    await write(root, 'AGENTS.md', '# Project\n');
+    await git(root, 'add', '-A');
+    await git(root, 'commit', '-m', 'baseline');
+    const locked = join(root, '.agents', 'locked');
+    await mkdir(locked, { recursive: true });
+    await chmod(locked, 0o000);
+
+    const diagnostics = await checkAdoptionSourceTracking(root);
+
+    expect(diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: 'adoption.source-unreadable',
+        severity: 'warning',
+      }),
+    ]));
+    await chmod(locked, 0o700);
   });
 
   it('does not inspect generated .claude or .dab paths', async () => {

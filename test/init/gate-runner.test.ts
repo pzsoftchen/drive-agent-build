@@ -296,6 +296,24 @@ describe('generated gate runner', () => {
       .toEqual([]);
   });
 
+  it('hard-stops a command that ignores SIGTERM', async () => {
+    await install(config({
+      test: {
+        command: 'node -e "process.on(\'SIGTERM\',()=>{}); setTimeout(()=>{},5000)"',
+        mode: 'required',
+        timeoutMs: 100,
+      },
+    }));
+    const dab = await fakeDab(0);
+    const started = Date.now();
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('GATE code.test TIMEOUT');
+    expect(Date.now() - started).toBeLessThan(1500);
+  });
+
   it('fails with exit 1 when the required source gate fails', async () => {
     await install(config({ test: { command: logCommand('test'), mode: 'required' } }));
     const dab = await fakeDab(1);

@@ -15,8 +15,9 @@ pilot 项目暴露了两个首次 adoption 问题：
 
 - 按 source root 聚合 `adoption.source-untracked`。`Diagnostic.details` 包含 `sourceRoot` 和 `paths: [{ path, state }]`，message 只保留摘要。
 - 聚合 warning 只有一个 next action：review/commit DAB authored source。`--strict` 仍然失败。
+- 不可读的 `.agents` 目录报告 `adoption.source-unreadable`；git 错误/超时报告 `adoption.git-error`，不会被推断为 untracked。tracked 表示 committed `HEAD`，不是仅 staged。
 - uninitialized/partial `normalize --dry-run` 预检已有的未管理 `.claude/settings.json`，并报告与 apply 相同的 `claude-settings.unmanaged` blocking diagnostic。
-- minimal adoption 使用简化 AGENTS 模板，不引用 `feature-delivery`、full-profile rules 或它没有创建的 authoring skills。完整 `dab init` 保留完整模板。
+- minimal adoption 使用简化 AGENTS 模板，不引用 `feature-delivery`、full-profile rules 或它没有创建的 authoring skills。完整 `dab init` 保留完整模板。如果已有 settings 与该次 adoption 将生成的 settings 字节相同，即使 manifest 记录缺失也视为可接受。
 - AGENTS.md 链接到 `.claude/` authored path 时报告 `instructions.generated-reference`（warning，非 strict），提示改用 `.agents/`。
 
 ## Alternatives considered
