@@ -19,3 +19,4 @@
 - [G9 同变更门禁](specs/2026-11-27-g9-change-gate-design.md)（已批准，计划已实现，随 `0.1.4` 发布）
 - [0.1.5 门禁加固](specs/2026-11-30-0.1.5-gate-hardening-design.md)（已批准，已随 `0.1.5` 发布）
 - [v0.2.0 任务证据](specs/2026-11-30-v0.2.0-task-evidence-design.md)（已批准，计划已实现，待 0.2.0 发布）
+- [0.2.1 真实项目加固](specs/2026-12-03-real-project-hardening-design.md)（草案；plan 待 spec 批准）

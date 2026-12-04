@@ -32,26 +32,26 @@ DAB keeps authored configuration in `AGENTS.md` and `.agents/`, projects it into
 
 Use this flow when DAB is not initialized or the project is only partially adopted.
 
-1. Work from the repository root. Check that DAB is available with `dab --version`; when it is not installed, use `npx @saydone/dab ...`.
+1. Work from the repository root. Check that DAB is available with `dab --version`; when it is not installed, use the pinned `npx --yes @saydone/dab@0.2.1 ...`. The pinned version must match `dab.yaml.generated.dabVersion`; prefer the project `DAB_BIN` or toolchain binary when available. Do not use an unpinned `npx @saydone/dab`.
 2. Run:
 
    ```bash
-   npx @saydone/dab detect --json
+   npx --yes @saydone/dab@0.2.1 detect --json
    ```
 
 3. Read `phase`, `checklist`, `nextActions`, `agentActions` and diagnostics. Do not assume `normalize` is safe just because it is idempotent.
 4. For an existing project with `phase` `uninitialized` or `partial`, preview adoption:
 
    ```bash
-   npx @saydone/dab normalize --dry-run --json
+   npx --yes @saydone/dab@0.2.1 normalize --dry-run --json
    ```
 
    Summarize created, imported, updated, skipped and backed-up paths plus every conflict. Ask the developer to approve the first mutating adoption.
 5. After approval, apply it and verify:
 
    ```bash
-   npx @saydone/dab normalize --json
-   npx @saydone/dab detect --strict
+   npx --yes @saydone/dab@0.2.1 normalize --json
+   npx --yes @saydone/dab@0.2.1 detect --strict
    ```
 
 6. For a new empty project, ask whether the developer wants the full `dab init` profile. Do not guess between `init` and `normalize`.
@@ -62,7 +62,7 @@ After adoption, DAB installs and projects this skill. Future sessions can start 
 
 1. Run `dab detect --json` and note `phase`, errors, warnings, `nextActions` and `agentActions`.
 2. When `agentActions` is present, prefer it over prose: execute command actions only when `mutating` is false or `requiresApproval` is false; use skill and edit actions as guidance; stop when `blocked` is set or approval is required.
-3. Make changes only in authored source. Read the relevant project rules and authoring skills first.
+3. Make changes only in authored source. Read the relevant project rules and authoring skills first. Do not add governance paths such as `.agents/gates.yaml`, `.agents/**`, `.github/**`, `dab.yaml`, `.gitignore` or gate scripts to `change.ignore`; classify them in `change.paths` instead.
 4. Run the project tests and configured gates, then run `dab detect --strict`.
 5. When DAB reports drift, repair the authored source and run `dab normalize`; never patch `.claude/` directly. After the first approved adoption, routine normalize that only refreshes managed skills or documentation may proceed; stop when it would touch unmanaged or conflicting paths, change policy or gate configuration, or is not a routine skill/docs refresh.
 6. If a diagnostic cannot be traced to an authored source, stop and report its code, file and exact message. Do not suppress it or make a speculative policy change.
@@ -86,7 +86,7 @@ After adoption, DAB installs and projects this skill. Future sessions can start 
 
 - Read commands from root `AGENTS.md`, `docs/AGENTS.md` or the `scripts` field in `package.json`.
 - Use the package manager and gate commands the repository already uses. Do not invent project-specific commands.
-- Use `npx @saydone/dab` when DAB is not installed in the project toolchain; use `dab` when it is.
+- Use the pinned `npx --yes @saydone/dab@0.2.1` only when DAB is not installed in the project toolchain; prefer `DAB_BIN` or `dab` when available.
 - Run only commands that exist. When a command is missing, report the gap instead of guessing.
 
 ## Verification
@@ -110,10 +110,10 @@ Stop before any of these actions unless the developer has explicitly authorized 
 ## Command reference
 
 ```bash
-npx @saydone/dab detect --json
-npx @saydone/dab normalize --dry-run --json
-npx @saydone/dab normalize --json
-npx @saydone/dab detect --strict
+npx --yes @saydone/dab@0.2.1 detect --json
+npx --yes @saydone/dab@0.2.1 normalize --dry-run --json
+npx --yes @saydone/dab@0.2.1 normalize --json
+npx --yes @saydone/dab@0.2.1 detect --strict
 ```
 
 Use `dab` directly when it is installed in the project toolchain. Read commands from `AGENTS.md` and the project manifest; do not invent flags or project-specific gates.

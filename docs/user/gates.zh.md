@@ -20,7 +20,7 @@
 ## 前置条件
 
 - 运行 runner 需要 Node.js `>=24.9`。
-- 固定 `source` gate 需要 DAB 二进制。runner 依次解析 `DAB_BIN`、`node_modules/.bin/dab`、`dab`（位于 `PATH`），最后是 `npx --no-install @saydone/dab`；它永不从网络安装。
+- 固定 `source` gate 需要 DAB 二进制。runner 依次解析 `DAB_BIN`、`node_modules/.bin/dab`，最后是固定版本的 `npx --yes @saydone/dab@<snapshot.dabVersion>`；不使用裸 `dab`（位于 `PATH`）。固定版本 npx fallback 可以安装该精确版本；离线环境必须提供 `DAB_BIN` 或项目本地依赖。选中的 binary 执行 `dab detect --strict`，按 manifest 的 `generated.dabVersion` 检查；snapshot 落后本身不会覆盖 manifest。若没有 `DAB_BIN` 或本地依赖且 snapshot 落后，npx fallback 可能运行旧 DAB 并失败，直到 `dab normalize` 更新 snapshot。
 - Xcode、Android SDK、Maven、Gradle 或 Swift 等项目工具必须已安装。缺少工具会让对应命令失败，绝不静默跳过。
 
 ## 配置
@@ -49,6 +49,7 @@ gates:
 - `source.mode` 始终是 `required`，不能关闭。
 - `code.commands` 接受 `test`、`typecheck`、`lint` 和 `build`。命令条目必须有且只有一个 `command` 或 `xcodebuild`。
 - `command` 是项目可信的命令字符串，由平台 shell 在项目根目录执行。`command: null` 表示命令需要项目配置，不是通过。
+- `command` 是项目可信的命令字符串或非空字符串数组，由平台 shell 在项目根目录执行。数组按顺序执行每条命令；失败会以 `test[0]` 等稳定名称逐条报告。`command: null` 表示命令需要项目配置，不是通过。可选 `timeoutMs` 是该维度的总预算；预算耗尽报告 `TIMEOUT`，剩余命令报告 `SKIP`。
 - `xcodebuild` 要求 `project` 或 `workspace` 二选一，并提供 `scheme` 和 `destination`；`configuration` 可选。Normalize 会把它编译成快照中等价的 `xcodebuild test ...` 命令。
 - `docs.command` 可选。没有它时 docs gate 报告 `SKIP`，因为生成的 docs 和 practice 已由 `source` gate 检查。
 - 显式空 `code.commands: {}` 是允许的。当配置和 scanner 都没有命令时，runner 报告 `WARN`，`dab detect` 报告 `verification.commands-empty`；两者都不是假通过。当 scanner 检测到命令而配置为空时，`dab detect` 改为报告 `verification.command-missing`。
@@ -94,13 +95,13 @@ node scripts/dab-check.mjs --json
 ```
 
 - runner 先执行 `source`，再执行每个已配置的 code 和 docs 命令，最后执行可选的 `change` gate。失败后不会短路。
-- 人类输出为每个 gate 打印一行 `GATE <id> <STATUS>`，最后打印 `GATE RESULT PASS|FAIL exit <code>`。
-- `--json` 输出 `{ schemaVersion, gates, ok }`。每个 gate 包含 `id`、`status`、`required`、`command`、`exitCode` 和 `durationMs`；命令输出只在人类模式下流式显示，不包含在 JSON 中。
+- 人类输出为每个 gate 打印一行 `GATE <id> <STATUS>`，最后打印 `GATE RESULT PASS|PASS (warnings)|FAIL|SKIP exit <code>`。
+- `--json` 输出 `{ schemaVersion, status, gates, ok }`。每个 gate 包含 `id`、`status`、`required`、`mode`、`enforced`、`command`、`exitCode`、`durationMs` 和 `warnings`；命令输出只在人类模式下流式显示，不包含在 JSON 中。`status` 是 `pass`、`pass-with-warnings`、`fail` 或 `skip`；`enforced` 对 required gate 或 `--strict` 下的 check/advisory gate 为 true。
 - `0`：所有 required gate 通过；check 和 advisory gate 可以有 warning。
 - `1`：至少一个 required gate 失败，或 `--strict` 提升了 warning。
 - `2`：快照无效或缺失、命令未解析、缺少 DAB 二进制或其他 runner 错误。
 
-每个 gate 状态是 `PASS`、`FAIL`、`WARN`、`SKIP`、`CONFIG` 或 `ERROR` 之一。`CONFIG` 覆盖 `command: null` 条目和无效或缺失快照；缺少 DAB 二进制是 `ERROR`。两者都以 `2` 退出，且 `CONFIG` 无论条目 mode 如何都退出 `2`。使用 `mode: off` 显式豁免命令。
+每个 gate 状态是 `PASS`、`FAIL`、`WARN`、`TIMEOUT`、`SKIP`、`CONFIG` 或 `ERROR` 之一。`CONFIG` 覆盖 `command: null` 条目和无效或缺失快照；缺少 DAB 二进制是 `ERROR`。两者都以 `2` 退出，且 `CONFIG` 无论条目 mode 如何都退出 `2`。使用 `mode: off` 显式豁免命令。
 
 ## 同变更门禁
 
@@ -113,13 +114,15 @@ node scripts/dab-check.mjs --json
     base: origin/main
 ```
 
-- `change` 可选。没有它的配置视为 off，没有它的旧快照也视为 off。DAB 生成的 starter 写入 advisory `change` 段，但不会改写已有配置。starter 使用 `base: origin/main`；新建或本地仓库可能没有该 remote-tracking ref，因此首次运行会报告 `CONFIG` 并退出 `2`。在提升为门禁前，用 `change.base` 或 `DAB_CHANGE_BASE` 选择已有 ref（例如 `main`），或先 fetch remote。
+- `change` 可选。没有它的配置视为 off，没有它的旧快照也视为 off。DAB 生成的 starter 写入 advisory `change` 段，但不会改写已有配置。starter 会解析实际存在的 base ref（`origin/main`、`origin/master`、`origin/HEAD`、本地 `main`、本地 `master`，最后 `HEAD`）；非 git 仓库或没有 commit 时写入 `mode: off`，而不是无法解析的 base。在提升为门禁前，用 `change.base` 或 `DAB_CHANGE_BASE` 选择其他 ref。
 - `mode` 在 `change` 存在时必填。`off` 是唯一显式豁免；`check` 和 `advisory` 保持 warning，`required` 以退出码 `1` 失败。
 - `checks` 默认 `[tests, docs]`；`notes` 需要显式加入。除非 `mode` 为 `off`，否则至少需要一个检查。
-- `base` 默认 `origin/main`。`DAB_CHANGE_BASE` 可在本地或 CI 实验中覆盖。无法解析的 base 是 `CONFIG` 和退出码 `2`，绝不是通过。
+- 对 authored 配置，`base` 默认 `origin/main`；生成的 starter 始终写入显式解析后的 base 或 `mode: off`。`DAB_CHANGE_BASE` 可在本地或 CI 实验中覆盖。无法解析的 base 是 `CONFIG` 和退出码 `2`，绝不是通过。
 - `paths` 按字段覆盖一个或多个默认分组。`ignore` 完全替换默认 ignore 列表；替换列表必须非空，因此 `ignore: []` 会被拒绝。ignore 在分类前应用。
+- 被 `change.ignore` 隐藏的治理路径会报告为 `change.governance-ignored`。`required` 下是 error；`check`/`advisory` 下是 warning，`--strict` 会失败。把这些路径从 `change.ignore` 移除，并在 `change.paths` 中分类。
+- 只被分类到 `change.paths.notes` 的治理配置路径会报告为 `change.governance-unchecked`。`required` 下是 error；`check`/`advisory` 下是 warning，`--strict` 会失败。生成的 starter 把治理路径放入 `change.paths.code`；默认 ignore 不隐藏 `dab.yaml` 或 gate scripts。`.agents/notes/**` 仍然是决策内容。
 - 默认 `code` 分组是 `src/**`、`app/**`、`lib/**`、`packages/**`、`cmd/**` 和 `server/**`。布局在 `backend/`、`apps/` 或其他目录下的项目必须加入 `paths.code`；否则其源码变更会被归类为 `other`。未分类路径会让 `required` change gate 失败，在 `check`/`advisory` 下产生 warning，并提示加入 `paths` 或 `ignore`。
-- 默认 tests、docs 和 ignore glob 都是任意深度，因此匹配这些模式的变更不会进入 `code`，也不会因缺少 tests 或 docs 让 `required` gate 假 FAIL。测试匹配 `**/test/**`、`**/tests/**`、`**/__tests__/**`、`**/androidTest/**`、`**/*.test.*` 和 `**/*.spec.*`；docs 匹配 `**/docs/**`、`**/README*`、`**/CHANGELOG*`、`**/AGENTS.md` 和 `**/CONTRIBUTING*`；ignore 覆盖 `**/dist/**`、`**/build/**` 和 `**/node_modules/**`。诸如 `packages/foo/test/setup.ts`、`packages/foo/docs/guide.md`、`packages/foo/dist/out.js`、`app/src/androidTest/...` 和 `src/docs/...` 的路径会由这些分组分类，而不是宽泛的 code glob；根路径如 `test/app.test.ts` 和 `docs/guide.md` 仍然匹配。位于 `build/`、`dist/` 或 `node_modules/` 下的真实源码默认会被 ignore；如果那是源码，请添加更窄的 `ignore` 或显式 `paths.code`。`.claude/**`、生成的 gate runner 和快照、DAB 受管 skills 和 lockfile 保持根锚定 ignore。
+- 默认 tests、docs 和 ignore glob 都是任意深度，因此匹配这些模式的变更不会进入 `code`，也不会因缺少 tests 或 docs 让 `required` gate 假 FAIL。测试匹配 `**/test/**`、`**/tests/**`、`**/__tests__/**`、`**/androidTest/**`、`**/*.test.*` 和 `**/*.spec.*`；docs 匹配 `**/docs/**`、`**/README*`、`**/CHANGELOG*`、`**/AGENTS.md` 和 `**/CONTRIBUTING*`；ignore 覆盖 `**/dist/**`、`**/build/**` 和 `**/node_modules/**`。诸如 `packages/foo/test/setup.ts`、`packages/foo/docs/guide.md`、`packages/foo/dist/out.js`、`app/src/androidTest/...` 和 `src/docs/...` 的路径会由这些分组分类，而不是宽泛的 code glob；根路径如 `test/app.test.ts` 和 `docs/guide.md` 仍然匹配。位于 `build/`、`dist/` 或 `node_modules/` 下的真实源码默认会被 ignore；如果那是源码，请添加更窄的 `ignore` 或显式 `paths.code`。`.claude/**`、构建输出、`node_modules/**` 和 lockfile 保持根锚定 ignore；生成的 gate runner 和快照以及 DAB 受管 skills 故意不默认 ignore，以便治理变更被分类和 review。
 - 分类顺序为 ignore、tests、docs、notes、code、other。测试路径优先于 code，因此 `src/foo.test.ts` 是 test；`.agents/notes/**` 是 note，不是 source。
 - 只有至少一个 `code` 路径变化时才评估检查。未分类路径即使没有 code 变化也会被评估。没有未分类路径的 docs-only、tests-only 或 generated-only 变更报告一条聚合 `PASS`，detail 为 `no code changes`；不打印每个 check 一行。
 - code 变化时，每个配置的检查在该分组有路径时通过，gate 报告一条 `WARN`（`required` 下变为 `FAIL`），列出缺失的分组。
@@ -142,7 +145,7 @@ node scripts/dab-check.mjs --json
 - scanner 检测到但配置省略的必需命令是 `verification.command-missing`，即 error。
 - 未解析命令是 `verification.command-needs-config`，会让 `--strict` 失败的 warning；runner 报告 `CONFIG`。
 - 被修改、无版本和较新的 runner 或快照会保留并保持非 strict：`verification.runner-modified`、`runner-unversioned`、`runner-newer`、`snapshot-modified`、`snapshot-unversioned` 和 `snapshot-newer`。
-- 缺少 CI 引用是 `verification.ci-missing`，非 strict。完全没有命令是 `verification.commands-empty`，非 strict。
+- 缺少 CI 引用是 `verification.ci-missing`，非 strict，并提供加入 runner 的 next action。GitHub workflow 引用了 DAB，但没有 `push`/`pull_request`/`merge_group` trigger 时是 `verification.ci-manual-only`，在 strict 下失败。DAB workflow 的 YAML 无法解析时是 `verification.ci-unparseable`，同样 strict-fatal。完全没有命令是 `verification.commands-empty`，非 strict。
 - `Verification` 组增加一行 `change`。没有 `change` 的配置报告 `SKIP: change gate off` 并保持非 strict；有效配置报告 `mode`、checks 和 base。无效的 `change` 段是 `verification.config-invalid`。Detect 从不执行 `git diff`。
 - 受管门禁路径不是普通文件或会逃逸项目时，`verification.artifact-path` 是 error；planning 和写入之间文件被并发修改时，`verification.artifact-concurrent-change` 是 normalize 阶段的 warning。
 - `verification.starter-invalid` 表示 scanner 默认值生成了无效 starter；应作为 DAB bug 报告。

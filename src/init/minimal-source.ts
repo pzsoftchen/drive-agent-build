@@ -60,7 +60,10 @@ export function minimalSourcePlan(
       [agentsMd]: renderAgentsMd(
         scan,
         undefined,
-        options.documentation === undefined ? {} : { documentation: options.documentation },
+        {
+          minimal: true,
+          ...(options.documentation === undefined ? {} : { documentation: options.documentation }),
+        },
       ),
       [manifest]: renderDabYaml(scan, scope, { profile: 'generic' }),
       '.agents/policies/project.yaml': renderProjectPolicy(),

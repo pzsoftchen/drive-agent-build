@@ -83,7 +83,7 @@ describe('verificationPack', () => {
     expect(plan.diagnostics).toEqual([]);
     expect(Object.keys(plan.files).sort()).toEqual([...GATE_PATHS].sort());
     expect(plan.directories).toContain('scripts');
-    expect(plan.files['.agents/gates.yaml']).toBe(renderGateStarter(scan));
+    expect(plan.files['.agents/gates.yaml']).toBe(renderGateStarter(scan, null));
     expect(plan.files['scripts/dab-check.mjs']).toBe(renderGateRunner('0.1.2'));
 
     const marker = parseGateRunnerMarker(plan.files['scripts/dab-check.mjs'] ?? '');

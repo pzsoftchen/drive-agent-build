@@ -117,7 +117,10 @@ export const GeneratedTargetSchema = z
   .strict();
 
 export const GeneratedManifestSchema = z
-  .object({ targets: z.array(GeneratedTargetSchema) })
+  .object({
+    dabVersion: z.string().min(1).optional(),
+    targets: z.array(GeneratedTargetSchema),
+  })
   .strict();
 
 export const ProjectManifestSchema = z

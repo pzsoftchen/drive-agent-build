@@ -9,6 +9,7 @@ export interface Diagnostic {
   file?: string;
   line?: number;
   hint?: string;
+  details?: Record<string, unknown>;
 }
 
 const severityRank: Record<DiagnosticSeverity, number> = {

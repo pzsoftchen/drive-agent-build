@@ -38,8 +38,11 @@ const SPECIFIC_PATTERNS: SecretPattern[] = [
   },
 ];
 
+// Horizontal whitespace only: `\s` would cross a newline and turn a Markdown
+// heading such as `Admin-Token:` followed by a tool name on the next line into
+// a false credential assignment.
 const ASSIGNMENT_PATTERN =
-  /(?<![A-Za-z0-9_])(?:password|passwd|secret|api[_-]?key|token)\s*[:=]\s*["']?([A-Za-z0-9_\-./+=]{8,})["']?/gi;
+  /(?<![A-Za-z0-9_])(?:password|passwd|secret|api[_-]?key|token)[ \t]*[:=][ \t]*["']?([A-Za-z0-9_\-./+=]{8,})["']?/gi;
 
 const PLACEHOLDER_MARKERS = [
   '${',

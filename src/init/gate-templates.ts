@@ -91,18 +91,33 @@ function starterCommands(
  * deterministic: command modes and key order never depend on object insertion
  * order from the scanner.
  */
-export function renderGateStarter(scan: ScanResult): string {
+export function renderGateStarter(
+  scan: ScanResult,
+  changeBase: string | null = 'origin/main',
+): string {
   const config: GateConfig = {
     version: 1,
     gates: {
       source: { mode: 'required' },
       code: { commands: starterCommands(selectGateStack(scan)) },
       docs: { mode: 'check' },
-      change: {
-        mode: 'advisory',
-        checks: ['tests', 'docs'],
-        base: 'origin/main',
-      },
+      change: changeBase === null
+        ? { mode: 'off' }
+        : {
+            mode: 'advisory',
+            checks: ['tests', 'docs'],
+            base: changeBase,
+            paths: {
+              code: [
+                '.agents/**',
+                '.github/**',
+                '.gitignore',
+                'dab.yaml',
+                'scripts/dab-check.mjs',
+                'scripts/dab-gates.json',
+              ],
+            },
+          },
     },
   };
   const text = stringify(config, { lineWidth: 0 });

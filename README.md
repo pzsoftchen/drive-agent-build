@@ -85,10 +85,10 @@ Requirements: Node.js `>=24.9`, Claude Code `>=2.1.277`, macOS or Linux.
 Run the CLI without installing:
 
 ```bash
-npx @saydone/dab init /path/to/project
+npx @saydone/dab@0.2.1 init /path/to/project
 cd /path/to/project
-npx @saydone/dab normalize --dry-run
-npx @saydone/dab detect
+npx @saydone/dab@0.2.1 normalize --dry-run
+npx @saydone/dab@0.2.1 detect
 ```
 
 Install globally to use the shorter `dab` command:
@@ -104,7 +104,7 @@ The npm package is `@saydone/dab`; `npx dab` resolves to a different package.
 
 DAB installs a managed `dab-self-governance` skill so a coding agent can run the routine governance loop without the developer remembering command details. Give the agent this instruction:
 
-> Use `npx @saydone/dab detect --json` and follow the `dab-self-governance` skill for this repository. Preview the first adoption with `normalize --dry-run --json` and stop for approval before any policy, baseline, destructive or publish/merge change.
+> Use `npx @saydone/dab@0.2.1 detect --json` and follow the `dab-self-governance` skill for this repository. Preview the first adoption with `normalize --dry-run --json` and stop for approval before any policy, baseline, destructive or publish/merge change.
 
 The agent runs `detect`, previews `normalize` on an uninitialized or partial project, asks for approval before the first mutating adoption, and then verifies with `detect --strict`. The developer keeps policy, baseline acceptance and external actions. See [Agent self-governance](docs/user/agent-governance.md).
 
@@ -113,7 +113,7 @@ The agent runs `detect`, previews `normalize` on an uninitialized or partial pro
 DAB does not self-update with a `dab upgrade` command. Use the package manager that owns the installation, then refresh project-managed artifacts:
 
 ```bash
-npx @saydone/dab@latest --version
+npx @saydone/dab@0.2.1 --version
 npm install -g @saydone/dab@latest
 pnpm add -D @saydone/dab@latest
 ```

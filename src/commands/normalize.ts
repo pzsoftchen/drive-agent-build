@@ -1,4 +1,5 @@
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
+import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { runCommand, type CommandRunner } from '../core/command.ts';
 import {
@@ -10,7 +11,9 @@ import {
 } from '../core/diagnostics.ts';
 import { DabError } from '../core/errors.ts';
 import { ExitCode } from '../core/exit-codes.ts';
-import { lstatOrNull } from '../core/fs-atomic.ts';
+import { DAB_VERSION } from '../core/version.ts';
+import { checkDabVersion, readGateSnapshotVersion } from '../core/version-contract.ts';
+import { lstatOrNull, readTextFile } from '../core/fs-atomic.ts';
 import {
   DAB_GITIGNORE_ENTRIES,
   ensureGitignoreBlock,
@@ -34,8 +37,11 @@ import type {
 } from '../adapter/types.ts';
 import { previewClaudeAdoption } from '../adapter/claude-code/adoption.ts';
 import { parseClaudeTargetOptions } from '../adapter/claude-code/options.ts';
+import { compilePolicy } from '../adapter/claude-code/policy-compile.ts';
+import { renderSettings } from '../adapter/claude-code/settings.ts';
 import { discoverProjections } from '../adapter/claude-code/projection.ts';
 import { checkClaudeCode } from '../adapter/claude-code/version.ts';
+import { loadClaudeCodePolicy } from '../model/policy.ts';
 import { checkAgentHooks, checkHookSafety, checkSecrets } from '../detect/checks.ts';
 import {
   applyNormalizeAdoption,
@@ -323,6 +329,29 @@ function emptySettings(): NormalizeResult['settings'] {
   };
 }
 
+async function expectedAdoptionSettings(
+  root: string,
+  sourcePlan: MinimalSourcePlan,
+): Promise<string | undefined> {
+  const temporary = await mkdtemp(join(tmpdir(), 'dab-settings-preflight-'));
+  try {
+    const agents = join(root, '.agents');
+    if (await lstatOrNull(agents) !== null) {
+      await cp(agents, join(temporary, '.agents'), { recursive: true });
+    }
+    await writeSourceFiles(temporary, sourcePlan);
+    const paths = resolveProjectPaths(temporary, sourcePlan.manifest);
+    const facts = await discoverCommonFacts(temporary, paths);
+    const targetPolicy = await loadClaudeCodePolicy(paths);
+    const compiled = compilePolicy(facts.policy, targetPolicy.policy, facts.hooks.items);
+    return renderSettings(compiled.effective);
+  } catch {
+    return undefined;
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+}
+
 function targetResult(
   plan: TargetNormalizePlan,
   backups: readonly string[] = [],
@@ -524,6 +553,24 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
   });
   const root = preparation.sourceRoot.root;
   const scope = preparation.sourceRoot.scope;
+  const snapshotVersion = await readGateSnapshotVersion(root);
+  const versionDiagnostics = checkDabVersion({
+    current: DAB_VERSION,
+    ...(preparation.manifest.generated?.dabVersion === undefined
+      ? {}
+      : { generated: preparation.manifest.generated.dabVersion }),
+    ...(snapshotVersion === undefined ? {} : { snapshot: snapshotVersion }),
+  });
+  const blockingVersion = versionDiagnostics.some((item) => (
+    item.code === 'config.dab-version-invalid'
+    || item.code === 'dab.version-older'
+  ));
+  if (blockingVersion) {
+    return blockedResult(root, scope, options, [
+      ...preparation.diagnostics,
+      ...versionDiagnostics,
+    ]);
+  }
   const backupRoot = backupRootFor(root, options.now ?? new Date());
   const practicePlan = preparation.practicePlan;
   const sourceProblems = preparation.sourceProblems ?? [];
@@ -600,6 +647,40 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
       const planned = await planSourceWrites(root, sourcePlan);
       practices = practicesFor(planned.create, planned.skip);
       return blockedResult(root, scope, options, preparationDiagnostics, {
+        adoption,
+        ...practiceExtras(scope, practices),
+      });
+    }
+    // A dry run must preview the same existing-settings conflict that the
+    // target plan would hit during apply. The target plan needs the source
+    // tree written, so check the pre-existing path here as well. A manifest
+    // that records the generated settings target owns that file; only an
+    // unmanaged settings file is a conflict.
+    const settingsPath = join(root, '.claude/settings.json');
+    const existingSettings = await lstatOrNull(settingsPath);
+    const generatedTarget = getGeneratedTarget(preparation.manifest, 'claude-code');
+    const managedSettings = generatedTarget?.settings !== undefined
+      && generatedTarget.settings !== null;
+    let identicalSettings = false;
+    if (!managedSettings && existingSettings !== null
+      && existingSettings.isFile() && !existingSettings.isSymbolicLink()) {
+      const expected = await expectedAdoptionSettings(root, sourcePlan);
+      identicalSettings = expected !== undefined
+        && await readTextFile(settingsPath) === expected;
+    }
+    if (options.fix !== true && !managedSettings && existingSettings !== null
+      && !identicalSettings) {
+      const settingsDiagnostic: Diagnostic = {
+        code: 'claude-settings.unmanaged',
+        severity: 'error',
+        message: 'existing .claude/settings.json is not DAB-managed',
+        file: '.claude/settings.json',
+        hint: 'Move or merge the file into .agents/ policies, then rerun with --fix to back it up and replace it.',
+      };
+      return blockedResult(root, scope, options, [
+        ...preparationDiagnostics,
+        settingsDiagnostic,
+      ], {
         adoption,
         ...practiceExtras(scope, practices),
       });
@@ -951,6 +1032,13 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
     });
   }
 
+  const generated: GeneratedManifest = {
+    dabVersion: DAB_VERSION,
+    targets: plans.map((plan) => plan.generated),
+  };
+  const manifestUpdated = loaded.legacy
+    || stableJson(loaded.manifest.generated ?? null) !== stableJson(generated);
+
   if (options.dryRun === true) {
     const targets = plans.map((plan) => targetResult(plan));
     const gitignore = await plannedGitignore(root, paths.scope);
@@ -971,7 +1059,7 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
       shimAction: compatShimAction(targets),
       backups: importPreview.backups,
       gitignore,
-      manifestUpdated: false,
+      manifestUpdated,
       ...adoptionExtras({
         ...adoption,
         importActions: importPreview.actions,
@@ -1032,11 +1120,6 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
     targets.push(targetResult(plan, applied.backups, root));
   }
 
-  const generated: GeneratedManifest = {
-    targets: plans.map((plan) => plan.generated),
-  };
-  const manifestUpdated = loaded.legacy
-    || stableJson(loaded.manifest.generated ?? null) !== stableJson(generated);
   if (manifestUpdated) {
     await updateGeneratedManifest(root, generated, { scope });
   }

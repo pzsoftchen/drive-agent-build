@@ -16,9 +16,10 @@ import {
 import { sha256 } from './hash.ts';
 
 export interface ResolvedGateCommand {
-  command: string | null;
+  command: string | string[] | null;
   mode: GateMode;
   needs?: string;
+  timeoutMs?: number;
 }
 
 export interface GateSnapshot {
@@ -75,9 +76,15 @@ export function resolveGateCommand(config: GateCommandConfig): ResolvedGateComma
   const command = config.xcodebuild === undefined
     ? (config.command ?? null)
     : renderXcodebuildCommand(config.xcodebuild);
-  const resolved: ResolvedGateCommand = { command, mode: config.mode };
+  const resolved: ResolvedGateCommand = {
+    command: Array.isArray(command) ? command.slice() : command,
+    mode: config.mode,
+  };
   if (config.needs !== undefined) {
     resolved.needs = config.needs;
+  }
+  if (config.timeoutMs !== undefined) {
+    resolved.timeoutMs = config.timeoutMs;
   }
   return resolved;
 }
@@ -319,17 +326,26 @@ function parseGates(value: unknown): GateSnapshotGates | string {
       return `unknown code command: ${name}`;
     }
     const entry = code.commands[name];
-    if (!isRecord(entry) || !hasOnlyKeys(entry, ['command', 'mode', 'needs'])) {
+    if (!isRecord(entry) || !hasOnlyKeys(entry, ['command', 'mode', 'needs', 'timeoutMs'])) {
       return `invalid code command entry: ${name}`;
     }
     if (!('command' in entry)) {
       return `code command has no command field: ${name}`;
     }
-    if (
+    if (entry.command !== null && typeof entry.command !== 'string') {
+      if (!Array.isArray(entry.command) || entry.command.length === 0) {
+        return `code command must be a string, non-empty string array or null: ${name}`;
+      }
+      for (const command of entry.command) {
+        if (typeof command !== 'string' || command.length === 0) {
+          return `code command array must contain non-empty strings: ${name}`;
+        }
+      }
+    } else if (
       entry.command !== null
-      && (typeof entry.command !== 'string' || entry.command.length === 0)
+      && entry.command.length === 0
     ) {
-      return `code command must be a string or null: ${name}`;
+      return `code command must be a string, non-empty string array or null: ${name}`;
     }
     if (!isGateMode(entry.mode)) {
       return `invalid code command mode: ${name}`;
@@ -339,6 +355,14 @@ function parseGates(value: unknown): GateSnapshotGates | string {
       && (typeof entry.needs !== 'string' || entry.needs.length === 0)
     ) {
       return `invalid code command needs: ${name}`;
+    }
+    if (
+      entry.timeoutMs !== undefined
+      && (typeof entry.timeoutMs !== 'number'
+        || !Number.isInteger(entry.timeoutMs)
+        || entry.timeoutMs <= 0)
+    ) {
+      return `invalid code command timeoutMs: ${name}`;
     }
   }
   const docs = value.docs;
@@ -373,11 +397,16 @@ function parseGates(value: unknown): GateSnapshotGates | string {
       return `invalid code command entry: ${name}`;
     }
     const resolved: ResolvedGateCommand = {
-      command: entry.command as string | null,
+      command: Array.isArray(entry.command)
+        ? entry.command.slice()
+        : entry.command as string | null,
       mode: entry.mode as GateMode,
     };
     if (entry.needs !== undefined) {
       resolved.needs = entry.needs as string;
+    }
+    if (entry.timeoutMs !== undefined) {
+      resolved.timeoutMs = entry.timeoutMs as number;
     }
     commands[name] = resolved;
   }

@@ -106,6 +106,35 @@ describe('GateConfigSchema', () => {
     });
   });
 
+  it('accepts an array of commands and a positive timeout', () => {
+    const config = withTestCommand({
+      command: ['pnpm test', 'cd android && ./gradlew test'],
+      mode: 'required',
+      timeoutMs: 120000,
+    });
+    const parsed = GateConfigSchema.parse(config);
+    expect(parsed.gates.code.commands.test).toEqual({
+      command: ['pnpm test', 'cd android && ./gradlew test'],
+      mode: 'required',
+      timeoutMs: 120000,
+    });
+  });
+
+  it('rejects empty command arrays and non-positive timeouts', () => {
+    const emptyArray = withTestCommand({ command: [], mode: 'required' });
+    expect(issuePaths(emptyArray)).toContain('gates.code.commands.test.command');
+
+    const emptyCommand = withTestCommand({ command: [''], mode: 'required' });
+    expect(issuePaths(emptyCommand)).toContain('gates.code.commands.test.command.0');
+
+    const zeroTimeout = withTestCommand({
+      command: 'pnpm test',
+      mode: 'required',
+      timeoutMs: 0,
+    });
+    expect(issuePaths(zeroTimeout)).toContain('gates.code.commands.test.timeoutMs');
+  });
+
   it('rejects command and xcodebuild together', () => {
     const config = withTestCommand({
       command: 'xcodebuild test',

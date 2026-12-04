@@ -26,10 +26,11 @@ export interface XcodeBuildConfig {
 }
 
 export interface GateCommandConfig {
-  command?: string | null;
+  command?: string | string[] | null;
   xcodebuild?: XcodeBuildConfig;
   mode: GateMode;
   needs?: string;
+  timeoutMs?: number;
 }
 
 export interface GateConfig {
@@ -81,10 +82,11 @@ export const XcodeBuildConfigSchema = z
 
 export const GateCommandConfigSchema = z
   .object({
-    command: RunnableCommandSchema.nullable().optional(),
+    command: RunnableCommandSchema.or(z.array(RunnableCommandSchema).min(1)).nullable().optional(),
     xcodebuild: XcodeBuildConfigSchema.optional(),
     mode: GateModeSchema,
     needs: z.string().min(1).optional(),
+    timeoutMs: z.number().int().positive().optional(),
   })
   .strict()
   .superRefine((value, ctx) => {

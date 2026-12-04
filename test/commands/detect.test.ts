@@ -20,9 +20,19 @@ import {
 } from '../helpers/initialized.ts';
 import { makeProject, writeProjectFile, type ProjectFixture } from '../helpers/project.ts';
 import { makeTempDir } from '../helpers/tmp.ts';
+import { loadProjectManifest, updateGeneratedManifest } from '../../src/model/project-manifest.ts';
 
 const projects: ProjectFixture[] = [];
 const homes: string[] = [];
+
+async function setSnapshotDabVersion(root: string, version: string): Promise<void> {
+  const path = join(root, 'scripts', 'dab-gates.json');
+  const snapshot = JSON.parse(await readFile(path, 'utf8')) as {
+    generated: { dabVersion: string };
+  };
+  snapshot.generated.dabVersion = version;
+  await writeFile(path, `${JSON.stringify(snapshot, null, 2)}\n`);
+}
 
 async function initialized(): Promise<ProjectFixture> {
   const project = await makeInitializedProject();
@@ -202,6 +212,38 @@ describe('detectProject', () => {
         status: 'ok',
       }),
     ]));
+  });
+
+  it('reports missing and mismatched generated DAB versions', async () => {
+    const project = await initialized();
+    const loaded = await loadProjectManifest(project.root);
+    const generated = loaded.manifest.generated;
+    if (generated === undefined) {
+      throw new Error('fixture generated manifest missing');
+    }
+
+    await updateGeneratedManifest(project.root, { targets: generated.targets });
+    const missing = await detectProject(detectOptions(project));
+    expect(missing.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'config.dab-version-missing', severity: 'warning' }),
+    ]));
+    expect((await detectProject({ ...detectOptions(project), strict: true })).exitCode).toBe(3);
+
+    await updateGeneratedManifest(project.root, { ...generated, dabVersion: '9.0.0' });
+    await setSnapshotDabVersion(project.root, '9.0.0');
+    const older = await detectProject(detectOptions(project));
+    expect(older.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'dab.version-older', severity: 'warning' }),
+    ]));
+    expect((await detectProject({ ...detectOptions(project), strict: true })).exitCode).toBe(3);
+
+    await updateGeneratedManifest(project.root, { ...generated, dabVersion: '0.0.1' });
+    await setSnapshotDabVersion(project.root, '0.0.1');
+    const newer = await detectProject(detectOptions(project));
+    expect(newer.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'dab.version-newer', severity: 'warning' }),
+    ]));
+    expect((await detectProject({ ...detectOptions(project), strict: true })).exitCode).toBe(3);
   });
 
   it('fails on warnings only when strict mode is enabled', async () => {
@@ -702,6 +744,12 @@ gates:
     mode: check
 `;
 
+  const GOVERNANCE_IGNORE_CONFIG = `${EMPTY_COMMANDS_CONFIG}  change:
+    mode: advisory
+    ignore:
+      - .agents/gates.yaml
+`;
+
   it('reports the Verification group after Skills in JSON and human output', async () => {
     const project = await initialized();
     await completePractice(project);
@@ -772,6 +820,26 @@ gates:
     expect(text).toContain('dab-check.mjs --strict');
   });
 
+  it('keeps governance diagnostics in the change row only', async () => {
+    const project = await initialized();
+    await completePractice(project);
+    await writeProjectFile(project.root, '.agents/gates.yaml', GOVERNANCE_IGNORE_CONFIG);
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    const result = await detectProject(detectOptions(project));
+
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'change.governance-ignored',
+      severity: 'warning',
+    }));
+    expect(result.checklist.filter((entry) => (
+      entry.group === 'Safety' && entry.label === '.agents/gates.yaml'
+    ))).toEqual([]);
+    expect(result.checklist.filter((entry) => (
+      entry.group === 'Verification' && entry.label === 'change'
+    ))).toHaveLength(1);
+  });
+
   it('reports change configuration without executing git diff', async () => {
     const project = await initialized();
     await completePractice(project);
@@ -789,11 +857,57 @@ gates:
         group: 'Verification',
         label: 'change',
         status: 'ok',
-        detail: 'advisory; tests,docs; base origin/main',
+        detail: 'off; tests,docs; base origin/main',
       }),
     ]));
     expect(calls.some((call) => call.startsWith('git '))).toBe(false);
     expect(calls.some((call) => call.includes('diff'))).toBe(false);
+  });
+
+  it('warns when AGENTS.md links to generated .claude paths', async () => {
+    const project = await initialized();
+    await completePractice(project);
+    await writeProjectFile(
+      project.root,
+      'AGENTS.md',
+      `# Project
+
+- [generated instructions](.claude/CLAUDE.md)
+`,
+    );
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    const result = await detectProject(detectOptions(project));
+
+    expect(result.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: 'instructions.generated-reference',
+        severity: 'warning',
+        file: 'AGENTS.md',
+      }),
+    ]));
+    expect((await detectProject({ ...detectOptions(project), strict: true })).exitCode).toBe(0);
+  });
+
+  it('points a generated .claude directory reference at .agents', async () => {
+    const project = await initialized();
+    await completePractice(project);
+    await writeProjectFile(
+      project.root,
+      'AGENTS.md',
+      `# Project
+
+- [generated configuration](.claude)
+`,
+    );
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    const result = await detectProject(detectOptions(project));
+    const diagnostic = result.diagnostics.find(
+      (item) => item.code === 'instructions.generated-reference',
+    );
+
+    expect(diagnostic?.hint).toContain('.agents/');
   });
 
   it('reports wired CI without a non-strict warning', async () => {
@@ -802,7 +916,7 @@ gates:
     await writeProjectFile(
       project.root,
       '.github/workflows/ci.yml',
-      'steps:\n  - run: node scripts/dab-check.mjs --strict\n',
+      'on: push\nsteps:\n  - run: node scripts/dab-check.mjs --strict\n',
     );
 
     const result = await detectProject(detectOptions(project));
@@ -995,6 +1109,8 @@ gates:
         severity: 'warning',
       }),
     ]));
+    expect(snapshotNewer.diagnostics.map((item) => item.code))
+      .not.toContain('config.dab-version-conflict');
     expect((await detectProject({ ...detectOptions(project), strict: true })).exitCode)
       .toBe(0);
   });
@@ -1184,7 +1300,10 @@ describe('runDetect', () => {
     ]));
     expect(payload.score.ok).toBeGreaterThan(0);
     expect(payload.score.total).toBeGreaterThanOrEqual(payload.score.ok);
-    expect(payload.nextActions).toEqual(['dab normalize']);
+    expect(payload.nextActions).toEqual([
+      'dab normalize',
+      'add node scripts/dab-check.mjs --strict to CI',
+    ]);
     expect(payload.agentActions).toContainEqual(expect.objectContaining({
       action: 'dab normalize',
       kind: 'command',
@@ -1332,7 +1451,9 @@ describe('runDetect', () => {
     expect(result.checklist).toEqual(expect.arrayContaining([
       expect.objectContaining({ group: 'Instructions', label: 'CLAUDE.md', status: 'error' }),
     ]));
-    expect(result.nextActions).toEqual([]);
+    expect(result.nextActions).toEqual([
+      'add node scripts/dab-check.mjs --strict to CI',
+    ]);
   });
 
   it('reports superpowers as OK when the recommended plugin is enabled', async () => {

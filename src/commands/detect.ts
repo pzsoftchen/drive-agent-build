@@ -18,6 +18,7 @@ import {
   sourceParentProblems,
 } from '../core/practice-paths.ts';
 import { DAB_VERSION } from '../core/version.ts';
+import { checkDabVersion, readGateSnapshotVersion } from '../core/version-contract.ts';
 import {
   assertRealPathInsideRoot,
   assertRealPathsDisjoint,
@@ -55,6 +56,7 @@ import {
   isAuthoringSkillName,
   PRACTICE_NON_STRICT_WARNING_CODES,
 } from '../detect/practice.ts';
+import { checkAdoptionSourceTracking } from '../detect/adoption-source.ts';
 import { preflightProject, type PreflightResult } from '../detect/preflight.ts';
 import {
   inspectVerification,
@@ -176,6 +178,8 @@ const CODE_GROUP_PREFIXES: ReadonlyArray<readonly [string, string]> = [
 const REPRESENTED_CODES = new Set([
   'agents-md.missing',
   'agents-md.todo',
+  'change.governance-ignored',
+  'change.governance-unchecked',
   'config.source-root-nested',
 ]);
 
@@ -255,6 +259,9 @@ function diagnosticStatus(diagnostic: Diagnostic): ChecklistStatus {
 function nextFromHint(hint: string | undefined): string | undefined {
   if (hint === undefined) {
     return undefined;
+  }
+  if (hint.includes('commit DAB authored source')) {
+    return 'review and commit DAB authored source';
   }
   if (hint.includes('dab normalize')) {
     return 'dab normalize';
@@ -527,6 +534,17 @@ export async function detectProject(options: DetectOptions): Promise<DetectResul
   const enabledTargets = getEnabledTargets(loaded.manifest);
   const profile = loaded.manifest.profile;
   const diagnostics: Diagnostic[] = [];
+  const snapshotVersion = await readGateSnapshotVersion(root);
+  diagnostics.push(...checkDabVersion({
+    current: DAB_VERSION,
+    ...(loaded.manifest.generated?.dabVersion === undefined
+      ? {}
+      : { generated: loaded.manifest.generated.dabVersion }),
+    ...(snapshotVersion === undefined ? {} : { snapshot: snapshotVersion }),
+  }));
+  if (sourceRoot.scope === 'project') {
+    diagnostics.push(...await checkAdoptionSourceTracking(root));
+  }
 
   try {
     await assertRealPathInsideRoot(root, '.claude');

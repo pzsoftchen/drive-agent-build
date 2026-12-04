@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { initializeProject } from '../../src/commands/init.ts';
 import { normalizeProject } from '../../src/commands/normalize.ts';
 import type { CommandRunner } from '../../src/core/command.ts';
+import { DAB_VERSION } from '../../src/core/version.ts';
 import { makeTempDir } from '../helpers/tmp.ts';
 
 const exec = promisify(execFile);
@@ -65,7 +66,7 @@ let fakeDab: string;
 beforeEach(async () => {
   root = await makeTempDir('dab-change-e2e-');
   fakeDab = join(root, 'fake-dab.sh');
-  await writeFile(fakeDab, '#!/bin/sh\nexit 0\n');
+  await writeFile(fakeDab, `#!/bin/sh\nif [ "$1" = "--version" ]; then\n  echo "${DAB_VERSION}"\n  exit 0\nfi\nexit 0\n`);
   await chmod(fakeDab, 0o755);
 });
 

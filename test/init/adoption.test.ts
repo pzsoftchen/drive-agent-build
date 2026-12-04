@@ -156,6 +156,12 @@ describe('minimalSourcePlan', () => {
     expect(plan.manifest.scope).toBe('project');
     expect(plan.manifest.profile).toBe('generic');
     expect(plan.manifest.paths).toEqual({ agents: '.agents', claude: '.claude' });
+    const agents = plan.files['AGENTS.md'] ?? '';
+    expect(agents).not.toContain('feature-delivery');
+    expect(agents).not.toContain('.agents/rules/testing.md');
+    expect(agents).not.toContain('.agents/rules/generated-files.md');
+    expect(agents).not.toContain('dab-agents-writing');
+    expect(agents).not.toContain('dab-self-governance');
   });
 
   it('minimal source uses generic and docs.language auto', async () => {

@@ -1,0 +1,39 @@
+version: 1
+source: .agents/notes/implemented/architecture/2026-12-03-adoption-source-tracking.md
+translation: .agents/notes/implemented/architecture/2026-12-03-adoption-source-tracking.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - index: 1
+    level: 1
+    source: 56d2f3b852e4e9acf67441aeb8969899ca247fbb8cb0869f9363bc0c9933447a
+    translation: 56d2f3b852e4e9acf67441aeb8969899ca247fbb8cb0869f9363bc0c9933447a
+  - index: 2
+    level: 2
+    source: cfc1f79b2c1ab9a9541d940c8cf54037f07bb931a4315d28fff9f5a40785f4f5
+    translation: ba1367bea5d54145bedede30cbe0cb5ff1d8a2b7a1f4e95218ad1b263268e9f0
+  - index: 3
+    level: 2
+    source: 2e0c766f95feb071b1d5ab127e3bc6bfe2d24bcbe2f9e3fb49706913da21610d
+    translation: fe0c0901bc11dfff9351171122cf129c87ac202ac49b63c12f85b3ab4b55ef4e
+  - index: 4
+    level: 2
+    source: 5fa65f1f7dbf6a734dab206fb67933cd52a50b1a1953a01cf49560a3fb8dc6ad
+    translation: bf74978fac58257db832359abf565bb9b459e1c0d3ed9e7a75f3b5f616978885
+  - index: 5
+    level: 2
+    source: b092382f3b3ace5c3542c4868604510610ea2dd1e4b24427b52e0b6e9cd46d3b
+    translation: f3b40e80024f1d430e7ebf6aa934136a892bf0d8a678f50ca7d9eccd0a240731
+  - index: 6
+    level: 2
+    source: 5c5b7787a44e17a6f0289d6659a6365f6ac57a3054c6122cf46af6854a6b7be2
+    translation: 179b7da47da773b3431c9bf411133006ad74539ab2a745b128b1a49eac06bb01
+  - index: 7
+    level: 2
+    source: 2e3c86b3549ad096305d72fa781244e07febc128d0eec8e72bee443cbcb037bd
+    translation: 7bb58595248d2db5a5ce6f6aaa36c474c266d886e29dac25fccd6212870e90d7

@@ -1,0 +1,39 @@
+version: 1
+source: .agents/notes/implemented/architecture/2026-12-04-governance-integrity.md
+translation: .agents/notes/implemented/architecture/2026-12-04-governance-integrity.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - index: 1
+    level: 1
+    source: 37c53107fc90c18ab7d951afe388057d75f7d5c715723a389b5ed52ca7690dbd
+    translation: 491fe8bccf9181be69fb663d4f9e74cfe26df2e4a251fe9ad73e9b77decd8f91
+  - index: 2
+    level: 2
+    source: 17f772c619f88d766bd46eb58b4dd384930bbfc90d6d418819ccef128dde1c73
+    translation: d25541afd6ffa7de2ef20c38ddc8a7e162c1f947eac6b6b46da1f91ec77e6748
+  - index: 3
+    level: 2
+    source: e5980ecda636537edcb101bd0f4e4683c023ec41cf35d38484e8aaf0c88ca2b7
+    translation: 3ffc1bbcb9067aebc4a20ff2a09b1be6454b854268220cbe2cba11cf606b8b54
+  - index: 4
+    level: 2
+    source: f7cd52a0ac3f9061ef03c4f716230ec2fd718f8483801ba6935ed15cf0d9e98a
+    translation: 0cbb234f55aa9354393e1b0e1f7decdf1918ea1d6ee197564fe7b7cf9bc09fa4
+  - index: 5
+    level: 2
+    source: 0fded6376d47513b3961671fba6bd9d6eb40c56195b8eda13bff2d5585c47307
+    translation: 4e062a4b7171cb63d1c30fe0d6e3dcc3242aa92604cb3cc0b4d60caf0b4638e4
+  - index: 6
+    level: 2
+    source: ecd4b0d45bfbe01e2bd39313ab9ef5b7e35e9172f71f629f01310ab68d83781e
+    translation: a772f925cdf867eff0005069d3b7e9c1c08e92758481c9a6382eed53fb8cc2c8
+  - index: 7
+    level: 2
+    source: 5140b2d9cfd62409df0f11e8211e9d66ea44761137942b1bc21e98978d7f5bc2
+    translation: 298cad18d92a62361b79c793840c80e1f79d9c1b39f23d1078260934fce2264e

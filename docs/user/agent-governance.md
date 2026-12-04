@@ -8,15 +8,15 @@ DAB ships a managed `dab-self-governance` skill so a coding agent can install, r
 
 For an existing project, give the agent one instruction:
 
-> Use `npx @saydone/dab detect --json` and follow the `dab-self-governance` skill for this repository. Preview the first adoption with `normalize --dry-run --json` and stop for approval before any policy, baseline, destructive or publish/merge change.
+> Use `npx @saydone/dab@0.2.1 detect --json` and follow the `dab-self-governance` skill for this repository. Preview the first adoption with `normalize --dry-run --json` and stop for approval before any policy, baseline, destructive or publish/merge change.
 
 The agent then follows this flow:
 
-1. Run `npx @saydone/dab detect --json` and read `phase`, `checklist`, `nextActions` and `agentActions`.
-2. When the phase is `uninitialized` or `partial`, preview adoption with `npx @saydone/dab normalize --dry-run --json`.
+1. Run `npx @saydone/dab@0.2.1 detect --json` and read `phase`, `checklist`, `nextActions` and `agentActions`.
+2. When the phase is `uninitialized` or `partial`, preview adoption with `npx @saydone/dab@0.2.1 normalize --dry-run --json`.
 3. Summarize created, imported, updated, skipped and backed-up paths and every conflict.
 4. Ask the developer to approve the first mutating adoption.
-5. Apply it with `npx @saydone/dab normalize --json` and verify with `npx @saydone/dab detect --strict`.
+5. Apply it with `npx @saydone/dab@0.2.1 normalize --json` and verify with `npx @saydone/dab@0.2.1 detect --strict`.
 
 After the first approved adoption, routine normalize that only refreshes managed skills or documentation can run without a new approval. Other managed artifacts, policy or gate changes still require approval. Stop when normalize would touch unmanaged or conflicting paths.
 

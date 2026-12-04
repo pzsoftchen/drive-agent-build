@@ -9,6 +9,8 @@ import {
   classifyChangePaths,
   collectChangePaths,
   evaluateChange,
+  governanceIgnoredPaths,
+  governanceUncheckedPaths,
   resolveGateChangeConfig,
 } from '../../src/core/change-gate.ts';
 import type { CommandRunner } from '../../src/core/command.ts';
@@ -90,6 +92,86 @@ const FEATURE_PATHS = [
   'test/app.test.ts',
 ];
 
+describe('governanceIgnoredPaths', () => {
+  it('returns governance paths hidden by change.ignore', () => {
+    expect(governanceIgnoredPaths([
+      '.agents/**',
+      'AGENTS.md',
+      'docs/**',
+      'scripts/**',
+      '.github/**',
+      'dab.yaml',
+      '.gitignore',
+      '**/package.json',
+    ])).toEqual(expect.arrayContaining([
+      'AGENTS.md',
+      'docs/AGENTS.md',
+      'docs/architecture.md',
+      '.agents/gates.yaml',
+      '.agents/skills/**',
+      '.agents/agents/**',
+      '.agents/rules/**',
+      '.agents/policies/**',
+      '.agents/adapters/**',
+      '.agents/notes/**',
+      '.github/**',
+      'dab.yaml',
+      '.gitignore',
+    ]));
+  });
+
+  it('matches governance subpaths and leading ./ patterns', () => {
+    expect(governanceIgnoredPaths(['.github/workflows/**'])).toContain('.github/**');
+    expect(governanceIgnoredPaths(['./.agents/**'])).toContain('.agents/gates.yaml');
+    expect(governanceIgnoredPaths(['.agents/skills/dab-*/**'])).toContain('.agents/skills/**');
+    expect(governanceUncheckedPaths(['./.agents/**'], {})).toContain('.agents/gates.yaml');
+    expect(governanceUncheckedPaths(['.github/workflows/**'], {})).toContain('.github/**');
+  });
+
+  it('does not treat generated or build ignores as governance', () => {
+    expect(governanceIgnoredPaths([
+      '.claude/**',
+      '**/dist/**',
+      '**/build/**',
+      'node_modules/**',
+    ])).toEqual([]);
+  });
+});
+
+describe('governanceUncheckedPaths', () => {
+  it('returns governance config paths classified only as notes', () => {
+    expect(governanceUncheckedPaths(['.agents/**', '.gitignore'])).toEqual(
+      expect.arrayContaining([
+        '.agents/gates.yaml',
+        '.agents/skills/**',
+        '.agents/agents/**',
+        '.agents/rules/**',
+        '.agents/policies/**',
+        '.agents/adapters/**',
+        '.gitignore',
+      ]),
+    );
+    expect(governanceUncheckedPaths(['.agents/notes/**'])).toEqual([]);
+  });
+
+  it('includes authored instruction paths in governance unchecked checks', () => {
+    expect(governanceUncheckedPaths(['AGENTS.md', 'docs/**'])).toEqual(
+      expect.arrayContaining(['AGENTS.md', 'docs/AGENTS.md', 'docs/architecture.md']),
+    );
+  });
+
+  it('ignores paths already classified by a higher-precedence group', () => {
+    expect(governanceUncheckedPaths(
+      ['.agents/**'],
+      { docs: ['.agents/**'] },
+    )).toEqual([]);
+    expect(governanceUncheckedPaths(
+      ['.agents/**'],
+      { ignore: ['.agents/**'] },
+    )).toEqual([]);
+  });
+});
+
 describe('resolveGateChangeConfig', () => {
   it('applies defaults for omitted fields', () => {
     const config = resolveGateChangeConfig({ mode: 'advisory' });
@@ -167,10 +249,6 @@ describe('classifyChangePaths', () => {
       'dist/foo.test.ts',
       'build/out.js',
       'node_modules/pkg/index.js',
-      'scripts/dab-check.mjs',
-      'scripts/dab-gates.json',
-      '.agents/skills/dab-feature/SKILL.md',
-      'dab.yaml',
       'pnpm-lock.yaml',
     ];
 

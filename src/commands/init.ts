@@ -14,6 +14,7 @@ import { ConfigError, DabError, UsageError, ValidationError } from '../core/erro
 import { ExitCode } from '../core/exit-codes.ts';
 import { ensureDir, lstatOrNull, writeFileAtomic } from '../core/fs-atomic.ts';
 import { planGateArtifacts } from '../init/gate-artifacts.ts';
+import { resolveGateChangeBase } from '../init/change-base.ts';
 import { contractJson } from '../core/json.ts';
 import { DAB_VERSION } from '../core/version.ts';
 import {
@@ -711,6 +712,7 @@ export async function initializeProject(options: InitOptions): Promise<InitResul
       root: layout.scopeRoot,
       scan,
       version: DAB_VERSION,
+      changeBase: await resolveGateChangeBase(layout.scopeRoot),
     })
     : undefined;
   const gateDiagnostics = gatePlan?.diagnostics ?? [];

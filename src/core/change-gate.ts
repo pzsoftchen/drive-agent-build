@@ -19,10 +19,116 @@ export const DEFAULT_CHANGE_PATHS = {
 
 export const DEFAULT_CHANGE_IGNORE = [
   '.claude/**', '**/dist/**', '**/build/**', '**/node_modules/**',
-  'scripts/dab-check.mjs', 'scripts/dab-gates.json',
-  '.agents/skills/dab-*/**', 'dab.yaml', 'pnpm-lock.yaml',
-  'package-lock.json', 'yarn.lock', 'bun.lockb',
+  'pnpm-lock.yaml', 'package-lock.json', 'yarn.lock', 'bun.lockb',
 ] as const;
+
+export const GOVERNANCE_CHANGE_PATHS = [
+  'AGENTS.md',
+  'docs/AGENTS.md',
+  'docs/architecture.md',
+  '.agents/gates.yaml',
+  '.agents/skills/**',
+  '.agents/agents/**',
+  '.agents/rules/**',
+  '.agents/policies/**',
+  '.agents/adapters/**',
+  '.agents/notes/**',
+  '.github/**',
+  'dab.yaml',
+  '.gitignore',
+  'scripts/dab-check.mjs',
+  'scripts/dab-gates.json',
+] as const;
+
+interface GovernanceSample {
+  path: string;
+  label: (typeof GOVERNANCE_CHANGE_PATHS)[number];
+}
+
+const GOVERNANCE_SAMPLES: readonly GovernanceSample[] = [
+  { path: 'AGENTS.md', label: 'AGENTS.md' },
+  { path: 'docs/AGENTS.md', label: 'docs/AGENTS.md' },
+  { path: 'docs/architecture.md', label: 'docs/architecture.md' },
+  { path: '.agents/gates.yaml', label: '.agents/gates.yaml' },
+  { path: '.agents/skills/dab-example/SKILL.md', label: '.agents/skills/**' },
+  { path: '.agents/agents/example.md', label: '.agents/agents/**' },
+  { path: '.agents/rules/example.md', label: '.agents/rules/**' },
+  { path: '.agents/policies/example.yaml', label: '.agents/policies/**' },
+  { path: '.agents/adapters/example.yaml', label: '.agents/adapters/**' },
+  { path: '.agents/notes/example.md', label: '.agents/notes/**' },
+  { path: '.github/workflows/ci.yml', label: '.github/**' },
+  { path: 'dab.yaml', label: 'dab.yaml' },
+  { path: '.gitignore', label: '.gitignore' },
+  { path: 'scripts/dab-check.mjs', label: 'scripts/dab-check.mjs' },
+  { path: 'scripts/dab-gates.json', label: 'scripts/dab-gates.json' },
+];
+
+/** Governance configuration paths; `.agents/notes/**` is decision content, not config. */
+export const GOVERNANCE_CONFIG_PATHS = GOVERNANCE_CHANGE_PATHS.filter((path) => (
+  path !== '.agents/notes/**'
+));
+
+function normalizedPatterns(patterns: readonly string[]): string[] {
+  return patterns.map((pattern) => toPosixPath(pattern));
+}
+
+function coveredLabels(
+  patterns: readonly string[],
+  predicate: (sample: GovernanceSample) => boolean = () => true,
+): string[] {
+  const normalized = normalizedPatterns(patterns);
+  const labels = new Set<string>();
+  for (const sample of GOVERNANCE_SAMPLES) {
+    if (!predicate(sample)) {
+      continue;
+    }
+    if (normalized.some((pattern) => posix.matchesGlob(sample.path, pattern))) {
+      labels.add(sample.label);
+    }
+  }
+  return [...labels];
+}
+
+/**
+ * Return governance paths hidden by the authored `change.ignore` list.
+ * Samples cover subpaths (` .github/workflows/**`) and leading `./`.
+ */
+export function governanceIgnoredPaths(ignore: readonly string[]): string[] {
+  return coveredLabels(ignore);
+}
+
+export interface GovernanceUncheckedOptions {
+  ignore?: readonly string[];
+  tests?: readonly string[];
+  docs?: readonly string[];
+}
+
+/** Governance configuration paths classified only as notes. */
+export function governanceUncheckedPaths(
+  notes: readonly string[],
+  options: GovernanceUncheckedOptions = {},
+): string[] {
+  const notesPatterns = normalizedPatterns(notes);
+  const higherPrecedence = [
+    ...(options.ignore ?? []),
+    ...(options.tests ?? []),
+    ...(options.docs ?? []),
+  ].map((pattern) => toPosixPath(pattern));
+  const labels = new Set<string>();
+  for (const sample of GOVERNANCE_SAMPLES) {
+    if (!GOVERNANCE_CONFIG_PATHS.some((path) => path === sample.label)) {
+      continue;
+    }
+    if (!notesPatterns.some((pattern) => posix.matchesGlob(sample.path, pattern))) {
+      continue;
+    }
+    if (higherPrecedence.some((pattern) => posix.matchesGlob(sample.path, pattern))) {
+      continue;
+    }
+    labels.add(sample.label);
+  }
+  return [...labels];
+}
 
 const DEFAULT_CHANGE_CHECKS: readonly GateChangeCheck[] = ['tests', 'docs'];
 const DEFAULT_CHANGE_BASE = 'origin/main';

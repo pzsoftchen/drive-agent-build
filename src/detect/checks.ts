@@ -33,6 +33,7 @@ import { todoMarkerLines } from './practice.ts';
 /** Instructions warnings that describe project state rather than broken wiring. */
 export const INSTRUCTIONS_NON_STRICT_WARNING_CODES: ReadonlySet<string> = new Set([
   'agents-md.todo',
+  'instructions.generated-reference',
 ]);
 
 function relativeFile(root: string, absolute: string): string {
@@ -608,6 +609,22 @@ export async function checkAgentsMdState(
       || target.startsWith('mailto:')
     ) {
       continue;
+    }
+    const normalizedTarget = target.replace(/^\.\//, '');
+    if (normalizedTarget === '.claude' || normalizedTarget.startsWith('.claude/')) {
+      const authored = normalizedTarget === '.claude/CLAUDE.md'
+        ? 'AGENTS.md'
+        : normalizedTarget === '.claude'
+          ? '.agents/'
+          : normalizedTarget.replace(/^\.claude\//, '.agents/');
+      diagnostics.push({
+        code: 'instructions.generated-reference',
+        severity: 'warning',
+        message: `AGENTS.md links to generated path ${target}`,
+        file,
+        line: link.line,
+        hint: `Reference ${authored} as the authored source instead.`,
+      });
     }
     const absolute = target.startsWith('/') ? target : resolve(base, target);
     if (!isPathInside(scopeRoot, absolute) || (await lstatOrNull(absolute)) === null) {

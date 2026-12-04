@@ -159,9 +159,9 @@ export const CHANGE_GATE_FIXTURE_CASES: readonly ChangeGateFixtureCase[] = [
         'dist/app.js',
         'build/out.js',
         'node_modules/pkg/index.js',
-        '.agents/skills/dab-feature/SKILL.md',
         'pnpm-lock.yaml',
       ],
+      other: ['.agents/skills/dab-feature/SKILL.md'],
     },
   },
   {

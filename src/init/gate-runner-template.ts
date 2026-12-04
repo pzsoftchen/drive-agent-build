@@ -66,6 +66,10 @@ function isHex64(value) {
   return true;
 }
 
+function isDabVersion(value) {
+  return typeof value === 'string' && /^\\d+(?:\\.\\d+)+$/.test(value);
+}
+
 function canonicalGates(gates) {
   const commands = {};
   for (const name of COMMAND_NAMES) {
@@ -73,9 +77,15 @@ function canonicalGates(gates) {
       continue;
     }
     const entry = gates.code.commands[name];
-    const resolved = { command: entry.command, mode: entry.mode };
+    const resolved = {
+      command: Array.isArray(entry.command) ? entry.command.slice() : entry.command,
+      mode: entry.mode,
+    };
     if (entry.needs !== undefined) {
       resolved.needs = entry.needs;
+    }
+    if (entry.timeoutMs !== undefined) {
+      resolved.timeoutMs = entry.timeoutMs;
     }
     commands[name] = resolved;
   }
@@ -176,20 +186,32 @@ function gatesProblem(gates) {
       return 'unknown code command: ' + name;
     }
     const entry = gates.code.commands[name];
-    if (!isRecord(entry) || !hasOnlyKeys(entry, ['command', 'mode', 'needs'])) {
+    if (!isRecord(entry) || !hasOnlyKeys(entry, ['command', 'mode', 'needs', 'timeoutMs'])) {
       return 'invalid code command entry: ' + name;
     }
     if (!Object.prototype.hasOwnProperty.call(entry, 'command')) {
       return 'code command has no command field: ' + name;
     }
-    if (entry.command !== null && (typeof entry.command !== 'string' || entry.command.length === 0)) {
-      return 'code command must be a string or null: ' + name;
+    if (entry.command !== null && typeof entry.command !== 'string') {
+      if (!Array.isArray(entry.command) || entry.command.length === 0) {
+        return 'code command must be a string, non-empty string array or null: ' + name;
+      }
+      for (const command of entry.command) {
+        if (typeof command !== 'string' || command.length === 0) {
+          return 'code command array must contain non-empty strings: ' + name;
+        }
+      }
+    } else if (entry.command !== null && entry.command.length === 0) {
+      return 'code command must be a string, non-empty string array or null: ' + name;
     }
     if (!isMode(entry.mode)) {
       return 'invalid code command mode: ' + name;
     }
     if (entry.needs !== undefined && (typeof entry.needs !== 'string' || entry.needs.length === 0)) {
       return 'invalid code command needs: ' + name;
+    }
+    if (entry.timeoutMs !== undefined && (!Number.isInteger(entry.timeoutMs) || entry.timeoutMs <= 0)) {
+      return 'invalid code command timeoutMs: ' + name;
     }
   }
   if (!isRecord(gates.docs) || !hasOnlyKeys(gates.docs, ['mode', 'command'])) {
@@ -234,8 +256,10 @@ function loadSnapshot() {
     return { error: 'unsupported gate snapshot version' };
   }
   const generated = value.generated;
-  if (!isRecord(generated) || typeof generated.dabVersion !== 'string' || !isHex64(generated.sha256)) {
-    return { error: 'gate snapshot generated metadata is invalid' };
+  if (!isRecord(generated)
+    || !isDabVersion(generated.dabVersion)
+    || !isHex64(generated.sha256)) {
+    return { error: 'gate snapshot generated metadata is invalid (dabVersion must be semver)' };
   }
   const problem = gatesProblem(value.gates);
   if (problem !== undefined) {
@@ -244,7 +268,7 @@ function loadSnapshot() {
   if (hashGates(value.gates) !== generated.sha256) {
     return { error: 'gate snapshot gates hash does not match generated.sha256' };
   }
-  return { gates: canonicalGates(value.gates) };
+  return { gates: canonicalGates(value.gates), dabVersion: generated.dabVersion };
 }
 
 function normalizeCommand(command) {
@@ -288,14 +312,9 @@ function shellQuote(value) {
   return '"' + escaped + '"';
 }
 
-function commandWorks(command) {
-  const probe = spawnSync(command, { shell: true, stdio: 'ignore', cwd: PROJECT_ROOT });
-  return probe.status === 0;
-}
-
 // DAB_BIN is an executable path, not a shell snippet; it is quoted as one
 // argument and always runs with the project root as cwd.
-function resolveDab() {
+function resolveDab(expectedVersion) {
   const fromEnv = process.env.DAB_BIN;
   if (typeof fromEnv === 'string' && fromEnv.trim().length > 0) {
     return shellQuote(fromEnv);
@@ -305,14 +324,23 @@ function resolveDab() {
   if (existsSync(local)) {
     return shellQuote(local);
   }
-  if (commandWorks('dab --version')) {
-    return 'dab';
-  }
-  const npx = 'npx --no-install ' + DAB_PACKAGE;
-  if (commandWorks(npx + ' --version')) {
-    return npx;
+  if (isDabVersion(expectedVersion)) {
+    return 'npx --yes ' + DAB_PACKAGE + '@' + expectedVersion;
   }
   return undefined;
+}
+
+function readDabVersion(command) {
+  const probe = spawnSync(command + ' --version', {
+    shell: true,
+    encoding: 'utf8',
+    cwd: PROJECT_ROOT,
+  });
+  if (probe.status !== 0) {
+    return undefined;
+  }
+  const first = String(probe.stdout || '').trim().split(/\\s+/)[0];
+  return isDabVersion(first) ? first : undefined;
 }
 
 function errorMessage(error) {
@@ -338,32 +366,66 @@ function appendTail(current, chunk) {
   return next.slice(next.length - MAX_OUTPUT);
 }
 
-function runCommand(command) {
+function runCommand(command, timeoutMs) {
   return new Promise(function (resolve) {
     const started = Date.now();
     let stdout = '';
     let stderr = '';
     let settled = false;
+    let timer;
     const finish = function (value) {
       if (settled) {
         return;
       }
       settled = true;
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
       value.durationMs = Date.now() - started;
       value.stdout = stdout;
       value.stderr = stderr;
       resolve(value);
     };
     let child;
+    const detached = timeoutMs !== undefined && timeoutMs > 0 && process.platform !== 'win32';
     try {
       child = spawn(command, {
         shell: true,
         cwd: PROJECT_ROOT,
         stdio: ['ignore', 'pipe', 'pipe'],
+        detached: detached,
       });
     } catch (error) {
       finish({ error: error });
       return;
+    }
+    const killTree = function (signal) {
+      if (child.pid === undefined) {
+        return;
+      }
+      if (process.platform === 'win32') {
+        child.kill(signal);
+        return;
+      }
+      try {
+        process.kill(-child.pid, signal);
+      } catch {
+        try {
+          child.kill(signal);
+        } catch {
+          // The process may already have exited; close still settles it.
+        }
+      }
+    };
+    if (timeoutMs !== undefined && timeoutMs > 0) {
+      timer = setTimeout(function () {
+        killTree('SIGTERM');
+        const killTimer = setTimeout(function () {
+          killTree('SIGKILL');
+        }, 250);
+        killTimer.unref();
+        finish({ timedOut: true, exitCode: 124 });
+      }, timeoutMs);
     }
     child.stdout.on('data', function (chunk) {
       stdout = appendTail(stdout, chunk.toString());
@@ -413,17 +475,7 @@ function result(fields) {
   return item;
 }
 
-async function runGate(gate, name, command, mode, needs) {
-  if (mode === 'off') {
-    return result({
-      gate: gate,
-      name: name,
-      mode: mode,
-      status: 'SKIP',
-      durationMs: 0,
-      message: 'gate is disabled by mode: off',
-    });
-  }
+async function runGateCommand(gate, name, command, mode, needs, timeoutMs) {
   if (command === null) {
     return result({
       gate: gate,
@@ -435,7 +487,19 @@ async function runGate(gate, name, command, mode, needs) {
     });
   }
   const normalized = normalizeCommand(command);
-  const outcome = await runCommand(normalized);
+  const outcome = await runCommand(normalized, timeoutMs);
+  if (outcome.timedOut === true) {
+    return result({
+      gate: gate,
+      name: name,
+      mode: mode,
+      command: normalized,
+      status: 'TIMEOUT',
+      exitCode: 124,
+      durationMs: outcome.durationMs,
+      output: summarize(outcome.stdout, outcome.stderr),
+    });
+  }
   if (outcome.error !== undefined) {
     return result({
       gate: gate,
@@ -459,6 +523,64 @@ async function runGate(gate, name, command, mode, needs) {
     durationMs: outcome.durationMs,
     output: summarize(outcome.stdout, outcome.stderr),
   });
+}
+
+async function runGate(gate, name, command, mode, needs, timeoutMs) {
+  if (mode === 'off') {
+    return [result({
+      gate: gate,
+      name: name,
+      mode: mode,
+      status: 'SKIP',
+      durationMs: 0,
+      message: 'gate is disabled by mode: off',
+    })];
+  }
+  if (command === null) {
+    return [await runGateCommand(gate, name, command, mode, needs, timeoutMs)];
+  }
+  const commands = Array.isArray(command) ? command : [command];
+  const started = Date.now();
+  const results = [];
+  for (let index = 0; index < commands.length; index += 1) {
+    const remaining = timeoutMs === undefined
+      ? undefined
+      : timeoutMs - (Date.now() - started);
+    if (remaining !== undefined && remaining <= 0) {
+      results.push(result({
+        gate: gate,
+        name: commands.length === 1 ? name : name + '[' + index + ']',
+        mode: mode,
+        status: 'SKIP',
+        durationMs: 0,
+        message: 'timeout budget exhausted',
+      }));
+      continue;
+    }
+    const item = await runGateCommand(
+      gate,
+      commands.length === 1 ? name : name + '[' + index + ']',
+      commands[index],
+      mode,
+      needs,
+      remaining,
+    );
+    results.push(item);
+    if (item.status === 'TIMEOUT') {
+      for (let rest = index + 1; rest < commands.length; rest += 1) {
+        results.push(result({
+          gate: gate,
+          name: name + '[' + rest + ']',
+          mode: mode,
+          status: 'SKIP',
+          durationMs: 0,
+          message: 'timeout budget exhausted',
+        }));
+      }
+      break;
+    }
+  }
+  return results;
 }
 
 function toPosixPath(value) {
@@ -673,15 +795,24 @@ function runChangeGate(change) {
   });
 }
 
-async function runSourceGate() {
-  const dab = resolveDab();
+async function runSourceGate(expectedVersion) {
+  const dab = resolveDab(expectedVersion);
   if (dab === undefined) {
     return result({
       gate: 'source',
       mode: 'required',
       status: 'ERROR',
       durationMs: 0,
-      message: 'DAB binary not found; install @saydone/dab or set DAB_BIN (npx --no-install never uses the network)',
+      message: 'DAB binary not found; install the pinned @saydone/dab version or set DAB_BIN',
+    });
+  }
+  if (readDabVersion(dab) === undefined) {
+    return result({
+      gate: 'source',
+      mode: 'required',
+      status: 'CONFIG',
+      durationMs: 0,
+      message: 'DAB binary version cannot be read; install a working pinned binary or set DAB_BIN',
     });
   }
   const command = dab + ' detect --strict';
@@ -721,7 +852,7 @@ async function runConfiguredGates(gates, results) {
   }
   for (const name of names) {
     const entry = gates.code.commands[name];
-    results.push(await runGate('code', name, entry.command, entry.mode, entry.needs));
+    results.push(...await runGate('code', name, entry.command, entry.mode, entry.needs, entry.timeoutMs));
   }
 
   if (gates.docs.mode === 'off') {
@@ -743,7 +874,7 @@ async function runConfiguredGates(gates, results) {
       message: 'no docs command configured; generated docs are covered by the source gate',
     }));
   } else {
-    results.push(await runGate('docs', undefined, gates.docs.command, gates.docs.mode, undefined));
+    results.push(...await runGate('docs', undefined, gates.docs.command, gates.docs.mode, undefined));
   }
 
   // The change gate is the last dimension and never short-circuits the others.
@@ -764,7 +895,7 @@ function resolveExitCode(results, strict) {
       code = 2;
       continue;
     }
-    if (item.status === 'FAIL') {
+    if (item.status === 'FAIL' || item.status === 'TIMEOUT') {
       code = Math.max(code, 1);
       continue;
     }
@@ -775,14 +906,44 @@ function resolveExitCode(results, strict) {
   return code;
 }
 
-function jsonGate(item) {
+function topStatus(results, strict) {
+  if (results.some((item) => (
+    item.status === 'FAIL'
+    || item.status === 'CONFIG'
+    || item.status === 'ERROR'
+    || item.status === 'TIMEOUT'
+    || (strict && item.status === 'WARN')
+  ))) {
+    return 'fail';
+  }
+  if (results.every((item) => item.status === 'SKIP')) {
+    return 'skip';
+  }
+  if (results.some((item) => item.status === 'WARN')) {
+    return 'pass-with-warnings';
+  }
+  return 'pass';
+}
+
+function jsonGate(item, strict) {
+  const mode = item.mode === undefined ? null : item.mode;
   return {
     id: item.name === undefined ? item.gate : item.gate + '.' + item.name,
     status: item.status.toLowerCase(),
     required: item.mode === 'required',
+    mode: mode,
+    enforced: item.mode === 'required' || (strict && mode !== null && mode !== 'off'),
     command: item.command === undefined ? null : item.command,
     exitCode: item.exitCode === undefined ? null : item.exitCode,
     durationMs: item.durationMs,
+    warnings: item.status === 'WARN'
+      ? [{
+          gate: item.gate,
+          name: item.name === undefined ? null : item.name,
+          mode: mode,
+          message: item.message === undefined ? null : item.message,
+        }]
+      : [],
   };
 }
 
@@ -820,10 +981,11 @@ async function main() {
   }
 
   const results = [];
-
-  results.push(await runSourceGate());
-
   const loaded = loadSnapshot();
+
+  results.push(await runSourceGate(
+    loaded.error === undefined ? loaded.dabVersion : undefined,
+  ));
   if (loaded.error !== undefined) {
     results.push(result({
       gate: 'config',
@@ -838,10 +1000,12 @@ async function main() {
   }
 
   const exitCode = resolveExitCode(results, strict);
+  const status = topStatus(results, strict);
   if (jsonMode) {
     const payload = {
       schemaVersion: 1,
-      gates: results.map(jsonGate),
+      status: status,
+      gates: results.map((item) => jsonGate(item, strict)),
       ok: exitCode === 0,
     };
     process.stdout.write(JSON.stringify(payload, null, 2) + '\\n');
@@ -849,7 +1013,8 @@ async function main() {
     for (const item of results) {
       printResult(item);
     }
-    process.stdout.write('GATE RESULT ' + (exitCode === 0 ? 'PASS' : 'FAIL') + ' exit ' + exitCode + '\\n');
+    const label = status === 'pass-with-warnings' ? 'PASS (warnings)' : status.toUpperCase();
+    process.stdout.write('GATE RESULT ' + label + ' exit ' + exitCode + '\\n');
   }
   process.exitCode = exitCode;
 }

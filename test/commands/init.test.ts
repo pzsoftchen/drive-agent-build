@@ -3,7 +3,7 @@ import { chmod, lstat, mkdir, readFile, readlink, rm, symlink, writeFile } from 
 import { join } from 'node:path';
 import { initializeProject, runInit } from '../../src/commands/init.ts';
 import { normalizeProject } from '../../src/commands/normalize.ts';
-import type { CommandRunner } from '../../src/core/command.ts';
+import { runCommand, type CommandRunner } from '../../src/core/command.ts';
 import {
   parseGateRunnerMarker,
   parseGateSnapshot,
@@ -1204,13 +1204,14 @@ describe('init gates', () => {
   it('creates the project gate verification files', async () => {
     const root = await tempDir();
     await packageJson(root);
-    const expectedStarter = renderGateStarter(await scanProject(root));
+    const expectedStarter = renderGateStarter(await scanProject(root), null);
 
     const result = await initializeProject({ cwd: root });
 
     expect(result.ok).toBe(true);
     expect(result.created).toEqual(expect.arrayContaining([...GATE_FILES]));
     expect(await readFile(join(root, '.agents/gates.yaml'), 'utf8')).toBe(expectedStarter);
+    expect((await loadProjectManifest(root)).manifest.generated?.dabVersion).toBe(DAB_VERSION);
 
     const runner = await readFile(join(root, 'scripts/dab-check.mjs'), 'utf8');
     expect(parseGateRunnerMarker(runner)).toMatchObject({ version: DAB_VERSION });
@@ -1223,6 +1224,61 @@ describe('init gates', () => {
         mode: 'required',
       });
     }
+  });
+
+  async function initGit(root: string, branch = 'main'): Promise<void> {
+    for (const args of [
+      ['init', '-b', branch],
+      ['config', 'user.email', 'fixture@example.invalid'],
+      ['config', 'user.name', 'Fixture'],
+      ['add', '-A'],
+      ['commit', '-m', 'baseline'],
+    ]) {
+      const result = await runCommand('git', ['-C', root, ...args]);
+      if (result.exitCode !== 0) {
+        throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+      }
+    }
+  }
+
+  it('uses local main as the change base in a local git repository', async () => {
+    const root = await tempDir();
+    await packageJson(root);
+    await initGit(root);
+    const result = await initializeProject({ cwd: root });
+
+    expect(result.ok).toBe(true);
+    const gates = await readFile(join(root, '.agents/gates.yaml'), 'utf8');
+    expect(gates).toContain('base: main');
+    expect(gates).not.toContain('base: origin/main');
+  });
+
+  it('prefers origin/main when the local repository has that ref', async () => {
+    const root = await tempDir();
+    await packageJson(root);
+    await initGit(root);
+    const ref = await runCommand('git', [
+      '-C', root, 'update-ref', 'refs/remotes/origin/main', 'HEAD',
+    ]);
+    expect(ref.exitCode).toBe(0);
+
+    const result = await initializeProject({ cwd: root });
+
+    expect(result.ok).toBe(true);
+    const gates = await readFile(join(root, '.agents/gates.yaml'), 'utf8');
+    expect(gates).toContain('base: origin/main');
+  });
+
+  it('disables the change gate when the project has no git base', async () => {
+    const root = await tempDir();
+    await packageJson(root);
+    const result = await initializeProject({ cwd: root });
+
+    expect(result.ok).toBe(true);
+    const gates = await readFile(join(root, '.agents/gates.yaml'), 'utf8');
+    expect(gates).toContain('change:');
+    expect(gates).toContain('mode: off');
+    expect(gates).not.toContain('base:');
   });
 
   it('lists gate files in --dry-run without writing', async () => {

@@ -19,6 +19,7 @@ import {
 import {
   getGeneratedTarget,
   loadProjectManifest,
+  updateGeneratedManifest,
 } from '../../src/model/project-manifest.ts';
 import { makeGlobalFixture } from '../helpers/global.ts';
 import { makeInitializedProject } from '../helpers/initialized.ts';
@@ -76,6 +77,15 @@ runner: node
 timeout: 10
 order: 10
 `;
+
+async function setSnapshotDabVersion(root: string, version: string): Promise<void> {
+  const path = join(root, 'scripts/dab-gates.json');
+  const snapshot = JSON.parse(await readFile(path, 'utf8')) as {
+    generated: { dabVersion: string };
+  };
+  snapshot.generated.dabVersion = version;
+  await writeFile(path, `${JSON.stringify(snapshot, null, 2)}\n`);
+}
 
 async function projectFixture(
   options: { instructions?: 'generated' | 'disabled'; legacy?: boolean } = {},
@@ -309,6 +319,173 @@ describe('normalizeProject', () => {
     expect(result.ok).toBe(true);
     expect(result.gitignore.changed).toBe(false);
     expect(await readFile(ignore, 'utf8')).toBe(content);
+  });
+
+  it('repairs changed managed settings without classifying them as unmanaged', async () => {
+    const project = await projectFixture();
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+    const settingsPath = join(project.root, '.claude/settings.json');
+    const original = await readFile(settingsPath, 'utf8');
+    await writeFile(settingsPath, '{"permissions":{}}\n');
+
+    const result = await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    expect(result.ok).toBe(true);
+    expect(result.diagnostics.map((item) => item.code)).not.toContain('claude-settings.unmanaged');
+    expect(result.backups.some((item) => item.endsWith('.claude/settings.json'))).toBe(true);
+    expect(await readFile(settingsPath, 'utf8')).toBe(original);
+  });
+
+  it('does not block identical settings when the manifest is missing', async () => {
+    const project = await projectFixture();
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+    const settingsPath = join(project.root, '.claude/settings.json');
+    const settingsBefore = await readFile(settingsPath, 'utf8');
+    await rm(join(project.root, 'dab.yaml'));
+
+    const dry = await normalizeProject({
+      cwd: project.root,
+      runner: goodRunner,
+      dryRun: true,
+    });
+
+    expect(dry.ok).toBe(true);
+    expect(dry.diagnostics.map((item) => item.code)).not.toContain('claude-settings.unmanaged');
+    expect(await readFile(settingsPath, 'utf8')).toBe(settingsBefore);
+
+    const apply = await normalizeProject({ cwd: project.root, runner: goodRunner });
+    expect(apply.ok).toBe(true);
+    expect(apply.diagnostics.map((item) => item.code)).not.toContain('claude-settings.unmanaged');
+    expect(await readFile(settingsPath, 'utf8')).toBe(settingsBefore);
+  });
+
+  it('does not mistake managed settings for unmanaged in a partial project', async () => {
+    const project = await projectFixture();
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+    const settingsPath = join(project.root, '.claude/settings.json');
+    const settingsBefore = await readFile(settingsPath, 'utf8');
+    await rm(join(project.root, '.agents'), { recursive: true, force: true });
+    await rm(join(project.root, 'AGENTS.md'));
+
+    const dry = await normalizeProject({
+      cwd: project.root,
+      runner: goodRunner,
+      dryRun: true,
+    });
+
+    expect(dry.ok).toBe(true);
+    expect(dry.diagnostics.map((item) => item.code)).not.toContain('claude-settings.unmanaged');
+    expect(await readFile(settingsPath, 'utf8')).toBe(settingsBefore);
+
+    const apply = await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    expect(apply.ok).toBe(true);
+    expect(apply.diagnostics.map((item) => item.code)).not.toContain('claude-settings.unmanaged');
+    expect(await lstatOrNull(join(project.root, 'AGENTS.md'))).not.toBeNull();
+  });
+
+  it('reports unmanaged settings in uninitialized dry-run and apply', async () => {
+    const root = await makeTempDir('dab-normalize-dry-settings-');
+    projects.push({
+      root,
+      agents: join(root, '.agents'),
+      claude: join(root, '.claude'),
+    });
+    await writeFile(join(root, 'package.json'), JSON.stringify({
+      name: 'dry-settings',
+      scripts: { build: 'node -e "process.exit(0)"' },
+    }));
+    await mkdir(join(root, '.claude'), { recursive: true });
+    const settings = '{"permissions":{"deny":["Bash(rm -rf *)"]}}\n';
+    await writeFile(join(root, '.claude/settings.json'), settings);
+
+    const dry = await normalizeProject({ cwd: root, runner: goodRunner, dryRun: true });
+    expect(dry.ok).toBe(false);
+    expect(dry.exitCode).toBe(3);
+    expect(dry.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'claude-settings.unmanaged', severity: 'error' }),
+    ]));
+    expect(await readFile(join(root, '.claude/settings.json'), 'utf8')).toBe(settings);
+
+    const apply = await normalizeProject({ cwd: root, runner: goodRunner });
+    expect(apply.ok).toBe(false);
+    expect(apply.exitCode).toBe(3);
+    expect(apply.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'claude-settings.unmanaged', severity: 'error' }),
+    ]));
+    expect(await readFile(join(root, '.claude/settings.json'), 'utf8')).toBe(settings);
+  });
+
+  it('records the generated DAB version and predicts the manifest update in dry-run', async () => {
+    const project = await projectFixture();
+
+    const dryRun = await normalizeProject({
+      cwd: project.root,
+      runner: goodRunner,
+      dryRun: true,
+    });
+    expect(dryRun.ok).toBe(true);
+    expect(dryRun.manifestUpdated).toBe(true);
+    expect((await loadProjectManifest(project.root)).manifest.generated).toBeUndefined();
+
+    const applied = await normalizeProject({ cwd: project.root, runner: goodRunner });
+    expect(applied.ok).toBe(true);
+    expect(applied.manifestUpdated).toBe(true);
+    expect((await loadProjectManifest(project.root)).manifest.generated?.dabVersion)
+      .toBe(DAB_VERSION);
+
+    const second = await normalizeProject({
+      cwd: project.root,
+      runner: goodRunner,
+      dryRun: true,
+    });
+    expect(second.manifestUpdated).toBe(false);
+  });
+
+  it('refuses to normalize when the running DAB is older than the generated version', async () => {
+    const project = await projectFixture();
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+    const loaded = await loadProjectManifest(project.root);
+    const generated = loaded.manifest.generated;
+    if (generated === undefined) {
+      throw new Error('fixture generated manifest missing');
+    }
+    await updateGeneratedManifest(project.root, { ...generated, dabVersion: '9.0.0' });
+    await setSnapshotDabVersion(project.root, '9.0.0');
+    const manifestBefore = await readFile(join(project.root, 'dab.yaml'), 'utf8');
+
+    const result = await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    expect(result.ok).toBe(false);
+    expect(result.exitCode).toBe(3);
+    expect(result.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'dab.version-older', severity: 'warning' }),
+    ]));
+    expect(await readFile(join(project.root, 'dab.yaml'), 'utf8')).toBe(manifestBefore);
+  });
+
+  it('does not write adoption source before rejecting an older DAB', async () => {
+    const project = await projectFixture();
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+    const loaded = await loadProjectManifest(project.root);
+    const generated = loaded.manifest.generated;
+    if (generated === undefined) {
+      throw new Error('fixture generated manifest missing');
+    }
+    await updateGeneratedManifest(project.root, { ...generated, dabVersion: '9.0.0' });
+    await setSnapshotDabVersion(project.root, '9.0.0');
+    await rm(join(project.root, '.agents'), { recursive: true, force: true });
+    const manifestBefore = await readFile(join(project.root, 'dab.yaml'), 'utf8');
+
+    const result = await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    expect(result.ok).toBe(false);
+    expect(result.exitCode).toBe(3);
+    expect(result.diagnostics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'dab.version-older', severity: 'warning' }),
+    ]));
+    expect(await lstatOrNull(join(project.root, '.agents'))).toBeNull();
+    expect(await readFile(join(project.root, 'dab.yaml'), 'utf8')).toBe(manifestBefore);
   });
 
   it('reports a planned .gitignore change in dry-run without writing', async () => {
@@ -1137,6 +1314,12 @@ describe('normalize managed gates', () => {
     if (loaded.config === undefined) {
       throw new Error('fixture gate configuration is missing or invalid');
     }
+    const loadedManifest = await loadProjectManifest(project.root);
+    const generated = loadedManifest.manifest.generated;
+    if (generated === undefined) {
+      throw new Error('fixture generated manifest missing');
+    }
+    await updateGeneratedManifest(project.root, { ...generated, dabVersion: '0.0.9' });
     const staleSnapshot = compileGateSnapshot(
       loaded.config,
       await scanProject(project.root),

@@ -114,11 +114,11 @@ async function installFromScan(scan: ScanResult): Promise<void> {
   await applyGateArtifacts(root, planned, { dryRun: false });
 }
 
-async function fakeDab(exitCode = 0): Promise<string> {
+async function fakeDab(exitCode = 0, version = VERSION): Promise<string> {
   const path = join(root, 'fake-dab.sh');
   await writeFile(
     path,
-    `#!/bin/sh\necho "source $@" >> "$DAB_LOG"\nexit ${exitCode}\n`,
+    `#!/bin/sh\nif [ "$1" = "--version" ]; then\n  echo "${version}"\n  exit 0\nfi\necho "source $@" >> "$DAB_LOG"\nexit ${exitCode}\n`,
   );
   await chmod(path, 0o755);
   return path;
@@ -256,6 +256,62 @@ describe('generated gate runner', () => {
     expect(result.stdout).toContain('GATE code.typecheck FAIL');
     expect(result.stdout).toContain('GATE code.lint WARN');
     expect(result.stdout).toContain('GATE code.build PASS');
+  });
+
+  it('runs every command in an array and keeps stable command names', async () => {
+    await install(config({
+      test: {
+        command: [logCommand('first', 1), logCommand('second', 0)],
+        mode: 'required',
+      },
+    }));
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('GATE code.test[0] FAIL');
+    expect(result.stdout).toContain('GATE code.test[1] PASS');
+    expect((await logLines()).filter((line) => line !== 'source detect --strict'))
+      .toEqual(['first', 'second']);
+  });
+
+  it('times out a command and skips the remaining array budget', async () => {
+    await install(config({
+      test: {
+        command: ['sleep 5', logCommand('second')],
+        mode: 'required',
+        timeoutMs: 100,
+      },
+    }));
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('GATE code.test[0] TIMEOUT');
+    expect(result.stdout).toContain('GATE code.test[1] SKIP');
+    expect(result.stdout).toContain('timeout budget exhausted');
+    expect((await logLines()).filter((line) => line !== 'source detect --strict'))
+      .toEqual([]);
+  });
+
+  it('hard-stops a command that ignores SIGTERM', async () => {
+    await install(config({
+      test: {
+        command: 'node -e "process.on(\'SIGTERM\',()=>{}); setTimeout(()=>{},5000)"',
+        mode: 'required',
+        timeoutMs: 100,
+      },
+    }));
+    const dab = await fakeDab(0);
+    const started = Date.now();
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('GATE code.test TIMEOUT');
+    expect(Date.now() - started).toBeLessThan(1500);
   });
 
   it('fails with exit 1 when the required source gate fails', async () => {
@@ -409,11 +465,14 @@ describe('generated gate runner', () => {
     expect(result.code).toBe(1);
     const payload = JSON.parse(result.stdout) as {
       schemaVersion: number;
+      status: string;
       ok: boolean;
       gates: Array<{
         id: string;
         status: string;
         required: boolean;
+        mode: string | null;
+        enforced: boolean;
         command: string | null;
         exitCode: number | null;
         durationMs: number;
@@ -422,7 +481,8 @@ describe('generated gate runner', () => {
 
     expect(payload.schemaVersion).toBe(1);
     expect(payload.ok).toBe(false);
-    expect(Object.keys(payload).sort()).toEqual(['gates', 'ok', 'schemaVersion']);
+    expect(Object.keys(payload).sort()).toEqual(['gates', 'ok', 'schemaVersion', 'status']);
+    expect(payload.status).toBe('fail');
     expect(payload.gates[0]).toMatchObject({
       id: 'source',
       status: 'pass',
@@ -434,9 +494,12 @@ describe('generated gate runner', () => {
       id: 'code.test',
       status: 'pass',
       required: true,
+      mode: 'required',
+      enforced: true,
       command: logCommand('test'),
       exitCode: 0,
       durationMs: expect.any(Number),
+      warnings: [],
     });
     expect(payload.gates.find((item) => item.id === 'code.typecheck')).toMatchObject({
       status: 'fail',
@@ -452,14 +515,45 @@ describe('generated gate runner', () => {
       id: 'docs',
       status: 'skip',
       required: false,
+      mode: 'check',
+      enforced: false,
       command: null,
       exitCode: null,
       durationMs: expect.any(Number),
+      warnings: [],
     });
     for (const item of payload.gates) {
       expect(typeof item.durationMs).toBe('number');
       expect(item.status).toBe(item.status.toLowerCase());
     }
+  });
+
+  it('reports pass-with-warnings without making advisory warnings a failure', async () => {
+    await install(config({
+      lint: { command: logCommand('lint', 1), mode: 'advisory' },
+    }));
+    const dab = await fakeDab(0);
+
+    const result = await runRunner([], { DAB_BIN: dab });
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE RESULT PASS (warnings) exit 0');
+    expect(result.stdout).toContain('GATE code.lint WARN');
+
+    const strict = await runRunner(['--strict'], { DAB_BIN: dab });
+    expect(strict.code).toBe(1);
+    expect(strict.stdout).toContain('GATE RESULT FAIL exit 1');
+
+    const json = await runRunner(['--json'], { DAB_BIN: dab });
+    const payload = JSON.parse(json.stdout) as {
+      status: string;
+      gates: Array<{ id: string; mode: string; enforced: boolean; warnings: unknown[] }>;
+    };
+    expect(payload.status).toBe('pass-with-warnings');
+    expect(payload.gates.find((item) => item.id === 'code.lint')).toMatchObject({
+      mode: 'advisory',
+      enforced: false,
+      warnings: [expect.objectContaining({ gate: 'code', mode: 'advisory' })],
+    });
   });
 
   it('exits 2 for an unresolved advisory command as well', async () => {
@@ -501,7 +595,7 @@ describe('generated gate runner', () => {
     expect(result.code).toBe(2);
   });
 
-  it('reports source ERROR and exit 2 when DAB cannot be resolved', async () => {
+  it('reports source CONFIG and exit 2 when the pinned DAB cannot be resolved', async () => {
     await install(config({ test: { command: logCommand('test'), mode: 'required' } }));
     const emptyBin = join(root, 'empty-bin');
     await mkdir(emptyBin, { recursive: true });
@@ -509,7 +603,99 @@ describe('generated gate runner', () => {
     const result = await runRunner([], { DAB_BIN: '', PATH: emptyBin });
 
     expect(result.code).toBe(2);
-    expect(result.stdout).toContain('GATE source ERROR');
+    expect(result.stdout).toContain('GATE source CONFIG');
+  });
+
+  it('runs source detect even when DAB_BIN reports a different version', async () => {
+    await install(config({ test: { command: logCommand('test'), mode: 'required' } }));
+    const dab = await fakeDab(0, '9.9.9');
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE source PASS');
+    expect(await logLines()).toEqual(['source detect --strict', 'test']);
+  });
+
+  it('reports CONFIG when DAB_BIN has no readable version', async () => {
+    await install(config({ test: { command: logCommand('test'), mode: 'required' } }));
+    const dab = await fakeDab(0, '');
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(2);
+    expect(result.stdout).toContain('GATE source CONFIG');
+    expect(result.stdout).toContain('version cannot be read');
+  });
+
+  it('does not fall back to a project-local dab when DAB_BIN is set', async () => {
+    await install(config({}));
+    await write('node_modules/.bin/dab', '#!/bin/sh\nexit 0\n', 0o755);
+    const dab = await fakeDab(0, '9.9.9');
+
+    const result = await runRunner([], { DAB_BIN: dab });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE source PASS');
+    expect(await logLines()).toContain('source detect --strict');
+  });
+
+  it('prefers a project-local node_modules/.bin/dab over npx', async () => {
+    await install(config({}));
+    const local = 'node_modules/.bin/dab';
+    await write(local, '#!/bin/sh\nif [ "$1" = "--version" ]; then echo 0.1.2; exit 0; fi\nexit 0\n', 0o755);
+    const emptyBin = join(root, 'empty-bin');
+    await mkdir(emptyBin, { recursive: true });
+
+    const result = await runRunner([], { DAB_BIN: '', PATH: emptyBin });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE source PASS');
+  });
+
+  it('does not use a bare dab from PATH', async () => {
+    await install(config({ test: { command: logCommand('test'), mode: 'required' } }));
+    const bin = join(root, 'path-bin');
+    await mkdir(bin, { recursive: true });
+    await write('path-bin/dab', '#!/bin/sh\necho 0.1.2\nexit 0\n', 0o755);
+
+    const result = await runRunner([], { DAB_BIN: '', PATH: bin });
+
+    expect(result.code).toBe(2);
+    expect(result.stdout).toContain('GATE source CONFIG');
+  });
+
+  it('uses fixed-version npx when no local DAB exists', async () => {
+    await install(config({}));
+    const bin = join(root, 'fake-npx-bin');
+    await mkdir(bin, { recursive: true });
+    await write('fake-npx-bin/npx', `#!/bin/sh
+case "$*" in
+  *--version*) echo 0.1.2; exit 0;;
+esac
+echo "source $@" >> "$DAB_LOG"
+exit 0
+`, 0o755);
+
+    const result = await runRunner([], { DAB_BIN: '', PATH: bin });
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('GATE source PASS');
+    expect(await logLines()).toContain('source --yes @saydone/dab@0.1.2 detect --strict');
+  });
+
+  it('rejects a non-semver snapshot version', async () => {
+    await install(config({}));
+    await patchSnapshot((snapshot) => {
+      (snapshot.generated as Record<string, unknown>).dabVersion = '0.1.2; touch /tmp/dab-pwn';
+    });
+    const bin = join(root, 'empty-bin');
+    await mkdir(bin, { recursive: true });
+
+    const result = await runRunner([], { DAB_BIN: '', PATH: bin });
+
+    expect(result.code).toBe(2);
+    expect(result.stdout).toContain('GATE config.snapshot CONFIG');
   });
 });
 
@@ -943,9 +1129,17 @@ describe('generated gate runner change gate', { timeout: 60_000 }, () => {
       id: 'change',
       status: 'warn',
       required: false,
+      mode: 'advisory',
+      enforced: false,
       command: 'git diff',
       exitCode: 0,
       durationMs: expect.any(Number),
+      warnings: [{
+        gate: 'change',
+        name: null,
+        mode: 'advisory',
+        message: 'missing tests, docs changes for code changes',
+      }],
     });
   });
 
@@ -970,9 +1164,17 @@ describe('generated gate runner change gate', { timeout: 60_000 }, () => {
       id: 'change',
       status: 'warn',
       required: false,
+      mode: 'advisory',
+      enforced: false,
       command: 'git diff',
       exitCode: 0,
       durationMs: expect.any(Number),
+      warnings: [{
+        gate: 'change',
+        name: null,
+        mode: 'advisory',
+        message: 'missing tests, docs changes for code changes',
+      }],
     });
   });
 

@@ -209,10 +209,58 @@ const INVALID_CHANGE_CONFIG = `${NODE_CONFIG}  change:
     checks: []
 `;
 
-async function wireCi(path = CI_PATH): Promise<void> {
+const MULTI_COMMAND_CONFIG = `version: 1
+gates:
+  source:
+    mode: required
+  code:
+    commands:
+      test:
+        command:
+          - pnpm test
+          - cd android && ./gradlew test
+        mode: required
+        timeoutMs: 120000
+  docs:
+    mode: check
+`;
+
+const GOVERNANCE_NOTES_CONFIG = `${NODE_CONFIG}  change:
+    mode: advisory
+    checks:
+      - tests
+      - docs
+    base: main
+    paths:
+      notes:
+        - .agents/**
+        - .gitignore
+`;
+
+const GOVERNANCE_IGNORE_CONFIG = `${NODE_CONFIG}  change:
+    mode: advisory
+    checks:
+      - tests
+      - docs
+    base: main
+    ignore:
+      - .agents/gates.yaml
+      - .gitignore
+`;
+
+const GOVERNANCE_NOTES_AND_DOCS_CONFIG = `${NODE_CONFIG}  change:
+    mode: advisory
+    paths:
+      notes:
+        - .agents/**
+      docs:
+        - .agents/**
+`;
+
+async function wireCi(path = CI_PATH, triggers = 'push'): Promise<void> {
   await write(
     path,
-    'gate:\n  script:\n    - node scripts/dab-check.mjs --strict\n',
+    `on: ${triggers}\nsteps:\n  - run: node scripts/dab-check.mjs --strict\n`,
   );
 }
 
@@ -221,7 +269,12 @@ async function scaffold(scan: ScanResult, config?: string): Promise<void> {
   if (config !== undefined) {
     await write(GATE_CONFIG_PATH, config);
   }
-  const planned = await planGateArtifacts({ root, scan, version: VERSION });
+  const planned = await planGateArtifacts({
+    root,
+    scan,
+    version: VERSION,
+    changeBase: null,
+  });
   expect(planned.diagnostics).toEqual([]);
   const applied = await applyGateArtifacts(root, planned, { dryRun: false });
   expect(applied.diagnostics).toEqual([]);
@@ -408,6 +461,98 @@ describe('inspectVerification', () => {
     expect(rows(result, GATE_RUNNER_PATH)[0]?.status).toBe('ok');
     expect(rows(result, GATE_SNAPSHOT_PATH)[0]?.status).toBe('ok');
     expect(await exists(GATE_CONFIG_PATH)).toBe(false);
+  });
+
+  it('reports governance config paths that only reach notes', async () => {
+    await scaffold(nodeScan(), GOVERNANCE_NOTES_CONFIG);
+    await wireCi();
+
+    const result = await inspect(nodeScan());
+
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'change.governance-unchecked',
+      severity: 'warning',
+      file: GATE_CONFIG_PATH,
+    }));
+    expect(rows(result, 'change')).toEqual([
+      expect.objectContaining({ status: 'warn', next: 'edit .agents/gates.yaml' }),
+    ]);
+    expect(strictWouldFail(result)).toBe(true);
+  });
+
+  it('fails notes-only governance paths when the change mode is required', async () => {
+    await scaffold(nodeScan(), GOVERNANCE_NOTES_CONFIG.replace('change:\n    mode: advisory', 'change:\n    mode: required'));
+    await wireCi();
+
+    const result = await inspect(nodeScan());
+
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'change.governance-unchecked',
+      severity: 'error',
+      file: GATE_CONFIG_PATH,
+    }));
+    expect(rows(result, 'change')).toEqual([
+      expect.objectContaining({ status: 'error' }),
+    ]);
+  });
+
+  it('does not report governance paths that docs classify before notes', async () => {
+    await scaffold(nodeScan(), GOVERNANCE_NOTES_AND_DOCS_CONFIG);
+    await wireCi();
+
+    const result = await inspect(nodeScan());
+
+    expect(codes(result)).not.toContain('change.governance-unchecked');
+    expect(rows(result, 'change')).toEqual([
+      expect.objectContaining({ status: 'ok' }),
+    ]);
+  });
+
+  it('reports governance paths hidden by change.ignore', async () => {
+    await scaffold(nodeScan(), GOVERNANCE_IGNORE_CONFIG);
+    await wireCi();
+
+    const result = await inspect(nodeScan());
+
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'change.governance-ignored',
+      severity: 'warning',
+      file: GATE_CONFIG_PATH,
+    }));
+    expect(rows(result, 'change')).toEqual([
+      expect.objectContaining({ status: 'warn', next: 'edit .agents/gates.yaml' }),
+    ]);
+    expect(strictWouldFail(result)).toBe(true);
+  });
+
+  it('fails governance ignore when the change mode is required', async () => {
+    await scaffold(nodeScan(), GOVERNANCE_IGNORE_CONFIG.replace('change:\n    mode: advisory', 'change:\n    mode: required'));
+    await wireCi();
+
+    const result = await inspect(nodeScan());
+
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'change.governance-ignored',
+      severity: 'error',
+      file: GATE_CONFIG_PATH,
+    }));
+    expect(rows(result, 'change')).toEqual([
+      expect.objectContaining({ status: 'error' }),
+    ]);
+  });
+
+  it('reports multi-command counts and timeout configuration', async () => {
+    await scaffold(nodeScan(), MULTI_COMMAND_CONFIG);
+    await wireCi();
+
+    const result = await inspect(nodeScan());
+
+    expect(rows(result, 'code.test')).toEqual([
+      expect.objectContaining({
+        status: 'ok',
+        detail: '2 commands: pnpm test | cd android && ./gradlew test',
+      }),
+    ]);
   });
 
   it('warns for a stale unmodified runner and snapshot as strict failures', async () => {
@@ -678,6 +823,73 @@ describe('inspectVerification', () => {
     expect(strictWouldFail(result)).toBe(false);
   });
 
+  it('reports manual-only GitHub workflows as strict-fatal CI gaps', async () => {
+    await scaffold(nodeScan(), NODE_CONFIG);
+    await wireCi(CI_PATH, 'workflow_dispatch');
+
+    const result = await inspect(nodeScan());
+
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'verification.ci-manual-only',
+      severity: 'warning',
+      file: CI_PATH,
+    }));
+    expect(rows(result, 'CI')).toEqual([
+      expect.objectContaining({ status: 'warn', next: expect.stringContaining('push') }),
+    ]);
+    expect(strictWouldFail(result)).toBe(true);
+  });
+
+  it('accepts push, pull_request and merge_group workflows', async () => {
+    for (const trigger of ['push', 'pull_request', 'merge_group']) {
+      await scaffold(nodeScan(), NODE_CONFIG);
+      await wireCi(CI_PATH, trigger);
+      const result = await inspect(nodeScan());
+      expect(codes(result)).not.toContain('verification.ci-manual-only');
+      expect(rows(result, 'CI')).toEqual([
+        expect.objectContaining({ status: 'ok', detail: CI_PATH }),
+      ]);
+    }
+  });
+
+  it('parses .yaml workflow extensions', async () => {
+    await scaffold(nodeScan(), NODE_CONFIG);
+    await wireCi('.github/workflows/ci.yaml', 'push');
+
+    const result = await inspect(nodeScan());
+
+    expect(codes(result)).not.toContain('verification.ci-missing');
+    expect(rows(result, 'CI')).toEqual([
+      expect.objectContaining({ status: 'ok', detail: '.github/workflows/ci.yaml' }),
+    ]);
+  });
+
+  it('treats schedule-only workflows as manual-only', async () => {
+    await scaffold(nodeScan(), NODE_CONFIG);
+    await wireCi(CI_PATH, 'schedule');
+
+    const result = await inspect(nodeScan());
+
+    expect(codes(result)).toContain('verification.ci-manual-only');
+    expect(strictWouldFail(result)).toBe(true);
+  });
+
+  it('reports an unparseable DAB workflow distinctly', async () => {
+    await scaffold(nodeScan(), NODE_CONFIG);
+    await write(
+      CI_PATH,
+      'on: [push\nsteps:\n  - run: node scripts/dab-check.mjs --strict\n',
+    );
+
+    const result = await inspect(nodeScan());
+
+    expect(codes(result)).toContain('verification.ci-unparseable');
+    expect(rows(result, 'CI')).toEqual([
+      expect.objectContaining({ status: 'warn' }),
+    ]);
+    expect(strictWouldFail(result)).toBe(true);
+  });
+
   it('warns for missing CI without failing strict and accepts non-GitHub CI', async () => {
     await scaffold(nodeScan(), NODE_CONFIG);
 
@@ -689,7 +901,7 @@ describe('inspectVerification', () => {
     expect(rows(missing, 'CI')).toEqual([
       expect.objectContaining({ status: 'warn' }),
     ]);
-    expect(rows(missing, 'CI')[0]?.next).toBeUndefined();
+    expect(rows(missing, 'CI')[0]?.next).toContain('node scripts/dab-check.mjs --strict');
     expect(VERIFICATION_NON_STRICT_WARNING_CODES.has('verification.ci-missing')).toBe(true);
     expect(strictWouldFail(missing)).toBe(false);
 
