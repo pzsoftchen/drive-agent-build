@@ -2,7 +2,7 @@ English | [中文](CHANGELOG.zh.md)
 
 # Changelog
 
-## 0.2.1 — 2026-12-03
+## 0.2.1 — 2026-12-04
 
 - Completed the DAB repository governance wrap-up: `main` requires a pull request and the `verify` check, force pushes and deletions are disabled, and branch protection is documented as hosted configuration rather than generated output.
 - Added command-level coverage for `agentActions` approval on initialized gate-config normalization; the unit suite covers global, importable, initialization, `--fix` and dry-run boundaries.

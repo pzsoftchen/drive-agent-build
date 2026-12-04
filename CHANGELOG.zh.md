@@ -2,7 +2,7 @@
 
 # 变更日志
 
-## 0.2.1 — 2026-12-03
+## 0.2.1 — 2026-12-04
 
 - 完成 DAB 仓库治理收尾：`main` 需要 pull request 和 `verify` 检查，禁止 force push 和删除，并在文档中明确 branch protection 是托管配置而不是生成产物。
 - 为 initialized gate-config normalize 的 `agentActions` 审批增加命令级覆盖；单元测试覆盖 global、importable、初始化、`--fix` 和 dry-run 边界。
