@@ -424,3 +424,78 @@ WS1/WS2 可以同一个 PR；WS3 单独 PR，因为会改 gate schema 和 runner
 - 文档、Agent Note、0.2.1 changelog 和 roadmap 同变更更新。
 - `pnpm test`、`pnpm typecheck`、`pnpm doc-sync`、`pnpm build`、`node scripts/dab-check.mjs --strict` 通过。
 - 不声称 L3 或 L4 已通过。
+
+## 10. 2026-12-04 pilot feedback backlog
+
+来源：Orca session `028eac09-554c-4022-b488-becac706787e`，项目 `jingyang-habit-coach-app`。会话状态 `done`，未 commit，未运行昂贵 build/test。
+
+### 观察结果
+
+- `AGENTS.md`、`docs/AGENTS.md`、`docs/architecture.md` 已由 authoring skills 补齐；19 个 TODO 清除。
+- `normalize` 写入 `generated.dabVersion: 0.2.1`。
+- `dab detect --strict`：exit 3，17/31，0 errors，14 warnings，1 info。
+- 12× `adoption.source-untracked`：AGENTS.md、dab.yaml、`.agents/**`、docs practice files。
+- `verification.commands-empty`：`.agents/gates.yaml` 的 code commands 为空。
+- `verification.ci-missing`。
+- `change` gate：warn，unclassified `.agents/adapters`、`.agents/gates.yaml`、`.agents/policies`、`.gitignore`。
+- 会话使用 `npx @saydone/dab` / `command -v dab`，依赖本机 global link；没有使用显式 `DAB_BIN`。
+- L1 未完成（source 未提交），L2 未完成（无真实 code commands/测试），L3 未开始。
+
+### P1：嵌套 iOS/Android 项目扫描
+
+项目结构为 `src/ios/Minis.xcodeproj`、`src/android/gradlew`，scanner 没有生成任何 code commands，导致 gate 的 `code` 维度和真实构建/测试脱节。
+
+拟增加 **WS8 nested stack detection**：
+
+- scanner 识别嵌套的 Xcode/Gradle/Android 目录，或使用显式项目根；
+- gate starter 使用识别到的命令；
+- 至少报告 `scan.nested-stack-unresolved`，而不是静默生成空 commands；
+- 增加嵌套 iOS/Android fixture。
+- 该改动改变 scanner 契约，需先更新 spec。
+
+### P1：Starter 未分类 DAB 治理路径
+
+pilot 没有显式 `change.ignore`，但 change gate 仍对 DAB authored files 报 unclassified：
+
+```text
+.agents/adapters/claude-code.yaml
+.agents/gates.yaml
+.agents/policies/project.yaml
+.gitignore
+```
+
+拟增加 **WS9 starter governance classification**：
+
+- 首次生成的 `change.paths` 默认包含 DAB governance paths；
+- 至少覆盖 `.agents/**`、`.gitignore`、`dab.yaml`、gate scripts 和 `.github/**`；
+- 与 `change.governance-ignored` 配合：分类不是 ignore，不能隐藏变化；
+- 增加 starter/detect 测试。
+- 该改动改变 starter 契约，需先更新 spec。
+
+### P2：Aggregate adoption source warnings
+
+12 个 `adoption.source-untracked` 各自占一个 checklist/warning，淹没了 `commands-empty` 和 `ci-missing`，并使 score 明显偏低。
+
+拟增加 **WS10 adoption source aggregation**：
+
+- 按 DAB source root 聚合成一条诊断；
+- message 或 structured field 列出路径；
+- 仍让 `--strict` 失败；
+- 增加多路径测试。
+
+### P1：本地 CLI 和 CI 固定方式
+
+pilot 仍使用 `npx`/global link；干净的 CI 不可复现。最终 pilot prompt、AGENTS template 和 self-governance skill 必须优先要求：
+
+```text
+DAB_BIN=/Users/lanlan/orca/drive-agent-build/dist/cli.js
+```
+
+CI 使用已发布版本或本地 tarball，不能依赖 npm link。该条已在 0.2.1 文档/skill 中部分覆盖；pilot prompt 需要同步。
+
+### 处理顺序
+
+1. 先决定 WS8/WS9 是否纳入 0.2.1；两者都需要 spec 更新。
+2. WS10 可独立做，只改诊断聚合。
+3. 当前 pilot 先由人决定是否提交 DAB source、补 code commands 和 change paths；DAB 不自动 commit。
+4. 本 backlog 不改变现有 0.2.1 实现状态，也不声称 L3。
