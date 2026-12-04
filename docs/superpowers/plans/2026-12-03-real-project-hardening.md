@@ -380,6 +380,7 @@ git status --porcelain=v1 -b > after.txt
 5. WS5 gate 结果语义（P1）。
 6. WS6 本地 adoption matrix（P0/P1 验证）。
 7. WS7 文档和 0.2.1 发布准备。
+8. WS8–WS12 pilot 反馈项（需 spec 更新后决定是否进入 0.2.1；WS11/WS12 是 gate 可信度优先项）。
 
 WS1/WS2 可以同一个 PR；WS3 单独 PR，因为会改 gate schema 和 runner；WS4/WS5 可以合并；WS6 必须在 0.2.1 发布前完成，并覆盖 baseline 与 hardening 后两轮。
 
@@ -421,6 +422,7 @@ WS1/WS2 可以同一个 PR；WS3 单独 PR，因为会改 gate schema 和 runner
 - 多平台命令有可执行 gate 配置和 runner 测试。
 - 未跟踪 DAB source 有 warning。
 - gate 结果区分 PASS/PASS (warnings)/FAIL。
+- 若 WS11 纳入 0.2.1：manual-only CI 有 `verification.ci-manual-only` 诊断和 fixture；若 WS12 纳入：notes-only 治理路径有 `change.governance-unchecked`，默认 ignore 不再隐藏治理配置。
 - 文档、Agent Note、0.2.1 changelog 和 roadmap 同变更更新。
 - `pnpm test`、`pnpm typecheck`、`pnpm doc-sync`、`pnpm build`、`node scripts/dab-check.mjs --strict` 通过。
 - 不声称 L3 或 L4 已通过。
@@ -440,6 +442,14 @@ WS1/WS2 可以同一个 PR；WS3 单独 PR，因为会改 gate schema 和 runner
 - `change` gate：warn，unclassified `.agents/adapters`、`.agents/gates.yaml`、`.agents/policies`、`.gitignore`。
 - 会话使用 `npx @saydone/dab` / `command -v dab`，依赖本机 global link；没有使用显式 `DAB_BIN`。
 - L1 未完成（source 未提交），L2 未完成（无真实 code commands/测试），L3 未开始。
+
+第二个 pilot：Orca session `5b446696-9d92-44c7-99ee-3aa1e794c652`，项目 `geoclar-java`。
+
+- `dab detect --strict`：33/33，0 warnings；真实 `./mvnw test` 和 build 通过；DAB source 已 commit。
+- CI workflow 的 DAB job 只在 `workflow_dispatch` 触发，但 `verification.ci-missing` 已消失。
+- `.agents/**`、`.github/**`、`.gitignore` 被放入 `change.paths.notes`，change gate 因此 PASS；治理变化没有进入 tests/docs 检查。
+- CI 安装 `@saydone/dab@0.2.1`，但 npm 仍只有 0.2.0；本地 33/33 依赖 global link。
+- `.claude` 生成目录已从 git 跟踪移除；`.claude/commands` 仍保留，属于项目自定义内容。
 
 ### P1：嵌套 iOS/Android 项目扫描
 
@@ -483,19 +493,50 @@ pilot 没有显式 `change.ignore`，但 change gate 仍对 DAB authored files �
 - 仍让 `--strict` 失败；
 - 增加多路径测试。
 
-### P1：本地 CLI 和 CI 固定方式
+### P1：CI manual-only 假绿
 
-pilot 仍使用 `npx`/global link；干净的 CI 不可复现。最终 pilot prompt、AGENTS template 和 self-governance skill 必须优先要求：
+`geoclar-java` 的 `.github/workflows/docker-build.yml` 只有：
 
-```text
-DAB_BIN=/Users/lanlan/orca/drive-agent-build/dist/cli.js
+```yaml
+on:
+  workflow_dispatch:
 ```
 
-CI 使用已发布版本或本地 tarball，不能依赖 npm link。该条已在 0.2.1 文档/skill 中部分覆盖；pilot prompt 需要同步。
+但 DAB 的 CI 检查只看到 `dab-check` 文本，不判断 trigger。项目因此得到 33/33，但 PR/push 不会运行 gate。
+
+拟增加 **WS11 CI trigger verification**：
+
+- 解析 `.github/workflows/*.yml` 的 `on` 和 job/step；
+- 有 DAB step 但没有 `push`/`pull_request`/`merge_group` 时报告 `verification.ci-manual-only`；
+- 该 warning 在 `--strict` 下失败，next 指向编辑 workflow；
+- 没有 DAB step 仍报告 `verification.ci-missing`；
+- 增加 manual-only、push、pull_request、无 DAB step 的 fixture。
+- 该改动改变 CI 检查契约，需先更新 spec。
+
+### P1：治理路径只分类到 notes
+
+`geoclar-java` 把 `.agents/**`、`.github/**`、`.gitignore` 放入 `change.paths.notes`，change gate 通过，但 notes 不参与 tests/docs 检查。
+
+拟增加 **WS12 governance classification guard**：
+
+- 治理配置路径只命中 `change.paths.notes`、没有进入 `code`/`docs` 时，报告 `change.governance-unchecked`；
+- `required` 报 error，`check`/`advisory` 报 warning，`--strict` 失败；
+- 不能把 `.agents/notes/**` 当作治理配置；decision notes 仍合法；
+- 从 `DEFAULT_CHANGE_IGNORE` 移除 `dab.yaml`、gate scripts 等治理路径的默认隐藏；
+- 首次 starter 的 `change.paths.code` 默认包含治理配置路径；
+- 增加 detect/starter/default-ignore 测试。
+- 该改动改变 change classification 契约，需先更新 spec。
+
+### P2：本地 CLI 和发布后 CI 固定方式
+
+本地测试阶段不作为 blocker。当前目标是先用 local build/link 完成 pilot，再发布正式版本；`DAB_BIN` 只作为发布前/纯净 CI 的可选固定方式，不纳入本地 pilot 的优化重点。
+
+发布后 CI 使用已发布版本，或在发布前用本地 tarball/`DAB_BIN`；不能依赖 npm link。最终 pilot prompt 可以显式给出本地路径，但这不是 0.2.1 的本地优化项。
 
 ### 处理顺序
 
-1. 先决定 WS8/WS9 是否纳入 0.2.1；两者都需要 spec 更新。
+1. 先决定 WS8/WS9/WS11/WS12 是否纳入 0.2.1；这些都需要 spec 更新。
 2. WS10 可独立做，只改诊断聚合。
-3. 当前 pilot 先由人决定是否提交 DAB source、补 code commands 和 change paths；DAB 不自动 commit。
-4. 本 backlog 不改变现有 0.2.1 实现状态，也不声称 L3。
+3. 本地 pilot 继续使用 local build/link；DAB_BIN 不作为本地 blocker，发布后再处理 CI 固定版本。
+4. 当前 pilot 先由人决定是否提交 DAB source、补 code commands 和 change paths；DAB 不自动 commit。
+5. 本 backlog 不改变现有 0.2.1 实现状态，也不声称 L3。
