@@ -251,7 +251,7 @@ JSON 增加：
 
 - `generated.dabVersion` 是 additive 可选字段；旧 manifest 可解析，但 `--strict` 要求补齐。
 - `command` 的字符串、`null` 和 `xcodebuild` 形式不变；数组和 `timeoutMs` 是新增形式。
-- `change.governance-ignored`、`change.governance-unchecked`、`verification.ci-manual-only`、`adoption.source-untracked` 和 `instructions.generated-reference` 是新增诊断，不改变既有成功路径。`Diagnostic.details` 是 additive 字段，用于 G3 的 structured source paths。
+- `change.governance-ignored`、`change.governance-unchecked`、`verification.ci-manual-only`、`verification.ci-unparseable`、`adoption.source-untracked` 和 `instructions.generated-reference` 是新增诊断，不改变既有成功路径。`Diagnostic.details` 是 additive 字段，用于 G3 的 structured source paths。
 - branch protection、CI 和 git 仍归项目所有；DAB 不自动修改。
 - 0.2.1 包含 G1–G4；G5 nested scanner 推迟到 0.3；不拆 0.2.2。`DAB_BIN` 不作为本地 pilot blocker，发布后 CI 使用正式版本或 tarball。
 - L3 evidence gate 仍 pending，不得用本次加固宣称 L3。
@@ -263,7 +263,8 @@ JSON 增加：
 
 - `dab detect` 解析 `.github/workflows/*.yml` 和 `*.yaml` 的 `on` 和 job/step，识别包含 DAB 检查的 workflow；DAB step 匹配 `node scripts/dab-check.mjs`、`@saydone/dab` 或 `dab detect`。
 - workflow 有 DAB step，但 `on` 只有 `workflow_dispatch`/`workflow_call`/`schedule`/`workflow_run` 或其他非 `push`/`pull_request`/`merge_group` 触发器时，报 `verification.ci-manual-only` warning；`--strict` 失败。只有 `workflow_call` 的 reusable workflow 按 manual-only 处理，除非同一文件也声明自动化 trigger。
-- 没有 DAB step 时继续报 `verification.ci-missing`；两者都提供一个 next action：加入 `node scripts/dab-check.mjs --strict`。
+- workflow 有 DAB step 但 YAML 无法解析时，报 `verification.ci-unparseable` warning；`--strict` 失败，并提示修复 workflow YAML。
+- 没有 DAB step 时继续报 `verification.ci-missing`；这些 CI 诊断都提供一个 next action：加入 `node scripts/dab-check.mjs --strict`。
 - `push`、`pull_request` 或 `merge_group` 触发且有 DAB step 时通过。
 - CI 仍归项目所有；DAB 不生成 workflow。
 
@@ -288,7 +289,7 @@ JSON 增加：
 - 未跟踪或 gitignored 的 DAB authored source 产生 `adoption.source-untracked`，`--strict` FAIL；非 git 项目为 info。
 - runner 区分 `PASS`/`PASS (warnings)`/`FAIL`/`SKIP`，JSON 包含 mode、enforced 和 warnings，且 `enforced` 遵循 strict truth table。
 - G1：starter 默认分类治理配置；notes-only 治理路径报 `change.governance-unchecked`；default ignore 不再隐藏治理文件。
-- G2：manual-only CI 报 `verification.ci-manual-only`；missing/manual-only 都有 next action；push/pull_request fixture 通过。
+- G2：manual-only CI 报 `verification.ci-manual-only`；unparseable DAB workflow 报 `verification.ci-unparseable`；missing/manual-only/unparseable 都有 next action；push/pull_request fixture 通过。
 - G3：`adoption.source-untracked` 聚合为一条并带 next action；strict 仍失败。
 - G4：uninitialized dry-run/apply 的 settings 阻断一致；minimal AGENTS 无死引用；`.claude` authored path 引用有 warning。
 - G5 nested scanner 不进入 0.2.1 验收；项目显式配置 gate commands。

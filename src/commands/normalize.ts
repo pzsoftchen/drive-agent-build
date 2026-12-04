@@ -604,8 +604,14 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
     }
     // A dry run must preview the same existing-settings conflict that the
     // target plan would hit during apply. The target plan needs the source
-    // tree written, so check the pre-existing managed path here as well.
+    // tree written, so check the pre-existing path here as well. A manifest
+    // that records the generated settings target owns that file; only an
+    // unmanaged settings file is a conflict.
+    const generatedTarget = getGeneratedTarget(preparation.manifest, 'claude-code');
+    const managedSettings = generatedTarget?.settings !== undefined
+      && generatedTarget.settings !== null;
     if (options.fix !== true
+      && !managedSettings
       && (await lstatOrNull(join(root, '.claude/settings.json'))) !== null) {
       const settingsDiagnostic: Diagnostic = {
         code: 'claude-settings.unmanaged',

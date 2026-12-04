@@ -321,6 +321,46 @@ describe('normalizeProject', () => {
     expect(await readFile(ignore, 'utf8')).toBe(content);
   });
 
+  it('repairs changed managed settings without classifying them as unmanaged', async () => {
+    const project = await projectFixture();
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+    const settingsPath = join(project.root, '.claude/settings.json');
+    const original = await readFile(settingsPath, 'utf8');
+    await writeFile(settingsPath, '{"permissions":{}}\n');
+
+    const result = await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    expect(result.ok).toBe(true);
+    expect(result.diagnostics.map((item) => item.code)).not.toContain('claude-settings.unmanaged');
+    expect(result.backups.some((item) => item.endsWith('.claude/settings.json'))).toBe(true);
+    expect(await readFile(settingsPath, 'utf8')).toBe(original);
+  });
+
+  it('does not mistake managed settings for unmanaged in a partial project', async () => {
+    const project = await projectFixture();
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+    const settingsPath = join(project.root, '.claude/settings.json');
+    const settingsBefore = await readFile(settingsPath, 'utf8');
+    await rm(join(project.root, '.agents'), { recursive: true, force: true });
+    await rm(join(project.root, 'AGENTS.md'));
+
+    const dry = await normalizeProject({
+      cwd: project.root,
+      runner: goodRunner,
+      dryRun: true,
+    });
+
+    expect(dry.ok).toBe(true);
+    expect(dry.diagnostics.map((item) => item.code)).not.toContain('claude-settings.unmanaged');
+    expect(await readFile(settingsPath, 'utf8')).toBe(settingsBefore);
+
+    const apply = await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    expect(apply.ok).toBe(true);
+    expect(apply.diagnostics.map((item) => item.code)).not.toContain('claude-settings.unmanaged');
+    expect(await lstatOrNull(join(project.root, 'AGENTS.md'))).not.toBeNull();
+  });
+
   it('reports unmanaged settings in uninitialized dry-run and apply', async () => {
     const root = await makeTempDir('dab-normalize-dry-settings-');
     projects.push({

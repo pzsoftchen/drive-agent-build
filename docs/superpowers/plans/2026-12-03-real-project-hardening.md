@@ -1,6 +1,6 @@
 # 0.2.1 真实项目加固实现计划
 
-状态：WS1–WS5、G1–G4 已实现；G5 推迟到 0.3。Spec：[0.2.1 真实项目加固设计](../specs/2026-12-03-real-project-hardening-design.md) 已加入 G1–G4；待批准后实现。0.2.1 尚未 tag/publish；PR #28 已合入，PR #29 的 gitignore dry-run 修复作为 0.2.1 的一部分。本文档只写实现计划，不包含代码。
+状态：WS1–WS5、G1–G4 已实现；G5 推迟到 0.3。Spec：[0.2.1 真实项目加固设计](../specs/2026-12-03-real-project-hardening-design.md) 已加入 G1–G4。0.2.1 尚未 tag/publish；PR #28 已合入，PR #29 的 gitignore dry-run 修复作为 0.2.1 的一部分。本文档只写实现计划，不包含代码。
 
 ## 1. 目标
 
@@ -437,7 +437,7 @@ G1/G2 是 gate 可信度；G3/G4 是 adoption 正确性和可行动性。四组�
 - 未跟踪 DAB source 有 warning。
 - gate 结果区分 PASS/PASS (warnings)/FAIL。
 - G1：notes-only 治理路径有 `change.governance-unchecked`；starter 默认分类治理配置；default ignore 不隐藏治理文件。
-- G2：manual-only CI 有 `verification.ci-manual-only`，missing/manual-only 都有 next action；push/pull_request fixture 通过。
+- G2：manual-only CI 有 `verification.ci-manual-only`，unparseable workflow 有 `verification.ci-unparseable`，missing/manual-only/unparseable 都有 next action；push/pull_request fixture 通过。
 - G3：`adoption.source-untracked` 聚合为一条诊断并带 next action；strict 仍失败。
 - G4：uninitialized dry-run 与 apply 的 settings 阻断一致；minimal AGENTS 不引用未创建的文件/skill；`.claude` 引用有 warning。
 - 文档、Agent Note、0.2.1 changelog 和 roadmap 同变更更新。
@@ -480,11 +480,12 @@ G1/G2 是 gate 可信度；G3/G4 是 adoption 正确性和可行动性。四组�
 - 解析 `.github/workflows/*.yml` 和 `*.yaml` 的 `on` 和 job/step；
 - DAB step 识别 `node scripts/dab-check.mjs`、`@saydone/dab` 或 `dab detect`；
 - 有 DAB step 但没有 `push`/`pull_request`/`merge_group`（`workflow_dispatch`、`workflow_call`、`schedule`、`workflow_run` 等）：`verification.ci-manual-only` warning；`--strict` fail；
+- 有 DAB step 但 workflow YAML 无法解析：`verification.ci-unparseable` warning；`--strict` fail；
 - 没有 DAB step：`verification.ci-missing`；
-- 两者都必须有 next：加入 `node scripts/dab-check.mjs --strict`；
+- 这些 CI 诊断都必须有 next：加入 `node scripts/dab-check.mjs --strict`；
 - 支持 `push`/`pull_request`/`merge_group`；只有 `workflow_call` 的文件按 manual-only 处理，除非它同时显式声明 push/pull_request/merge_group；
 - trigger truth table：`push`/`pull_request`/`merge_group` = automated；只有 `workflow_dispatch`/`workflow_call`/`schedule`/`workflow_run` = manual-only；无 DAB step = missing；
-- 测试：manual-only、push、pull_request、merge_group、schedule、`.yaml`、missing。
+- 测试：manual-only、push、pull_request、merge_group、schedule、`.yaml`、unparseable、missing。
 
 已实现；spec 已记录该组。
 

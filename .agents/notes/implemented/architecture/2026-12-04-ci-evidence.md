@@ -12,8 +12,9 @@ The `geoclar-java` and `geoclar-portal` pilots had CI workflows that referenced 
 
 - Parse GitHub workflow YAML and identify jobs/steps that reference `dab-check`, `@saydone/dab` or `dab detect`.
 - A DAB workflow with only `workflow_dispatch`, `workflow_call`, `schedule`, `workflow_run` or another non-push/PR trigger reports `verification.ci-manual-only`; it is a warning and `--strict` fails.
+- A DAB workflow whose YAML cannot be parsed reports `verification.ci-unparseable`; it is a warning and `--strict` fails.
 - A missing DAB reference continues to report `verification.ci-missing`.
-- Both diagnostics provide the same next action: add `node scripts/dab-check.mjs --strict` to CI.
+- These diagnostics provide the same next action: add `node scripts/dab-check.mjs --strict` to CI.
 - `push`, `pull_request` and `merge_group` triggers pass.
 - Non-GitHub CI providers remain provider-neutral and are accepted by reference; DAB does not generate CI files.
 
@@ -30,11 +31,11 @@ The `geoclar-java` and `geoclar-portal` pilots had CI workflows that referenced 
 - Projects with manual-only CI get a visible warning and strict failure until they add an automatic trigger.
 - Projects without DAB wiring get an actionable next action instead of an unexplained warning.
 - Other CI providers keep the existing provider-neutral behavior.
-- YAML parse failures do not fabricate a manual-only diagnosis; they remain outside the strict-only check.
+- YAML parse failures are reported as `verification.ci-unparseable`, never silently accepted as automated.
 
 ## Verification
 
-- Detect tests cover manual-only, schedule-only, push, pull_request, merge_group, `.yaml` and missing CI.
+- Detect tests cover manual-only, schedule-only, unparseable, push, pull_request, merge_group, `.yaml` and missing CI.
 - `nextActions` includes the CI repair action and checklist rows carry a next action.
 - `pnpm test`, `pnpm typecheck`, `pnpm doc-sync`, `pnpm build` and `node scripts/dab-check.mjs --strict` pass.
 

@@ -145,6 +145,23 @@ describe('governanceUncheckedPaths', () => {
     );
     expect(governanceUncheckedPaths(['.agents/notes/**'])).toEqual([]);
   });
+
+  it('includes authored instruction paths in governance unchecked checks', () => {
+    expect(governanceUncheckedPaths(['AGENTS.md', 'docs/**'])).toEqual(
+      expect.arrayContaining(['AGENTS.md', 'docs/AGENTS.md', 'docs/architecture.md']),
+    );
+  });
+
+  it('ignores paths already classified by a higher-precedence group', () => {
+    expect(governanceUncheckedPaths(
+      ['.agents/**'],
+      { docs: ['.agents/**'] },
+    )).toEqual([]);
+    expect(governanceUncheckedPaths(
+      ['.agents/**'],
+      { ignore: ['.agents/**'] },
+    )).toEqual([]);
+  });
 });
 
 describe('resolveGateChangeConfig', () => {

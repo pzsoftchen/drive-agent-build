@@ -248,6 +248,15 @@ const GOVERNANCE_IGNORE_CONFIG = `${NODE_CONFIG}  change:
       - .gitignore
 `;
 
+const GOVERNANCE_NOTES_AND_DOCS_CONFIG = `${NODE_CONFIG}  change:
+    mode: advisory
+    paths:
+      notes:
+        - .agents/**
+      docs:
+        - .agents/**
+`;
+
 async function wireCi(path = CI_PATH, triggers = 'push'): Promise<void> {
   await write(
     path,
@@ -484,6 +493,18 @@ describe('inspectVerification', () => {
     }));
     expect(rows(result, 'change')).toEqual([
       expect.objectContaining({ status: 'error' }),
+    ]);
+  });
+
+  it('does not report governance paths that docs classify before notes', async () => {
+    await scaffold(nodeScan(), GOVERNANCE_NOTES_AND_DOCS_CONFIG);
+    await wireCi();
+
+    const result = await inspect(nodeScan());
+
+    expect(codes(result)).not.toContain('change.governance-unchecked');
+    expect(rows(result, 'change')).toEqual([
+      expect.objectContaining({ status: 'ok' }),
     ]);
   });
 
@@ -850,6 +871,22 @@ describe('inspectVerification', () => {
     const result = await inspect(nodeScan());
 
     expect(codes(result)).toContain('verification.ci-manual-only');
+    expect(strictWouldFail(result)).toBe(true);
+  });
+
+  it('reports an unparseable DAB workflow distinctly', async () => {
+    await scaffold(nodeScan(), NODE_CONFIG);
+    await write(
+      CI_PATH,
+      'on: [push\nsteps:\n  - run: node scripts/dab-check.mjs --strict\n',
+    );
+
+    const result = await inspect(nodeScan());
+
+    expect(codes(result)).toContain('verification.ci-unparseable');
+    expect(rows(result, 'CI')).toEqual([
+      expect.objectContaining({ status: 'warn' }),
+    ]);
     expect(strictWouldFail(result)).toBe(true);
   });
 

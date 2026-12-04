@@ -12,6 +12,7 @@ Status: implemented
 
 - 解析 GitHub workflow YAML，识别引用 `dab-check`、`@saydone/dab` 或 `dab detect` 的 job/step。
 - 只有 `workflow_dispatch`、`workflow_call`、`schedule`、`workflow_run` 或其他非 push/PR trigger 的 DAB workflow 报告 `verification.ci-manual-only`；它是 warning，`--strict` 失败。
+- DAB workflow 的 YAML 无法解析时报告 `verification.ci-unparseable`；它是 warning，`--strict` 失败。
 - 没有 DAB 引用继续报告 `verification.ci-missing`。
 - 两者提供相同 next action：把 `node scripts/dab-check.mjs --strict` 加入 CI。
 - `push`、`pull_request` 和 `merge_group` trigger 通过。
@@ -30,11 +31,11 @@ Status: implemented
 - manual-only CI 项目会得到可见 warning，并在 strict 下失败，直到加入自动 trigger。
 - 没有 DAB 接线的项目会得到可执行 next action，而不是无解释 warning。
 - 其他 CI provider 保持现有 provider-neutral 行为。
-- YAML 解析失败不会伪造 manual-only 诊断；它仍不在 strict-only 检查内。
+- YAML 解析失败报告 `verification.ci-unparseable`，不会被静默当作 automated。
 
 ## Verification
 
-- Detect 测试覆盖 manual-only、schedule-only、push、pull_request、merge_group、`.yaml` 和 missing CI。
+- Detect 测试覆盖 manual-only、schedule-only、unparseable、push、pull_request、merge_group、`.yaml` 和 missing CI。
 - `nextActions` 包含 CI 修复动作，checklist 行也带 next。
 - `pnpm test`、`pnpm typecheck`、`pnpm doc-sync`、`pnpm build` 和 `node scripts/dab-check.mjs --strict` 通过。
 

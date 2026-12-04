@@ -178,6 +178,8 @@ const CODE_GROUP_PREFIXES: ReadonlyArray<readonly [string, string]> = [
 const REPRESENTED_CODES = new Set([
   'agents-md.missing',
   'agents-md.todo',
+  'change.governance-ignored',
+  'change.governance-unchecked',
   'config.source-root-nested',
 ]);
 

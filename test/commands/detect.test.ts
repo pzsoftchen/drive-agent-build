@@ -744,6 +744,12 @@ gates:
     mode: check
 `;
 
+  const GOVERNANCE_IGNORE_CONFIG = `${EMPTY_COMMANDS_CONFIG}  change:
+    mode: advisory
+    ignore:
+      - .agents/gates.yaml
+`;
+
   it('reports the Verification group after Skills in JSON and human output', async () => {
     const project = await initialized();
     await completePractice(project);
@@ -814,6 +820,26 @@ gates:
     expect(text).toContain('dab-check.mjs --strict');
   });
 
+  it('keeps governance diagnostics in the change row only', async () => {
+    const project = await initialized();
+    await completePractice(project);
+    await writeProjectFile(project.root, '.agents/gates.yaml', GOVERNANCE_IGNORE_CONFIG);
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    const result = await detectProject(detectOptions(project));
+
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'change.governance-ignored',
+      severity: 'warning',
+    }));
+    expect(result.checklist.filter((entry) => (
+      entry.group === 'Safety' && entry.label === '.agents/gates.yaml'
+    ))).toEqual([]);
+    expect(result.checklist.filter((entry) => (
+      entry.group === 'Verification' && entry.label === 'change'
+    ))).toHaveLength(1);
+  });
+
   it('reports change configuration without executing git diff', async () => {
     const project = await initialized();
     await completePractice(project);
@@ -861,6 +887,27 @@ gates:
       }),
     ]));
     expect((await detectProject({ ...detectOptions(project), strict: true })).exitCode).toBe(0);
+  });
+
+  it('points a generated .claude directory reference at .agents', async () => {
+    const project = await initialized();
+    await completePractice(project);
+    await writeProjectFile(
+      project.root,
+      'AGENTS.md',
+      `# Project
+
+- [generated configuration](.claude)
+`,
+    );
+    await normalizeProject({ cwd: project.root, runner: goodRunner });
+
+    const result = await detectProject(detectOptions(project));
+    const diagnostic = result.diagnostics.find(
+      (item) => item.code === 'instructions.generated-reference',
+    );
+
+    expect(diagnostic?.hint).toContain('.agents/');
   });
 
   it('reports wired CI without a non-strict warning', async () => {

@@ -614,7 +614,9 @@ export async function checkAgentsMdState(
     if (normalizedTarget === '.claude' || normalizedTarget.startsWith('.claude/')) {
       const authored = normalizedTarget === '.claude/CLAUDE.md'
         ? 'AGENTS.md'
-        : normalizedTarget.replace(/^\.claude\//, '.agents/');
+        : normalizedTarget === '.claude'
+          ? '.agents/'
+          : normalizedTarget.replace(/^\.claude\//, '.agents/');
       diagnostics.push({
         code: 'instructions.generated-reference',
         severity: 'warning',

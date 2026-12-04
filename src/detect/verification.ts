@@ -280,24 +280,22 @@ async function fileReferencesRunner(root: string, relative: string): Promise<boo
  */
 interface CiWiring {
   file: string;
-  manualOnly: boolean;
+  state: 'automated' | 'manual-only' | 'unparseable';
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function workflowManualOnly(text: string): boolean {
+function workflowTriggerState(text: string): CiWiring['state'] {
   let parsed: unknown;
   try {
     parsed = parseYaml(text);
   } catch {
-    // An unparseable provider file cannot prove an automated trigger; keep it
-    // out of the strict-only manual diagnosis.
-    return false;
+    return 'unparseable';
   }
   if (!isRecord(parsed) || !Object.prototype.hasOwnProperty.call(parsed, 'on')) {
-    return true;
+    return 'manual-only';
   }
   const on = parsed.on;
   let triggers: string[];
@@ -310,13 +308,15 @@ function workflowManualOnly(text: string): boolean {
   } else {
     triggers = [];
   }
-  return !triggers.some((trigger) => AUTOMATED_TRIGGERS.has(trigger));
+  return triggers.some((trigger) => AUTOMATED_TRIGGERS.has(trigger))
+    ? 'automated'
+    : 'manual-only';
 }
 
 async function findCiWiring(root: string): Promise<CiWiring | undefined> {
   for (const file of CI_FILE_CANDIDATES) {
     if (await fileReferencesRunner(root, file)) {
-      return { file, manualOnly: false };
+      return { file, state: 'automated' };
     }
   }
 
@@ -329,7 +329,7 @@ async function findCiWiring(root: string): Promise<CiWiring | undefined> {
   } catch {
     names = [];
   }
-  let manual: CiWiring | undefined;
+  let candidate: CiWiring | undefined;
   for (const name of names) {
     const relative = `${WORKFLOW_DIR}/${name}`;
     if (!(await fileReferencesRunner(root, relative))) {
@@ -341,13 +341,13 @@ async function findCiWiring(root: string): Promise<CiWiring | undefined> {
     } catch {
       continue;
     }
-    const wiring = { file: relative, manualOnly: workflowManualOnly(text) };
-    if (!wiring.manualOnly) {
+    const wiring = { file: relative, state: workflowTriggerState(text) };
+    if (wiring.state === 'automated') {
       return wiring;
     }
-    manual ??= wiring;
+    candidate ??= wiring;
   }
-  return manual;
+  return candidate;
 }
 
 function commandNeedsConfig(
@@ -529,7 +529,11 @@ function changeEntry(config: GateConfig): {
     : governanceIgnoredPaths(change.ignore ?? []);
   const unchecked = change.mode === 'off'
     ? []
-    : governanceUncheckedPaths(change.paths?.notes ?? []);
+    : governanceUncheckedPaths(change.paths?.notes ?? [], {
+      ignore: resolved.ignore,
+      tests: resolved.paths.tests,
+      docs: resolved.paths.docs,
+    });
   const status = governed.length === 0 && unchecked.length === 0
     ? 'ok'
     : change.mode === 'required' ? 'error' : 'warn';
@@ -701,7 +705,7 @@ export async function inspectVerification(input: {
       detail: 'no CI call; add node scripts/dab-check.mjs --strict to a CI workflow',
       next: 'add node scripts/dab-check.mjs --strict to CI',
     };
-  } else if (ciWiring.manualOnly) {
+  } else if (ciWiring.state === 'manual-only') {
     diagnostics.push({
       code: 'verification.ci-manual-only',
       severity: 'warning',
@@ -715,6 +719,21 @@ export async function inspectVerification(input: {
       status: 'warn',
       detail: `${ciWiring.file}; manual-only trigger`,
       next: `add a push, pull_request or merge_group trigger to ${ciWiring.file}`,
+    };
+  } else if (ciWiring.state === 'unparseable') {
+    diagnostics.push({
+      code: 'verification.ci-unparseable',
+      severity: 'warning',
+      file: ciWiring.file,
+      message: `${ciWiring.file} calls DAB but its YAML cannot be parsed`,
+      hint: 'Fix the workflow YAML and add a push, pull_request or merge_group trigger.',
+    });
+    ciEntry = {
+      group: 'Verification',
+      label: CI_LABEL,
+      status: 'warn',
+      detail: `${ciWiring.file}; workflow YAML is unparseable`,
+      next: `fix the workflow YAML and trigger in ${ciWiring.file}`,
     };
   } else {
     ciEntry = {

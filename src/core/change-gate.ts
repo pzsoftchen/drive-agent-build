@@ -53,17 +53,34 @@ export function governanceIgnoredPaths(ignore: readonly string[]): string[] {
 
 /** Governance configuration paths; `.agents/notes/**` is decision content, not config. */
 export const GOVERNANCE_CONFIG_PATHS = GOVERNANCE_CHANGE_PATHS.filter((path) => (
-  path !== 'AGENTS.md'
-  && path !== 'docs/AGENTS.md'
-  && path !== 'docs/architecture.md'
-  && path !== '.agents/notes/**'
+  path !== '.agents/notes/**'
 ));
 
+export interface GovernanceUncheckedOptions {
+  ignore?: readonly string[];
+  tests?: readonly string[];
+  docs?: readonly string[];
+}
+
 /** Governance configuration paths classified only as notes. */
-export function governanceUncheckedPaths(notes: readonly string[]): string[] {
-  return GOVERNANCE_CONFIG_PATHS.filter((path) => (
-    notes.some((pattern) => posix.matchesGlob(toPosixPath(path), pattern))
-  ));
+export function governanceUncheckedPaths(
+  notes: readonly string[],
+  options: GovernanceUncheckedOptions = {},
+): string[] {
+  const higherPrecedence = [
+    ...(options.ignore ?? []),
+    ...(options.tests ?? []),
+    ...(options.docs ?? []),
+  ];
+  return GOVERNANCE_CONFIG_PATHS.filter((path) => {
+    const normalized = toPosixPath(path);
+    if (!notes.some((pattern) => posix.matchesGlob(normalized, pattern))) {
+      return false;
+    }
+    return !higherPrecedence.some((pattern) => (
+      posix.matchesGlob(normalized, toPosixPath(pattern))
+    ));
+  });
 }
 
 const DEFAULT_CHANGE_CHECKS: readonly GateChangeCheck[] = ['tests', 'docs'];
