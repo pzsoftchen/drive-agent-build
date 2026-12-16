@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import {
   parseNoteHeader,
@@ -141,6 +141,38 @@ describe('note links and supersession', () => {
       metadata: ['Superseded by: [New](../../implemented/architecture/2026-12-16-new.md)'],
     }));
     expect(await validateSupersession(root, notesRoot, 'implemented/architecture/2026-12-16-new.md', header)).toEqual([]);
+  });
+
+  it('accepts frozen archived reciprocal metadata without rewriting archived links', async () => {
+    const root = await tempDir();
+    const notesRoot = join(root, '.agents/notes');
+    const archived = '.agents/notes/archived/architecture/2026-12-15-old.md';
+    const current = '.agents/notes/implemented/architecture/2026-12-16-new.md';
+    await write(root, current, note({
+      metadata: ['Supersedes: [Old](../../archived/architecture/2026-12-15-old.md)'],
+    }));
+    const header = parseNoteHeader(await readFile(join(root, current), 'utf8'), 'new.md').header!;
+
+    await write(root, archived, note({ metadata: ['Archived: 2026-12-15'] }));
+    expect((await validateSupersession(
+      root,
+      notesRoot,
+      'implemented/architecture/2026-12-16-new.md',
+      header,
+    )).map((item) => item.code)).toContain('note.supersede');
+
+    await write(root, archived, note({
+      metadata: [
+        'Archived: 2026-12-15',
+        'Superseded by: [New](2026-12-16-new.md)',
+      ],
+    }));
+    expect(await validateSupersession(
+      root,
+      notesRoot,
+      'implemented/architecture/2026-12-16-new.md',
+      header,
+    )).toEqual([]);
   });
 
   it('verifyActiveNotes ignores archived outbound links', async () => {

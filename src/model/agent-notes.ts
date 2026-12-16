@@ -577,6 +577,24 @@ export async function validateSupersession(
     const reciprocal = entry.key === 'Supersedes'
       ? targetHeader.supersededBy
       : targetHeader.supersedes;
+    // Archived metadata is a frozen historical snapshot. Its reciprocal link
+    // may have used a path that was valid next to the old active note; moving
+    // the note must not require rewriting archived content or resolving that
+    // frozen path against the archived directory. Preserve the pre-archive
+    // requirement by still requiring the reciprocal metadata to exist.
+    if (target.relative.startsWith('archived/')) {
+      if (reciprocal === undefined) {
+        diagnostics.push({
+          code: 'note.supersede',
+          severity: 'error',
+          message: `${entry.key} must have a reciprocal ${entry.key === 'Supersedes' ? 'Superseded by' : 'Supersedes'} link in the target note`,
+          file,
+          line: entry.link.line,
+          hint: 'Cross-link both Agent Notes before archiving; use dab-decision-notes.',
+        });
+      }
+      continue;
+    }
     const reciprocalTarget = reciprocal === undefined
       ? undefined
       : resolveNoteTarget(notesRoot, target.relative, reciprocal.target);

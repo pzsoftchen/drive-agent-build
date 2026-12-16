@@ -94,6 +94,29 @@ describe('notes archive command', () => {
     expect(exists.diagnostics.map((item) => item.code)).toContain('note.archive-exists');
   });
 
+  it('keeps active supersession validation passing after archiving the old note', async () => {
+    const root = await tempDir();
+    const old = 'implemented/architecture/2026-12-15-old.md';
+    const newer = 'implemented/architecture/2026-12-16-new.md';
+    await write(root, `.agents/notes/${old}`, NOTE
+      .replace('# Agent Note: Example', '# Agent Note: Old')
+      .replace('Status: implemented', 'Status: implemented\nSuperseded by: [New](2026-12-16-new.md)'));
+    await write(root, `.agents/notes/${newer}`, NOTE
+      .replace('# Agent Note: Example', '# Agent Note: New')
+      .replace('Status: implemented', 'Status: implemented\nSupersedes: [Old](2026-12-15-old.md)'));
+    expect((await verifyNotes({ cwd: root })).diagnostics).toEqual([]);
+
+    const result = await archiveNote({
+      cwd: root,
+      path: `.agents/notes/${old}`,
+      date: '2026-12-17',
+    });
+    expect(result.ok).toBe(true);
+    expect((await verifyNotes({ cwd: root })).diagnostics).toEqual([]);
+    const updated = await readFile(join(root, `.agents/notes/${newer}`), 'utf8');
+    expect(updated).toContain('../../archived/architecture/2026-12-15-old.md');
+  });
+
   it('refuses to overwrite a registered companion target or manifest entry', async () => {
     const root = await tempDir();
     const source = 'implemented/feature/2026-12-16-example.md';
