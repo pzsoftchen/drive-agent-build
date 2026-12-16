@@ -76,7 +76,7 @@ DAB 存在，是因为 Agent 能力和项目配置本身不会自动产生可靠
 
 ## 当前状态
 
-`0.2.1` 治理 patch 完成 0.2.0 的收尾，已于 2026-12-04 发布为 `v0.2.1`。`0.2.2` 工作新增项目 Agent Notes 脚手架、用于空 DAB 目录的 `.gitkeep` marker 和 `dab detect` note 校验；当前待发布。任务证据记录器和 evaluator 保持不变：`dab run --record` 记录隔离的 harness 事件和独立验证，`dab eval` 将最新运行与提交的 baseline 比较，`dab-self-governance` 让 Agent 在人工审批边界内执行 detect、normalize 和 gate 循环。DAB 仓库的 `main` 现在需要 pull request 和 `verify` 检查。L3 evidence gate 仍待真实 harness 运行；DAB 不宣称 L3 已通过。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
+`0.2.1` 治理 patch 完成 0.2.0 的收尾，已于 2026-12-04 发布为 `v0.2.1`。`0.2.2` patch 新增项目 Agent Notes 脚手架、用于空 DAB 目录的 `.gitkeep` marker 和 `dab detect` note 校验；已于 2026-12-16 发布为 `v0.2.2`。任务证据记录器和 evaluator 保持不变：`dab run --record` 记录隔离的 harness 事件和独立验证，`dab eval` 将最新运行与提交的 baseline 比较，`dab-self-governance` 让 Agent 在人工审批边界内执行 detect、normalize 和 gate 循环。DAB 仓库的 `main` 现在需要 pull request 和 `verify` 检查。L3 evidence gate 仍待真实 harness 运行；DAB 不宣称 L3 已通过。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
 
 ## 快速开始
 

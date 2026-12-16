@@ -104,6 +104,15 @@ A status is a snapshot, not a gate. The evidence gate decides whether a layer is
 - Status: released as `v0.2.1` on 2026-12-04.
 - Release: [npm](https://www.npmjs.com/package/@saydone/dab) · [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.2.1)
 
+### v0.2.2 Project Agent Notes
+
+- Advances: L2 support; no new agent runtime or task-evidence capability.
+- Add a project Agent Notes practice pack, lifecycle/class guide files and `.gitkeep` markers for DAB-planned empty directories.
+- Validate project Agent Notes in `dab detect`; flat or malformed notes are errors and missing guides are repaired by `dab normalize`.
+- Update the managed `dab-decision-notes` skill and generated documentation templates.
+- Status: released as `v0.2.2` on 2026-12-16.
+- Release: [npm](https://www.npmjs.com/package/@saydone/dab) · [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.2.2)
+
 ### v0.3 DAD Hardening and Memory
 
 - Advances: L2 and L3 support.
