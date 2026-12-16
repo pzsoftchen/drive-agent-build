@@ -24,8 +24,10 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 - `src/adapter/claude-code/`: policy compilation, projections and settings.
 - `src/detect/`: drift checks.
 - `src/init/`: repository scan and templates.
-- `src/init/practice-notes.ts`: project Agent Notes scaffold, guides and empty-directory markers.
-- `src/detect/notes.ts`: project Agent Note format and lifecycle/class validation.
+- `src/init/practice-notes.ts`: project Agent Notes scaffold, lifecycle guides and empty-directory markers.
+- `src/model/agent-notes.ts`: shared Agent Note lifecycle, links and supersession validation.
+- `src/model/agent-notes-archive.ts`: archive manifest, hashing and frozen verifier.
+- `src/commands/notes.ts`: `dab notes verify` and `dab notes archive`.
 - `src/init/skill-templates.ts`: canonical authoring-skill loader and renderer.
 - `src/init/managed-skills.ts`: managed authoring-skill planning, update and apply-time revalidation.
 - `skills/`: canonical authoring-skill templates published with the package.
@@ -97,3 +99,4 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 - [Agent Note 0023](.agents/notes/implemented/architecture/2026-12-04-ci-evidence.md)
 - [Agent Note 0024](.agents/notes/implemented/architecture/2026-12-04-adoption-correctness.md)
 - [Agent Note 0025](.agents/notes/implemented/architecture/2026-12-16-agent-notes-pack.md)
+- [Agent Note 0026](.agents/notes/implemented/architecture/2026-12-16-agent-notes-lifecycle.md)

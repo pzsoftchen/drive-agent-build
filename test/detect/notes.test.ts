@@ -110,14 +110,16 @@ describe('verifyProjectNotes', () => {
     expect(codes).toContain('note.section');
   });
 
-  it('skips archived notes, guides, translations and gitkeep', async () => {
+  it('skips guides, translations and gitkeep while validating frozen archives', async () => {
     const root = await tempDir();
     await write(root, '.agents/notes/README.md', '# Agent Notes\n');
     await write(root, '.agents/notes/AGENTS.md', '# Instructions\n');
     await write(root, '.agents/notes/implemented/architecture/.gitkeep', '');
     await write(root, '.agents/notes/implemented/architecture/2026-12-16-example.zh.md', 'translated');
-    await write(root, '.agents/notes/archived/architecture/2026-12-16-old.md', 'old format');
     expect(await verifyProjectNotes(root)).toEqual([]);
+
+    await write(root, '.agents/notes/archived/architecture/2026-12-16-old.md', 'old format');
+    expect((await verifyProjectNotes(root)).map((item) => item.code)).toContain('note.archive-manifest');
   });
 });
 
@@ -187,8 +189,11 @@ describe('project Agent Note integration', () => {
     for (const file of [
       '.agents/notes/README.md',
       '.agents/notes/AGENTS.md',
+      '.agents/notes/proposed/AGENTS.md',
       '.agents/notes/implemented/AGENTS.md',
+      '.agents/notes/rejected/AGENTS.md',
       '.agents/notes/archived/AGENTS.md',
+      '.agents/notes/archived/manifest.json',
       '.agents/notes/implemented/architecture/.gitkeep',
       '.agents/notes/implemented/bug-fix/.gitkeep',
       '.agents/notes/implemented/process/.gitkeep',
@@ -202,8 +207,11 @@ describe('project Agent Note integration', () => {
     for (const file of [
       '.agents/notes/README.md',
       '.agents/notes/AGENTS.md',
+      '.agents/notes/proposed/AGENTS.md',
       '.agents/notes/implemented/AGENTS.md',
+      '.agents/notes/rejected/AGENTS.md',
       '.agents/notes/archived/AGENTS.md',
+      '.agents/notes/archived/manifest.json',
       '.agents/notes/implemented/architecture/.gitkeep',
       '.agents/notes/implemented/bug-fix/.gitkeep',
       '.agents/notes/implemented/process/.gitkeep',

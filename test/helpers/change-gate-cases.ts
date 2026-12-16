@@ -94,6 +94,25 @@ export const CHANGE_GATE_FIXTURE_CASES: readonly ChangeGateFixtureCase[] = [
     },
   },
   {
+    name: 'nested dotfiles and gitkeep paths are classified',
+    changed: [
+      '.agents/notes/implemented/architecture/.gitkeep',
+      '.agents/agents/.gitkeep',
+      '.agents/rules/.gitkeep',
+    ],
+    change: {
+      mode: 'advisory',
+      base: 'main',
+      checks: ['notes'],
+      paths: { code: ['.agents/**'] },
+    },
+    expected: {
+      ...NO_CHANGES,
+      notes: ['.agents/notes/implemented/architecture/.gitkeep'],
+      code: ['.agents/agents/.gitkeep', '.agents/rules/.gitkeep'],
+    },
+  },
+  {
     name: 'notes win over code under a broad code glob',
     changed: ['.agents/notes/decision.md', '.agents/rules/testing.md'],
     change: {

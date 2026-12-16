@@ -2,6 +2,15 @@
 
 # 变更日志
 
+## 0.2.3 — 2026-12-16
+
+- 新增项目 Agent Note 完整生命周期：`proposed`、`implemented`、`rejected` 和冻结的 `archived/{class}` 路径，支持英文/中文章节别名和双向 `Supersedes`/`Superseded by` metadata 校验。
+- 新增共享 Agent Note 与归档校验器，由 DAB `doc-sync`、项目 `dab detect` 和 `dab notes` 共用；默认检查活跃 note 链接和归档 manifest 完整性。
+- 新增 `dab notes verify` 和 `dab notes archive <path>`，支持 `Archived: YYYY-MM-DD`、companion 文件移动、入站链接修复/拒绝、append-only SHA-256 归档 manifest 和失败回滚。
+- 新增 lifecycle/supersession/archive 指南、managed guide marker、`.gitkeep` class seed 和 0.2.2 指南精确模板迁移；修改过的指南保留并报 `practice.notes-guide-stale`。
+- 新增受管 `dab-archive-agent-notes` skill，并更新 `dab-decision-notes`。
+- 修复 change gate 路径匹配，使 `.gitkeep` 和嵌套 dotfile 由 `.agents/**` / `.agents/notes/**` 分类，而不是 unclassified。
+
 ## 0.2.2 — 2026-12-16
 
 - 新增项目 Agent Notes practice pack。`dab init` 和 `dab normalize` 现在创建 `.agents/notes/README.md`、`AGENTS.md`、`implemented/AGENTS.md`、`archived/AGENTS.md` 以及初始 `implemented/{architecture,bug-fix,process}` 目录；生成的指南遵循项目 docs 语言。

@@ -39,6 +39,8 @@ Agent 决策记录保存项目中长期有效的决策和提案。
 Status: implemented
 ```
 
+可选 `Supersedes: [<title>](<relative path>)` 和 `Superseded by: [<title>](<relative path>)` metadata 行可跟在 `Status:` 之后、下一个空行之前；双方必须互相链接。
+
 Implemented 记录需要 `## Problem`、`## Decision`、`## Alternatives considered` 和 `## Consequences`。Proposed 记录需要 `## Problem`、`## Proposal`、`## Alternatives considered`、`## Acceptance criteria` 和 `## Risks`。Rejected 记录需要 `## Problem`、`## Proposal`、`## Alternatives considered`，并在 status 行给出理由。
 
 ## 中文对应文件
@@ -47,4 +49,4 @@ Implemented 记录需要 `## Problem`、`## Decision`、`## Alternatives conside
 
 ## 归档
 
-`archived/` 是冻结的历史树。不要编辑归档记录。参见 [archived/AGENTS.md](archived/AGENTS.md)。
+`archived/` 是冻结的历史树，由 `archived/manifest.json`（SHA-256 hash）保护。不要编辑、移动或删除归档记录。使用 `dab notes archive <path>` 归档 implemented 记录；`dab notes verify` 和 `pnpm doc-sync` 校验归档完整性。参见 [archived/AGENTS.md](archived/AGENTS.md)。

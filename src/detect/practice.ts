@@ -9,7 +9,7 @@ import {
 } from '../init/docs-language.ts';
 import { AUTHORING_SKILL_NAMES, authoringPack } from '../init/practice-authoring.ts';
 import { documentationPack } from '../init/practice-docs.ts';
-import { NOTES_GUIDE_FILES, notesPack } from '../init/practice-notes.ts';
+import { NOTES_GUIDE_FILES, notesPack, planNoteGuideUpdates } from '../init/practice-notes.ts';
 import {
   MANAGED_SKILL_DIAGNOSTIC_CODES,
   planManagedSkills,
@@ -920,6 +920,39 @@ export async function checkPracticePackages(
     if (state.info === null) {
       addNotesMissing(collector, file, NORMALIZE_NEXT);
     }
+  }
+  const guidePlan = await planNoteGuideUpdates(root, language.value, version);
+  for (const file of Object.keys(guidePlan.files)) {
+    if (conflicted.has(file)) {
+      continue;
+    }
+    collector.addDiagnostic({
+      code: 'practice.notes-guide-stale',
+      severity: 'warning',
+      message: 'notes guide can be updated to the current DAB version',
+      file,
+      hint: 'Run dab normalize to update the unmodified notes guide; modified guides are preserved.',
+    });
+    collector.addEntry({
+      group: 'Notes',
+      label: file,
+      status: 'warn',
+      detail: 'notes guide can be updated',
+      next: NORMALIZE_NEXT,
+    });
+  }
+  for (const diagnostic of guidePlan.diagnostics) {
+    if (diagnostic.file !== undefined && conflicted.has(diagnostic.file)) {
+      continue;
+    }
+    collector.addDiagnostic(diagnostic);
+    collector.addEntry({
+      group: 'Notes',
+      label: diagnostic.file ?? 'notes guide',
+      status: 'warn',
+      detail: diagnostic.message,
+      next: 'review .agents/notes',
+    });
   }
 
   for (const name of problems.skills === undefined ? AUTHORING_SKILL_NAMES : []) {

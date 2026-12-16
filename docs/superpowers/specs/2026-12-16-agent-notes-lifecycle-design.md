@@ -1,6 +1,6 @@
 # 0.2.3 Agent Notes 完整生命周期与归档冻结设计
 
-状态：已批准；实现中。实现计划：[2026-12-16-agent-notes-lifecycle.md](../plans/2026-12-16-agent-notes-lifecycle.md)。前置：0.2.2 项目 notes 脚手架和格式检测（PR #33）。本文档只定义契约和设计，不包含实现代码。
+状态：已实现。实现计划：[2026-12-16-agent-notes-lifecycle.md](../plans/2026-12-16-agent-notes-lifecycle.md)。前置：0.2.2 项目 notes 脚手架和格式检测（PR #33）。本文档只定义契约和设计，不包含实现代码。
 
 ## 1. 问题
 

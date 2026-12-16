@@ -591,9 +591,22 @@ function toPosixPath(value) {
   return path;
 }
 
+const DOT_SENTINEL = '\\u0001';
+
+function dotAwareGlobPath(value) {
+  return value.split('/').map(function (segment) {
+    return segment.startsWith('.') ? DOT_SENTINEL + segment : segment;
+  }).join('/');
+}
+
+function matchesChangePath(path, pattern) {
+  return posix.matchesGlob(path, pattern)
+    || posix.matchesGlob(dotAwareGlobPath(path), dotAwareGlobPath(pattern));
+}
+
 function matchesAny(path, patterns) {
   for (const pattern of patterns) {
-    if (posix.matchesGlob(path, toPosixPath(pattern))) {
+    if (matchesChangePath(path, toPosixPath(pattern))) {
       return true;
     }
   }

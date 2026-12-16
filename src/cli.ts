@@ -12,6 +12,7 @@ import { runDetect } from './commands/detect.ts';
 import { runEval } from './commands/eval.ts';
 import { runInit } from './commands/init.ts';
 import { runNormalize } from './commands/normalize.ts';
+import { runNotesArchive, runNotesVerify } from './commands/notes.ts';
 import { runPolicyExplain } from './commands/policy-explain.ts';
 import { runRun } from './commands/run.ts';
 import { TARGET_PROVIDERS } from './model/schemas.ts';
@@ -37,6 +38,8 @@ Usage:
   dab init [path] [--profile generic|feature] [--ai] [--dry-run] [--json]
   dab detect [--strict] [--json]
   dab normalize [--dry-run] [--fix] [--json]
+  dab notes verify [--json]
+  dab notes archive <path> [--date YYYY-MM-DD] [--dry-run] [--json]
   dab run --record --suite <id> --task <id> [--json]
   dab eval --suite <id> [--compare baseline] [--write-baseline] [--json]
   dab policy explain [--agent <name>] [--target <provider>] [--json]
@@ -331,6 +334,88 @@ function parseTargetProvider(value: string): TargetProvider {
   return value as TargetProvider;
 }
 
+type NotesArguments =
+  | { command: 'verify' }
+  | { command: 'archive'; path: string; date?: string; dryRun: boolean };
+
+function parseNotesArgs(rest: string[]): NotesArguments {
+  const [subcommand, ...args] = rest;
+  if (subcommand === 'verify') {
+    if (args.length > 0) {
+      throw new UsageError('dab notes verify accepts no positional arguments', 'usage.invalid-notes-command');
+    }
+    return { command: 'verify' };
+  }
+  if (subcommand !== 'archive') {
+    throw new UsageError(
+      'usage: dab notes verify [--json] | dab notes archive <path> [--date YYYY-MM-DD] [--dry-run] [--json]',
+      'usage.invalid-notes-command',
+    );
+  }
+  let path: string | undefined;
+  let date: string | undefined;
+  let dryRun = false;
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index] ?? '';
+    if (arg === '--dry-run') {
+      dryRun = true;
+      continue;
+    }
+    if (arg === '--date') {
+      const value = args[index + 1];
+      if (value === undefined || value.startsWith('-')) {
+        throw new UsageError('missing value for --date', 'usage.missing-option-value');
+      }
+      date = value;
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith('-')) {
+      throw new UsageError(`unknown option: ${arg}`, 'usage.unknown-option');
+    }
+    if (path !== undefined) {
+      throw new UsageError('notes archive accepts exactly one path', 'usage.too-many-paths');
+    }
+    path = arg;
+  }
+  if (path === undefined) {
+    throw new UsageError(
+      'usage: dab notes archive <path> [--date YYYY-MM-DD] [--dry-run] [--json]',
+      'usage.missing-notes-path',
+    );
+  }
+  return {
+    command: 'archive',
+    path,
+    ...(date === undefined ? {} : { date }),
+    dryRun,
+  };
+}
+
+async function dispatchNotes(
+  rest: string[],
+  ctx: CliContext,
+  json: boolean,
+): Promise<number> {
+  const parsed = parseNotesArgs(rest);
+  if (parsed.command === 'verify') {
+    return runNotesVerify(
+      { cwd: ctx.cwd, json },
+      { stdout: ctx.stdout, stderr: ctx.stderr },
+    );
+  }
+  return runNotesArchive(
+    {
+      cwd: ctx.cwd,
+      path: parsed.path,
+      ...(parsed.date === undefined ? {} : { date: parsed.date }),
+      dryRun: parsed.dryRun,
+      json,
+    },
+    { stdout: ctx.stdout, stderr: ctx.stderr },
+  );
+}
+
 async function dispatchPolicy(
   rest: string[],
   ctx: CliContext,
@@ -390,6 +475,8 @@ async function dispatch(args: string[], ctx: CliContext, json: boolean): Promise
       return dispatchDetect(rest, ctx, json);
     case 'normalize':
       return dispatchNormalize(rest, ctx, json);
+    case 'notes':
+      return dispatchNotes(rest, ctx, json);
     case 'run':
       return dispatchRun(rest, ctx, json);
     case 'eval':

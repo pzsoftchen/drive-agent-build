@@ -14,8 +14,8 @@ export const DOC_BUDGETS: Record<string, number> = {
   'docs/development.zh.md': 350,
   'docs/concepts/why-dab.md': 260,
   'docs/concepts/why-dab.zh.md': 260,
-  'docs/user/cli.md': 460,
-  'docs/user/cli.zh.md': 460,
+  'docs/user/cli.md': 480,
+  'docs/user/cli.zh.md': 480,
   'docs/user/claude-code.md': 400,
   'docs/user/claude-code.zh.md': 400,
   '.agents/notes/README.md': 250,
@@ -33,6 +33,7 @@ export const DOC_BUDGETS: Record<string, number> = {
   '.agents/skills/dab-doc-writing/SKILL.md': 60,
   '.agents/skills/dab-architecture-writing/SKILL.md': 60,
   '.agents/skills/dab-decision-notes/SKILL.md': 60,
+  '.agents/skills/dab-archive-agent-notes/SKILL.md': 60,
   '.agents/rules/docs-bilingual.md': 60,
   '.agents/rules/generated-files.md': 60,
   '.agents/rules/testing.md': 60,
@@ -45,42 +46,10 @@ export const OPTIONAL_BUDGET_VALUES: Record<string, number> = {
   'docs/AGENTS.md': 120,
 };
 
-export const NOTE_LIFECYCLES = ['proposed', 'implemented', 'rejected'] as const;
-export const NOTE_CLASSES = [
-  'feature',
-  'bug-fix',
-  'simplification',
-  'architecture',
-  'process',
-  'testing',
-] as const;
-
-export const NOTE_FILENAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
-
-export const NOTE_HEADINGS: Record<(typeof NOTE_LIFECYCLES)[number], readonly string[]> = {
-  proposed: [
-    'Problem',
-    'Proposal',
-    'Alternatives considered',
-    'Acceptance criteria',
-    'Risks',
-  ],
-  implemented: [
-    'Problem',
-    'Decision',
-    'Alternatives considered',
-    'Consequences',
-  ],
-  rejected: [
-    'Problem',
-    'Proposal',
-    'Alternatives considered',
-  ],
-};
-
-export const NOTE_FORBIDDEN_IMPLEMENTED_HEADINGS = [
-  'Proposal',
-  'Plan',
-  'Migration plan',
-  'Acceptance criteria',
-] as const;
+export {
+  NOTE_CLASSES,
+  NOTE_FILENAME,
+  NOTE_FORBIDDEN_IMPLEMENTED_HEADINGS,
+  NOTE_HEADINGS,
+  NOTE_LIFECYCLES,
+} from '../model/agent-notes.ts';

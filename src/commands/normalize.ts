@@ -13,7 +13,7 @@ import { DabError } from '../core/errors.ts';
 import { ExitCode } from '../core/exit-codes.ts';
 import { DAB_VERSION } from '../core/version.ts';
 import { checkDabVersion, readGateSnapshotVersion } from '../core/version-contract.ts';
-import { lstatOrNull, readTextFile } from '../core/fs-atomic.ts';
+import { lstatOrNull, readTextFile, writeFileAtomic } from '../core/fs-atomic.ts';
 import {
   DAB_GITIGNORE_ENTRIES,
   ensureGitignoreBlock,
@@ -59,6 +59,8 @@ import {
 import type { DocsLanguageResolution } from '../init/docs-language.ts';
 import { applyGateArtifacts } from '../init/gate-artifacts.ts';
 import { applyManagedSkillWrites } from '../init/managed-skills.ts';
+import { planNoteGuideUpdates } from '../init/practice-notes.ts';
+import { verifyArchivedNotes } from '../model/agent-notes-archive.ts';
 import type { AuthoredScaffoldPlan } from '../init/practice.ts';
 import { checkAgentsMd } from '../model/agents-md.ts';
 import { discoverCommonFacts } from '../model/facts.ts';
@@ -597,12 +599,22 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
     ? undefined
     : summarizeGates(preparation.gates, { mode: 'blocked' });
   const practiceWarnings = scope === 'project' ? policySkipWarnings(practicePlan) : [];
+  const archiveErrors = scope === 'project'
+    ? (await verifyArchivedNotes(root)).filter((item) => item.severity === 'error')
+    : [];
+  const guidePlan = scope === 'project'
+    && preparation.phase === 'initialized'
+    && practicePlan?.docsLanguage.value !== undefined
+    ? await planNoteGuideUpdates(root, practicePlan.docsLanguage.value, DAB_VERSION)
+    : { files: {}, diagnostics: [] };
   const practiceDiagnostics = [
     ...(practicePlan?.diagnostics ?? []),
     ...managedDiagnostics,
     ...gateDiagnostics,
     ...practiceWarnings,
     ...sourceProblems,
+    ...archiveErrors,
+    ...guidePlan.diagnostics,
   ];
   const imports = preparation.claudePlan?.entries ?? [];
   const importDiagnostics = preparation.claudePlan?.diagnostics ?? [];
@@ -610,6 +622,8 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
     ...preparation.diagnostics,
     ...importDiagnostics,
     ...practiceWarnings,
+    ...archiveErrors,
+    ...guidePlan.diagnostics,
   ];
   const importPreview = preparation.claudePlan === undefined
     ? { actions: [], backups: [] }
@@ -866,6 +880,14 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
     let gateSummary = blockedGates;
     if (options.dryRun !== true) {
       const written = await writeSourceFiles(root, practiceSourcePlan);
+      if (Object.keys(guidePlan.files).length > 0) {
+        for (const [file, content] of Object.entries(guidePlan.files)) {
+          await writeFileAtomic(join(root, file), content);
+          if (!written.created.includes(file)) {
+            written.created.push(file);
+          }
+        }
+      }
       if (managedWritePlan !== undefined) {
         const appliedManaged = await applyManagedSkillWrites(
           root,
@@ -912,9 +934,11 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
         { dryRun: true },
       );
       const planned = await planSourceWrites(root, practiceSourcePlan);
+      const guideCreated = Object.keys(guidePlan.files).filter((file) => !planned.skip.includes(file));
+      const plannedCreate = [...new Set([...planned.create, ...guideCreated])];
       gateSummary = summarizeGates(preparation.gates, {
         mode: 'dry-run',
-        practiceCreated: new Set(Object.keys(practicePlan.files)),
+        practiceCreated: new Set([...Object.keys(practicePlan.files), ...guideCreated]),
         practiceSkipped: new Set(planned.skip),
         applied: appliedGates,
       });
@@ -922,7 +946,7 @@ export async function normalizeProject(options: NormalizeOptions): Promise<Norma
       diagnostics.push(...gateSummary.diagnostics);
       practices = buildPractices(
         practicePlan,
-        planned.create,
+        plannedCreate,
         planned.skip,
         practiceDiagnostics,
         managed,

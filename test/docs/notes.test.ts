@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { verifyAgentNotes } from '../../src/docs/notes.ts';
 import {
@@ -29,8 +30,7 @@ function note(options: {
     'Consequences',
   ];
   const status = options.status ?? 'implemented';
-  const switchLine = options.switchLine
-    ?? 'English | [中文](2026-11-16-example.zh.md)';
+  const switchLine = options.switchLine ?? 'English | 中文';
   return `# Agent Note: ${options.title ?? 'Example decision'}
 
 Status: ${status}
@@ -155,22 +155,54 @@ describe('verifyAgentNotes', () => {
     expect((await verifyAgentNotes(root)).map((item) => item.code)).toContain('note.section');
   });
 
-  it('skips README, AGENTS, translations and archived notes', async () => {
+  it('skips README, AGENTS, translations and gitkeep', async () => {
     const root = await tempDir();
     await writeNote(root, '.agents/notes/README.md', '# Agent Notes\n');
     await writeNote(root, '.agents/notes/AGENTS.md', '# Note instructions\n');
+    await writeNote(root, '.agents/notes/implemented/architecture/.gitkeep', '');
     await writeNote(
       root,
       '.agents/notes/implemented/architecture/2026-11-16-example.zh.md',
       'not a source note\n',
     );
-    await writeNote(
-      root,
-      '.agents/notes/archived/architecture/2026-11-16-old.md',
-      'old format\n',
-    );
 
     expect(await verifyAgentNotes(root)).toEqual([]);
+  });
+
+  it('verifies frozen archived notes through the shared archive verifier', async () => {
+    const root = await tempDir();
+    const archived = `# Agent Note: Old decision
+
+Status: implemented
+Archived: 2026-11-16
+
+## Problem
+
+Old.
+
+## Decision
+
+Old decision.
+
+## Alternatives considered
+
+Other.
+
+## Consequences
+
+Old consequence.
+`;
+    const relative = 'archived/architecture/2026-11-16-old.md';
+    const hash = createHash('sha256').update(archived, 'utf8').digest('hex');
+    await writeNote(root, `.agents/notes/${relative}`, archived);
+    await writeNote(
+      root,
+      '.agents/notes/archived/manifest.json',
+      `${JSON.stringify({ version: 1, files: { [relative]: hash } }, null, 2)}\n`,
+    );
+    expect(await verifyAgentNotes(root)).toEqual([]);
+    await writeNote(root, `.agents/notes/${relative}`, archived.replace('Old decision.', 'Tampered.'));
+    expect((await verifyAgentNotes(root)).map((item) => item.code)).toContain('note.archive-changed');
   });
 });
 
@@ -179,7 +211,7 @@ describe('Agent Note pairing', () => {
     const root = await tempDir();
     const sourceRel = '.agents/notes/implemented/architecture/2026-11-16-example.md';
     const translationRel = '.agents/notes/implemented/architecture/2026-11-16-example.zh.md';
-    await writeNote(root, sourceRel, note());
+    await writeNote(root, sourceRel, note({ switchLine: 'English | [中文](2026-11-16-example.zh.md)' }));
     await writeNote(
       root,
       translationRel,

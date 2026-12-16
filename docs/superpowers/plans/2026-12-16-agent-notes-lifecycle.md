@@ -10,7 +10,7 @@
 
 **Spec:** [0.2.3 Agent Notes 完整生命周期与归档冻结设计](../specs/2026-12-16-agent-notes-lifecycle-design.md)
 
-状态：已批准；执行中。本文档只写实现计划，不包含代码。
+状态：已实现。本文档只写实现计划，不包含代码。
 
 ## Global Constraints
 

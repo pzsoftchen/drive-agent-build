@@ -11,6 +11,7 @@ import {
 } from '../core/skill-marker.ts';
 
 export const AUTHORING_SKILL_NAMES = [
+  'dab-archive-agent-notes',
   'dab-doc-writing',
   'dab-architecture-writing',
   'dab-decision-notes',

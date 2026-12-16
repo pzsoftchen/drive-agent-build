@@ -2,6 +2,15 @@ English | [中文](CHANGELOG.zh.md)
 
 # Changelog
 
+## 0.2.3 — 2026-12-16
+
+- Add the full project Agent Note lifecycle: `proposed`, `implemented`, `rejected` and frozen `archived/{class}` paths, with English/Chinese section aliases and reciprocal `Supersedes`/`Superseded by` metadata validation.
+- Add shared Agent Note and archive validators used by DAB `doc-sync`, project `dab detect` and `dab notes`; active note links and archived manifest integrity are checked by default.
+- Add `dab notes verify` and `dab notes archive <path>` with `Archived: YYYY-MM-DD`, companion file moves, inbound link repair/refusal, append-only SHA-256 archive manifest and rollback.
+- Add lifecycle/supersession/archive guide files, managed guide markers, `.gitkeep` class seeds and exact 0.2.2 guide template migration; preserve modified guides with `practice.notes-guide-stale`.
+- Add the managed `dab-archive-agent-notes` skill and update `dab-decision-notes`.
+- Fix change gate path matching so `.gitkeep` and nested dotfiles are classified by `.agents/**` / `.agents/notes/**` instead of unclassified.
+
 ## 0.2.2 — 2026-12-16
 
 - Added a project Agent Notes practice pack. `dab init` and `dab normalize` now create `.agents/notes/README.md`, `AGENTS.md`, `implemented/AGENTS.md`, `archived/AGENTS.md` and the initial `implemented/{architecture,bug-fix,process}` directories; generated guides follow the project docs language.
