@@ -113,6 +113,34 @@ export const CHANGE_GATE_FIXTURE_CASES: readonly ChangeGateFixtureCase[] = [
     },
   },
   {
+    name: 'Agent Notes guides win over generic docs globs',
+    changed: [
+      'src/app.ts',
+      '.agents/notes/README.md',
+      '.agents/notes/README.zh.md',
+      '.agents/notes/AGENTS.md',
+      '.agents/notes/implemented/AGENTS.md',
+      '.agents/notes/proposed/AGENTS.md',
+      '.agents/notes/archived/AGENTS.md',
+      'docs/guide.md',
+      'README.md',
+    ],
+    change: { mode: 'advisory', base: 'main', checks: ['notes'] },
+    expected: {
+      ...NO_CHANGES,
+      code: ['src/app.ts'],
+      notes: [
+        '.agents/notes/README.md',
+        '.agents/notes/README.zh.md',
+        '.agents/notes/AGENTS.md',
+        '.agents/notes/implemented/AGENTS.md',
+        '.agents/notes/proposed/AGENTS.md',
+        '.agents/notes/archived/AGENTS.md',
+      ],
+      docs: ['docs/guide.md', 'README.md'],
+    },
+  },
+  {
     name: 'notes win over code under a broad code glob',
     changed: ['.agents/notes/decision.md', '.agents/rules/testing.md'],
     change: {

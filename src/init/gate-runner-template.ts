@@ -624,10 +624,10 @@ function classifyChangePaths(paths, change) {
       changes.ignored.push(path);
     } else if (matchesAny(path, change.paths.tests)) {
       changes.tests.push(path);
-    } else if (matchesAny(path, change.paths.docs)) {
-      changes.docs.push(path);
     } else if (matchesAny(path, change.paths.notes)) {
       changes.notes.push(path);
+    } else if (matchesAny(path, change.paths.docs)) {
+      changes.docs.push(path);
     } else if (matchesAny(path, change.paths.code)) {
       changes.code.push(path);
     } else {

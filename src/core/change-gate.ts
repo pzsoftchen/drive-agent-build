@@ -219,9 +219,10 @@ function matchesAny(path: string, patterns: readonly string[]): boolean {
 }
 
 /**
- * Classify changed paths using ignore → tests → docs → notes → code. Tests and
- * docs win over code so `src/foo.test.ts` and `.agents/notes/**` are not
- * double-counted as source changes.
+ * Classify changed paths using ignore → tests → notes → docs → code. Tests win
+ * over all non-ignored groups; notes win over generic docs globs so
+ * `.agents/notes/README.md` and `.agents/notes/AGENTS.md` stay notes instead of
+ * being captured by the any-depth README or AGENTS docs patterns.
  */
 export function classifyChangePaths(
   paths: readonly string[],
@@ -245,10 +246,10 @@ export function classifyChangePaths(
       changes.ignored.push(path);
     } else if (matchesAny(path, config.paths.tests)) {
       changes.tests.push(path);
-    } else if (matchesAny(path, config.paths.docs)) {
-      changes.docs.push(path);
     } else if (matchesAny(path, config.paths.notes)) {
       changes.notes.push(path);
+    } else if (matchesAny(path, config.paths.docs)) {
+      changes.docs.push(path);
     } else if (matchesAny(path, config.paths.code)) {
       changes.code.push(path);
     } else {

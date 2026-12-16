@@ -1,0 +1,39 @@
+version: 1
+source: .agents/notes/implemented/bug-fix/2026-12-16-note-guides-change-gate-precedence.md
+translation: .agents/notes/implemented/bug-fix/2026-12-16-note-guides-change-gate-precedence.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - index: 1
+    level: 1
+    source: 76a4c8e531ded5a8eb9ae449fc33f3c0163cb6d07219266af4c36b404b64877e
+    translation: 8fbe6ce23579695907a960613c5041faedb7367bfd4267d841fddb04a163a66a
+  - index: 2
+    level: 2
+    source: 23bc7013729efab359205e833a8dc474512ab011c87142ffc7f59b1aefd97436
+    translation: bdc43b2f40d77c324aa4f3f6ac24ac8f6b182c373a3d0f2a65a6b2a0d7467625
+  - index: 3
+    level: 2
+    source: 563fd20baa89c34ee7356c26c274d7b02aa6af15807bb6faa5a619b3736585f3
+    translation: 209dea24f36e2e431e6aa2cf62efaa3814263c57e74b22fb3e0ac41e1d5ec753
+  - index: 4
+    level: 2
+    source: 7ad2d7ea7c171008b5eb2895266d7a1582423a2b4f8bbcbd7ed2d44c6b1392d8
+    translation: e6b87a60130c6cf031baff14a17b543b6cb3ec77e0ff44395e0f99e034c9fb61
+  - index: 5
+    level: 2
+    source: 8ddd4d91c884676f9dea9be6aec4e8ebbc59f9dbbcacc4338f313980c0452e18
+    translation: e9bc9fa565cbec0c4f2bed70c2fa25a3736cb24ac1dc03c1dcc9e01ff118c1d1
+  - index: 6
+    level: 2
+    source: 64c8d00dfa02d66bc044ca032f4935013d8c06e0c4af31f654b44430a69098bf
+    translation: 7ae7679b5d62ee87235aab2f12ffa7bc247863a936df3db8622f54c0037d8e8d
+  - index: 7
+    level: 2
+    source: b0420b878c5a9f97dd98c77daee05797f9aa5ce64c215298e58c8c27183af3d8
+    translation: 28e1a946d702a52b76a7b29d7be5295e18bd8866ad0ce0811ab5a3f19df94606
