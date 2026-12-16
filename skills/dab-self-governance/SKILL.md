@@ -27,6 +27,7 @@ DAB keeps authored configuration in `AGENTS.md` and `.agents/`, projects it into
 - Do not silently widen permissions, delete unmanaged files, overwrite conflicts or change policy.
 - Never update `evals/baselines/`, accept task evidence, publish, tag, push or merge without explicit developer approval.
 - Report commands, exit codes, diagnostics and remaining warnings. A passing command is evidence; a summary is not.
+- When the `superpowers` plugin is installed and enabled, its brainstorming, plan-writing, execution, TDD and review skills may be used alongside this workflow. DAB remains the source of truth for authored configuration, gates, Agent Notes and archive; keep superpowers specs/plans under `docs/superpowers/` and durable decisions in `.agents/notes/` without duplicating them.
 
 ## Bootstrap
 

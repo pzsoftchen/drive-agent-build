@@ -2,7 +2,7 @@
 name: dab-self-governance
 description: Use when installing DAB or when a project uses dab.yaml and .agents; runs detect, normalize, drift repair and gates while preserving authored source and human approval boundaries.
 ---
-<!-- dab-skill: dab-self-governance@0.2.3 sha256=a73e5083d6c5847f6cb367f9ae45aa19f366789f6c8132cb1c0fb6474a55492b -->
+<!-- dab-skill: dab-self-governance@0.2.3 sha256=3c65596efc94a7a3238781ec978b6e8aac16c3dffb85c0b5a5b5e6861d7f0f62 -->
 # DAB self-governance
 
 ## When to use
@@ -28,6 +28,7 @@ DAB keeps authored configuration in `AGENTS.md` and `.agents/`, projects it into
 - Do not silently widen permissions, delete unmanaged files, overwrite conflicts or change policy.
 - Never update `evals/baselines/`, accept task evidence, publish, tag, push or merge without explicit developer approval.
 - Report commands, exit codes, diagnostics and remaining warnings. A passing command is evidence; a summary is not.
+- When the `superpowers` plugin is installed and enabled, its brainstorming, plan-writing, execution, TDD and review skills may be used alongside this workflow. DAB remains the source of truth for authored configuration, gates, Agent Notes and archive; keep superpowers specs/plans under `docs/superpowers/` and durable decisions in `.agents/notes/` without duplicating them.
 
 ## Bootstrap
 

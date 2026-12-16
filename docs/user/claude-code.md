@@ -74,6 +74,7 @@ targets:
   - missing: `claude plugin install superpowers@claude-plugins-official`
   - disabled: `claude plugin enable superpowers@claude-plugins-official`
 - The warning does not fail `--strict`; a project with a different workflow can ignore it.
+- When installed and enabled, project agents can use the plugin's brainstorming, plan-writing, execution, TDD and review workflow alongside DAB. DAB remains the source of truth for authored configuration, gates, Agent Notes and archive; `docs/superpowers/` holds working specs and plans and does not replace `.agents/notes/` or `archived/`.
 - DAB never installs plugins, never calls the network and never stores plugin state in the project. DAB only reads the command output; the plugin list is machine-local. If it is unavailable, `dab detect` omits the row instead of claiming the plugin is missing.
 
 ## Project gates

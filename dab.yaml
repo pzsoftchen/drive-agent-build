@@ -73,7 +73,7 @@ generated:
           source: .agents/skills/dab-self-governance
           target: .claude/skills/dab-self-governance
           link: symlink
-          sourceSha256: 6fe96348c87dad858e69bf5ade02443481529a211be588deaa477ec1d4cbe312
+          sourceSha256: d54cadccc3d7f97d681935a0a856cec4b0b75641f098691a6d7a8087e4fdcc66
         - kind: skill
           name: doc-sync
           source: .agents/skills/doc-sync
