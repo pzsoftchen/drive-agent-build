@@ -119,14 +119,14 @@ DAB 是长期方向。产品路线先走 DAD：先证明单个开发任务能够
 - 新增完整 Agent Note 生命周期（`proposed`、`implemented`、`rejected`、`archived`）、链接/supersession 校验和共享 active/archive 校验器。
 - 新增冻结归档 manifest、`dab notes verify` 和 `dab notes archive`、lifecycle 指南和指南迁移。
 - 修复 change gate 对嵌套 `.gitkeep`/dotfile 路径的分类。
-- 状态：实现完成；待发布。
+- 状态：已于 2026-12-16 发布 `v0.2.3`。
+- 发布：[npm](https://www.npmjs.com/package/@saydone/dab) · [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.2.3)
 
 ### v0.3 DAD 加固与记忆
 
 - 推进：L2 和 L3 的支持。
 - 增加 `dab memory promote`。
 - 评审共享记忆的过期和替代关系。
-- 完成 Agent Note 归档工作流。
 - 针对 v0.2 观察到的 hooks、策略解释、恢复和交接失败进行加固。
 - 状态：计划中。
 

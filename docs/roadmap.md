@@ -119,14 +119,14 @@ A status is a snapshot, not a gate. The evidence gate decides whether a layer is
 - Add the complete Agent Note lifecycle (`proposed`, `implemented`, `rejected`, `archived`), link/supersession validation and shared active/archive verifiers.
 - Add frozen archive manifests, `dab notes verify` and `dab notes archive`, lifecycle guides and guide migration.
 - Classify nested `.gitkeep`/dotfile paths correctly in the change gate.
-- Status: implementation complete; pending release.
+- Status: released as `v0.2.3` on 2026-12-16.
+- Release: [npm](https://www.npmjs.com/package/@saydone/dab) · [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.2.3)
 
 ### v0.3 DAD Hardening and Memory
 
 - Advances: L2 and L3 support.
 - Add `dab memory promote`.
 - Review shared-memory expiry and supersession.
-- Complete the Agent Note archive workflow.
 - Harden the failure modes observed during v0.2: hooks, policy explanation, recovery and handoff.
 - Status: planned.
 
