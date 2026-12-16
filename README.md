@@ -76,7 +76,12 @@ The evidence gates and release mapping are in [Roadmap](docs/roadmap.md).
 
 ## Current status
 
-The `0.2.1` governance patch completes the 0.2.0 wrap-up and is released as `v0.2.1` on 2026-12-04. The `0.2.2` patch adds project Agent Notes scaffolding, `.gitkeep` markers for otherwise empty DAB directories and `dab detect` note validation; it is released as `v0.2.2` on 2026-12-16. The `0.2.3` patch adds full Agent Notes lifecycle, supersession/link validation, frozen archive manifests and `dab notes archive`; it is released as `v0.2.3` on 2026-12-16. The `0.2.4` patch strengthens self-governance with DAB version checks and Agent Notes guidance, and fixes change-gate notes/docs precedence; it is released as `v0.2.4` on 2026-12-16. The task evidence recorder and evaluator remain: `dab run --record` records isolated harness events and independent verification, `dab eval` compares latest runs with a committed baseline, and `dab-self-governance` lets an agent run the detect, normalize and gate loop under human approval boundaries. The DAB repository's `main` branch now requires a pull request and the `verify` check. The L3 evidence gate remains pending real harness runs; DAB does not claim L3 is passed. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
+| Area | Current status |
+|---|---|
+| Current release | `v0.2.4` released on 2026-12-16 with Agent Notes lifecycle/archive, self-governance guidance and change-gate fixes; see [Roadmap](docs/roadmap.md). |
+| Governance | `dab detect`, `dab normalize`, project gates and `dab-self-governance` are shipped; `main` requires a pull request and the `verify` check. |
+| Task evidence | `dab run --record` records isolated harness events and independent verification; `dab eval` compares runs with a committed baseline. |
+| L3/L4 | L3 evidence gate remains pending real harness runs; L4 remains research, and DAB does not claim L3 passed. |
 
 ## Quick start
 
