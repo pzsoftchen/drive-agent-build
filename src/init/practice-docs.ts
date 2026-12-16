@@ -176,6 +176,7 @@ ${architecture}
 - Every fact has exactly one home. The owner document holds the detail; other documents link to it.
 - Architecture facts belong in the architecture document, not in this guide or in root \`AGENTS.md\`.
 - Decisions belong in \`.agents/notes/{lifecycle}/{class}/\` with context, alternatives, consequences and verification; follow the [notes guide](../.agents/notes/README.md).
+- When the superpowers plugin is installed, brainstorming specs and plans may live under \`docs/superpowers/\`; keep durable decisions in \`.agents/notes/\` and do not duplicate them.
 - Procedures belong in cookbook pages; incident write-ups belong in postmortems.
 - Root \`AGENTS.md\` holds agent rules only, not project documentation details.
 TODO: Add project-specific placement rules.
@@ -239,6 +240,7 @@ ${architecture}
 - 每个事实只有一个 home；细节由 owner 文档维护，其他文档只链接。
 - 架构事实放在架构文档中，不写进本指南或根 \`AGENTS.md\`。
 - 决策放在 \`.agents/notes/{lifecycle}/{class}/\`，包含背景、备选方案、后果和验证方式；遵循 [notes 指南](../.agents/notes/README.md)。
+- 安装 superpowers 插件时，头脑风暴 spec 和 plan 可以放在 \`docs/superpowers/\`；持久决策放在 \`.agents/notes/\`，不要重复记录。
 - 操作流程放在 cookbook；事故复盘放在 postmortem。
 - 根 \`AGENTS.md\` 只放 agent 规则，不放项目文档细节。
 TODO: 补充项目特定的放置规则。

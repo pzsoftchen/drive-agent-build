@@ -54,6 +54,7 @@ export function renderAgentsMd(
 - \`.claude/\` is generated. Do not edit it by hand; run \`dab normalize\`.
 - Run \`dab detect\` before handing off configuration changes.
 - Record durable decisions under \`.agents/notes/{lifecycle}/{class}/\`; use the \`dab-decision-notes\` skill.
+- When the \`superpowers\` plugin is installed and enabled, use its brainstorming, plan-writing, execution, TDD and review workflow for non-trivial work; DAB remains the source of truth for authored config, gates, Agent Notes and archive.
 `
     : `## DAB rules
 
@@ -64,6 +65,7 @@ export function renderAgentsMd(
 - Use the \`dab-self-governance\` skill for DAB setup, drift repair and final gate checks.
 - Durable team knowledge lives in \`.agents/notes/\` and project docs; personal auto memory stays machine-local.
 - Record durable decisions under \`.agents/notes/{lifecycle}/{class}/\`; use the \`dab-decision-notes\` skill.
+- When the \`superpowers\` plugin is installed and enabled, use its brainstorming, plan-writing, execution, TDD and review workflow for non-trivial work; DAB remains the source of truth for authored config, gates, Agent Notes and archive.
 - Read \`.agents/rules/testing.md\` and \`.agents/rules/generated-files.md\` before changing those areas.
 `;
   return `# ${scan.projectName}
@@ -144,6 +146,8 @@ description: Delivers one scoped feature with failing tests, implementation, doc
 6. Run \`${commandOrTodo(scan.commands.test)}\` again and report the exact result.
 7. Update documentation when the behavior is user-facing.
 8. Summarize changed files, tests and any remaining risk.
+
+When the \`superpowers\` plugin is installed and enabled, use its brainstorming, plan-writing, execution, TDD and review workflow for non-trivial work; DAB remains authoritative for authored config, gates, Agent Notes and archive.
 `;
 }
 
