@@ -74,6 +74,7 @@ targets:
   - 缺失：`claude plugin install superpowers@claude-plugins-official`
   - 禁用：`claude plugin enable superpowers@claude-plugins-official`
 - 该 warning 不会让 `--strict` 失败；使用其他 workflow 的项目可以忽略。
+- 安装并启用后，项目 Agent 可以在 DAB 之外使用插件的 brainstorming、plan-writing、execution、TDD 和 review workflow。DAB 仍是 authored 配置、门禁、Agent Notes 和归档的事实源；`docs/superpowers/` 存放工作用 spec 和 plan，不能替代 `.agents/notes/` 或 `archived/`。
 - DAB 从不安装插件、不访问网络，也不把插件状态写进项目。DAB 只读取命令输出；插件列表是机器本地的。命令不可用时 `dab detect` 省略该行，而不是声称插件缺失。
 
 ## 项目门禁

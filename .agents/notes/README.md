@@ -39,6 +39,8 @@ Every active note starts with:
 Status: implemented
 ```
 
+Optional `Supersedes: [<title>](<relative path>)` and `Superseded by: [<title>](<relative path>)` metadata lines may follow `Status:` before the next blank line. The two notes must link to each other.
+
 Implemented notes require `## Problem`, `## Decision`, `## Alternatives considered` and `## Consequences`. Proposed notes require `## Problem`, `## Proposal`, `## Alternatives considered`, `## Acceptance criteria` and `## Risks`. Rejected notes require `## Problem`, `## Proposal`, `## Alternatives considered` and a reason on the status line.
 
 ## Chinese counterparts
@@ -47,4 +49,4 @@ Every note has a `.zh.md` counterpart and a `.i18n.yaml` record. Update all thre
 
 ## Archiving
 
-`archived/` is a frozen historical tree. Do not edit archived notes. See [archived/AGENTS.md](archived/AGENTS.md).
+`archived/` is a frozen historical tree protected by `archived/manifest.json` (SHA-256 hashes). Do not edit, move or delete archived notes. Use `dab notes archive <path>` to archive an implemented note; `dab notes verify` and `pnpm doc-sync` verify archive integrity. See [archived/AGENTS.md](archived/AGENTS.md).

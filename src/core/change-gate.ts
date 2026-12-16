@@ -68,6 +68,28 @@ export const GOVERNANCE_CONFIG_PATHS = GOVERNANCE_CHANGE_PATHS.filter((path) => 
   path !== '.agents/notes/**'
 ));
 
+const DOT_SENTINEL = '\u0001';
+
+function dotAwareGlobPath(value: string): string {
+  return value
+    .split('/')
+    .map((segment) => (segment.startsWith('.') ? `${DOT_SENTINEL}${segment}` : segment))
+    .join('/');
+}
+
+/**
+ * Match a repository path against an authored change glob. Node's
+ * posix.matchesGlob treats hidden path segments specially; prefixing a
+ * sentinel to dot segments on both sides keeps `.agents/**` able to match
+ * `.agents/notes/.../.gitkeep` without changing pattern meaning.
+ */
+export function matchesChangePath(path: string, pattern: string): boolean {
+  const normalizedPath = toPosixPath(path);
+  const normalizedPattern = toPosixPath(pattern);
+  return posix.matchesGlob(normalizedPath, normalizedPattern)
+    || posix.matchesGlob(dotAwareGlobPath(normalizedPath), dotAwareGlobPath(normalizedPattern));
+}
+
 function normalizedPatterns(patterns: readonly string[]): string[] {
   return patterns.map((pattern) => toPosixPath(pattern));
 }
@@ -82,7 +104,7 @@ function coveredLabels(
     if (!predicate(sample)) {
       continue;
     }
-    if (normalized.some((pattern) => posix.matchesGlob(sample.path, pattern))) {
+    if (normalized.some((pattern) => matchesChangePath(sample.path, pattern))) {
       labels.add(sample.label);
     }
   }
@@ -119,10 +141,10 @@ export function governanceUncheckedPaths(
     if (!GOVERNANCE_CONFIG_PATHS.some((path) => path === sample.label)) {
       continue;
     }
-    if (!notesPatterns.some((pattern) => posix.matchesGlob(sample.path, pattern))) {
+    if (!notesPatterns.some((pattern) => matchesChangePath(sample.path, pattern))) {
       continue;
     }
-    if (higherPrecedence.some((pattern) => posix.matchesGlob(sample.path, pattern))) {
+    if (higherPrecedence.some((pattern) => matchesChangePath(sample.path, pattern))) {
       continue;
     }
     labels.add(sample.label);
@@ -193,7 +215,7 @@ function describeUnclassified(paths: readonly string[]): string {
 }
 
 function matchesAny(path: string, patterns: readonly string[]): boolean {
-  return patterns.some((pattern) => posix.matchesGlob(path, toPosixPath(pattern)));
+  return patterns.some((pattern) => matchesChangePath(path, pattern));
 }
 
 /**

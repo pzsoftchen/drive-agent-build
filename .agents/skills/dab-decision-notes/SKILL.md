@@ -2,7 +2,7 @@
 name: dab-decision-notes
 description: Use when recording a durable project decision, its alternatives, consequences, verification or supersession.
 ---
-<!-- dab-skill: dab-decision-notes@0.2.2 sha256=b9a2339253ed453b167d4c4e185f335a6a47ac49e6c055ff6ac75c724d8a5cde -->
+<!-- dab-skill: dab-decision-notes@0.2.3 sha256=9fef554af93a263d569bd546ea191cfc6deb79ae79dd682a939051c5b3cb7e1a -->
 # Decision notes
 
 ## When to use
@@ -20,7 +20,7 @@ When to write: the choice affects future code, architecture, process, tooling or
 5. Record concrete alternatives and why each lost. Consequences and Verification must be concrete; Verification names the tests, commands or manual checks that confirm the decision still holds.
 6. Update the existing note when it already owns the decision instead of creating a duplicate. Keep `implemented/` notes current with shipped facts in the same change.
 7. Supersession: when a new note replaces an older one, link the new note to the old and mark the old note as superseded by the new one. Do not rewrite the older decision's history.
-8. Never edit, move or delete notes under `archived/`; they are frozen historical snapshots. Archive a complete implemented note only through a reviewed archive change and remove or repair inbound links.
+8. Never edit, move or delete notes under `archived/`; they are frozen historical snapshots. Use `dab notes archive` through `dab-archive-agent-notes` and keep supersession links reciprocal before archiving.
 9. Verify the note against the code and the project commands below before handing it to review.
 
 ## Inputs

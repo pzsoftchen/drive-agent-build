@@ -10,6 +10,7 @@ import { compileGateSnapshot } from '../../src/core/gate-artifacts.ts';
 import { loadGateConfig } from '../../src/core/gate-config.ts';
 import { DAB_VERSION } from '../../src/core/version.ts';
 import { renderGateRunner } from '../../src/init/gate-runner-template.ts';
+import { NOTES_README, renderNoteGuide } from '../../src/init/practice-notes.ts';
 import { scanProject } from '../../src/init/scanner.ts';
 import {
   AUTHORING_SKILL_NAMES,
@@ -1044,6 +1045,21 @@ Unsafe.
     expect(payload.practices?.skills.created).toHaveLength(AUTHORING_SKILL_NAMES.length);
     expect(payload.practices?.skills.skipped).toEqual([]);
     expect(payload.practices?.diagnostics).toEqual([]);
+  });
+
+  it('reports an upgraded notes guide once instead of as both created and skipped', async () => {
+    const project = await projectFixture();
+    await writeProjectFile(
+      project.root,
+      NOTES_README,
+      renderNoteGuide(NOTES_README, 'en', '0.2.2'),
+    );
+
+    const result = await normalizeProject({ cwd: project.root, dryRun: true, runner: goodRunner });
+
+    expect(result.ok).toBe(true);
+    expect(result.practices?.created).toContain(NOTES_README);
+    expect(result.practices?.skipped).not.toContain(NOTES_README);
   });
 
   it('emits machine-readable JSON from runNormalize', async () => {

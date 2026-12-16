@@ -1,4 +1,4 @@
-// dab-gate-runner: 0.2.2 sha256=83eff8c8398452774ac588c2cba79807711f22881342ef2af04d1abf6a72538a
+// dab-gate-runner: 0.2.3 sha256=9a3d6fd1ccbc63f3bcfcf9d0b1c57ab9e0c2edf8ea13efc555584a0af161dbc4
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -580,9 +580,22 @@ function toPosixPath(value) {
   return path;
 }
 
+const DOT_SENTINEL = '\u0001';
+
+function dotAwareGlobPath(value) {
+  return value.split('/').map(function (segment) {
+    return segment.startsWith('.') ? DOT_SENTINEL + segment : segment;
+  }).join('/');
+}
+
+function matchesChangePath(path, pattern) {
+  return posix.matchesGlob(path, pattern)
+    || posix.matchesGlob(dotAwareGlobPath(path), dotAwareGlobPath(pattern));
+}
+
 function matchesAny(path, patterns) {
   for (const pattern of patterns) {
-    if (posix.matchesGlob(path, toPosixPath(pattern))) {
+    if (matchesChangePath(path, toPosixPath(pattern))) {
       return true;
     }
   }

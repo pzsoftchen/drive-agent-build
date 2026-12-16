@@ -27,31 +27,32 @@ DAB keeps authored configuration in `AGENTS.md` and `.agents/`, projects it into
 - Do not silently widen permissions, delete unmanaged files, overwrite conflicts or change policy.
 - Never update `evals/baselines/`, accept task evidence, publish, tag, push or merge without explicit developer approval.
 - Report commands, exit codes, diagnostics and remaining warnings. A passing command is evidence; a summary is not.
+- When the `superpowers` plugin is installed and enabled, use its workflow for non-trivial work: `superpowers:brainstorming` before creative work, `superpowers:writing-plans` / `superpowers:executing-plans` for multi-step tasks, `superpowers:test-driven-development` for implementation, and `superpowers:requesting-code-review` / `superpowers:verification-before-completion` before handoff. DAB remains the source of truth for authored configuration, gates, Agent Notes and archive; keep specs/plans under `docs/superpowers/` and durable decisions in `.agents/notes/` without duplicating them.
 
 ## Bootstrap
 
 Use this flow when DAB is not initialized or the project is only partially adopted.
 
-1. Work from the repository root. Check that DAB is available with `dab --version`; when it is not installed, use the pinned `npx --yes @saydone/dab@0.2.2 ...`. The pinned version must match `dab.yaml.generated.dabVersion`; prefer the project `DAB_BIN` or toolchain binary when available. Do not use an unpinned `npx @saydone/dab`.
+1. Work from the repository root. Check that DAB is available with `dab --version`; when it is not installed, use the pinned `npx --yes @saydone/dab@0.2.3 ...`. The pinned version must match `dab.yaml.generated.dabVersion`; prefer the project `DAB_BIN` or toolchain binary when available. Do not use an unpinned `npx @saydone/dab`.
 2. Run:
 
    ```bash
-   npx --yes @saydone/dab@0.2.2 detect --json
+   npx --yes @saydone/dab@0.2.3 detect --json
    ```
 
 3. Read `phase`, `checklist`, `nextActions`, `agentActions` and diagnostics. Do not assume `normalize` is safe just because it is idempotent.
 4. For an existing project with `phase` `uninitialized` or `partial`, preview adoption:
 
    ```bash
-   npx --yes @saydone/dab@0.2.2 normalize --dry-run --json
+   npx --yes @saydone/dab@0.2.3 normalize --dry-run --json
    ```
 
    Summarize created, imported, updated, skipped and backed-up paths plus every conflict. Ask the developer to approve the first mutating adoption.
 5. After approval, apply it and verify:
 
    ```bash
-   npx --yes @saydone/dab@0.2.2 normalize --json
-   npx --yes @saydone/dab@0.2.2 detect --strict
+   npx --yes @saydone/dab@0.2.3 normalize --json
+   npx --yes @saydone/dab@0.2.3 detect --strict
    ```
 
 6. For a new empty project, ask whether the developer wants the full `dab init` profile. Do not guess between `init` and `normalize`.
@@ -86,7 +87,7 @@ After adoption, DAB installs and projects this skill. Future sessions can start 
 
 - Read commands from root `AGENTS.md`, `docs/AGENTS.md` or the `scripts` field in `package.json`.
 - Use the package manager and gate commands the repository already uses. Do not invent project-specific commands.
-- Use the pinned `npx --yes @saydone/dab@0.2.2` only when DAB is not installed in the project toolchain; prefer `DAB_BIN` or `dab` when available.
+- Use the pinned `npx --yes @saydone/dab@0.2.3` only when DAB is not installed in the project toolchain; prefer `DAB_BIN` or `dab` when available.
 - Run only commands that exist. When a command is missing, report the gap instead of guessing.
 
 ## Verification
@@ -110,10 +111,10 @@ Stop before any of these actions unless the developer has explicitly authorized 
 ## Command reference
 
 ```bash
-npx --yes @saydone/dab@0.2.2 detect --json
-npx --yes @saydone/dab@0.2.2 normalize --dry-run --json
-npx --yes @saydone/dab@0.2.2 normalize --json
-npx --yes @saydone/dab@0.2.2 detect --strict
+npx --yes @saydone/dab@0.2.3 detect --json
+npx --yes @saydone/dab@0.2.3 normalize --dry-run --json
+npx --yes @saydone/dab@0.2.3 normalize --json
+npx --yes @saydone/dab@0.2.3 detect --strict
 ```
 
 Use `dab` directly when it is installed in the project toolchain. Read commands from `AGENTS.md` and the project manifest; do not invent flags or project-specific gates.

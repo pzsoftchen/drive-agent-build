@@ -14,3 +14,5 @@ description: Delivers one scoped DAB feature with failing tests, implementation,
 8. If the change fixes a recurring review correction, add or promote a project gate and remove or update the old example it replaces.
 9. Run `pnpm doc-sync`.
 10. Summarize changed files, tests and risk.
+
+When the `superpowers` plugin is installed and enabled, use its brainstorming, plan-writing, execution, TDD and review workflow for non-trivial work; DAB remains authoritative for authored config, gates, Agent Notes and archive.
