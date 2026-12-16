@@ -14,6 +14,7 @@ Spec 批准后在此编写实现计划。
 - [0.1.5 门禁加固](2026-11-30-0.1.5-gate-hardening.md)：设计已批准，计划已实现并随 `0.1.5` 发布。
 - [v0.2.0 任务证据](2026-11-30-v0.2.0-task-evidence.md)：设计已批准，计划已实现（harness 事件契约、隔离 run、eval/baseline 和 reference tasks）；L3 evidence gate 仍 pending。
 - [0.2.1 真实项目加固](2026-12-03-real-project-hardening.md)：spec 草案；plan 待 spec 批准。基于真实项目 pilot 的 DAB 版本契约、治理 ignored、多平台 gate、adoption 未跟踪和 gate 结果语义。
+- [0.2.3 Agent Notes 完整生命周期与归档冻结](2026-12-16-agent-notes-lifecycle.md)：spec 已批准，执行中（完整 lifecycle、supersession、archive manifest/冻结、dab notes 命令和迁移）。
 - [0.2.1 adoption baseline](2026-12-03-adoption-baseline.md)：2026-12-03 本地矩阵 baseline 结果；含 TODO/strict、change base、existing .claude 和 pilot-copy 发现。
 - Codex adapter：待 adapter contract 实现后编写。
 - DSH adapter：待 Codex adapter 完成后编写。
