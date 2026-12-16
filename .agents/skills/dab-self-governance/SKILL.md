@@ -2,7 +2,7 @@
 name: dab-self-governance
 description: Use when installing DAB or when a project uses dab.yaml and .agents; runs detect, normalize, drift repair and gates while preserving authored source and human approval boundaries.
 ---
-<!-- dab-skill: dab-self-governance@0.2.3 sha256=5ce0ae5a0c9a0911bf890908484b475ccc73a5783e018a25570017d4731137ab -->
+<!-- dab-skill: dab-self-governance@0.2.3 sha256=2a9d20b11f8dd52d781f1225e0ddf94dd1b516b1a89fdc9643f14ef3a28e42f1 -->
 # DAB self-governance
 
 ## When to use
@@ -17,13 +17,16 @@ DAB keeps authored configuration in `AGENTS.md` and `.agents/`, projects it into
 - When `docs/AGENTS.md` exists, it is the documentation authority; read it before editing documentation.
 - The project manifest `dab.yaml` and the authored source under `.agents/`.
 - Project commands from root `AGENTS.md`, `docs/AGENTS.md` or `package.json`.
+- The Agent Notes guide `.agents/notes/README.md` and archive manifest `.agents/notes/archived/manifest.json` when the project uses Agent Notes.
 - The current `dab detect` output, including `agentActions`, its diagnostics and the relevant source files.
 
 ## Core rules
 
 - Edit `AGENTS.md` and `.agents/`; never hand-edit generated `.claude/`.
+- Check the DAB version before running the workflow. Compare the available DAB version with `dab.yaml.generated.dabVersion` (when present) and the pinned version in this skill. If the available DAB is older than either, update DAB first with the package manager that owns the installation (or use the pinned `npx --yes @saydone/dab@0.2.3 ...` when DAB is not installed), then recheck; never continue with an older binary. If the available DAB is newer than `dab.yaml.generated.dabVersion`, run `dab normalize` to upgrade the project's generated artifacts under the approval rules before relying on `detect --strict`.
 - Run `dab detect` before mutating anything. It is the read-only source of truth for the current phase and next actions.
 - Use `dab normalize` to project authored source and repair managed files. Do not imitate its output by editing generated files.
+- Maintain durable decisions under `.agents/notes/{lifecycle}/{class}/` with `.agents/notes/README.md` and `dab-decision-notes`. Treat `archived/` and `archived/manifest.json` as frozen: use `dab-archive-agent-notes` and `dab notes archive` for archival, never edit, move or delete archived files, and run `dab notes verify` after Agent Note changes. `dab normalize` refreshes unmodified managed notes guides but never archives or edits archived notes.
 - Do not weaken or bypass a check to make the project look healthy. Fix the authored source or report the block.
 - Do not silently widen permissions, delete unmanaged files, overwrite conflicts or change policy.
 - Never update `evals/baselines/`, accept task evidence, publish, tag, push or merge without explicit developer approval.
@@ -34,7 +37,7 @@ DAB keeps authored configuration in `AGENTS.md` and `.agents/`, projects it into
 
 Use this flow when DAB is not initialized or the project is only partially adopted.
 
-1. Work from the repository root. Check that DAB is available with `dab --version`; when it is not installed, use the pinned `npx --yes @saydone/dab@0.2.3 ...`. The pinned version must match `dab.yaml.generated.dabVersion`; prefer the project `DAB_BIN` or toolchain binary when available. Do not use an unpinned `npx @saydone/dab`.
+1. Work from the repository root. Check the DAB version with `dab --version` (or the pinned `npx --yes @saydone/dab@0.2.3 --version`); prefer the project `DAB_BIN` or toolchain binary when available and never use an unpinned `npx @saydone/dab`. If the available DAB is older than `dab.yaml.generated.dabVersion` or the pinned version, update DAB first and recheck; if `dab.yaml.generated.dabVersion` is older than the available DAB, run `dab normalize` to upgrade generated artifacts. When DAB is not installed, use the pinned `npx --yes @saydone/dab@0.2.3 ...`.
 2. Run:
 
    ```bash
@@ -62,10 +65,10 @@ After adoption, DAB installs and projects this skill. Future sessions can start 
 
 ## Workflow
 
-1. Run `dab detect --json` and note `phase`, errors, warnings, `nextActions` and `agentActions`.
+1. Check the DAB version as required by Core rules, updating DAB first when it is behind or running `dab normalize` when the project's generated version is behind, then run `dab detect --json` and note `phase`, errors, warnings, `nextActions` and `agentActions`.
 2. When `agentActions` is present, prefer it over prose: execute command actions only when `mutating` is false or `requiresApproval` is false; use skill and edit actions as guidance; stop when `blocked` is set or approval is required.
-3. Make changes only in authored source. Read the relevant project rules and authoring skills first. Do not add governance paths such as `.agents/gates.yaml`, `.agents/**`, `.github/**`, `dab.yaml`, `.gitignore` or gate scripts to `change.ignore`; classify them in `change.paths` instead.
-4. Run the project tests and configured gates, then run `dab detect --strict`.
+3. Make changes only in authored source. Read the relevant project rules and authoring skills first. For Agent Notes, follow `.agents/notes/README.md`, `dab-decision-notes` and `dab-archive-agent-notes`; never hand-edit `archived/` or its manifest. Do not add governance paths such as `.agents/gates.yaml`, `.agents/**`, `.github/**`, `dab.yaml`, `.gitignore` or gate scripts to `change.ignore`; classify them in `change.paths` instead.
+4. Run the project tests and configured gates, run `dab notes verify` when Agent Notes are present or changed, then run `dab detect --strict`.
 5. When DAB reports drift, repair the authored source and run `dab normalize`; never patch `.claude/` directly. After the first approved adoption, routine normalize that only refreshes managed skills or documentation may proceed; stop when it would touch unmanaged or conflicting paths, change policy or gate configuration, or is not a routine skill/docs refresh.
 6. If a diagnostic cannot be traced to an authored source, stop and report its code, file and exact message. Do not suppress it or make a speculative policy change.
 7. Finish with a short evidence report: commands, exit codes, remaining warnings and any item that still needs a human decision.
@@ -93,8 +96,8 @@ After adoption, DAB installs and projects this skill. Future sessions can start 
 
 ## Verification
 
-- Run the project tests and configured gates, then `dab detect --strict`.
-- Confirm that every diagnostic is either resolved in authored source or reported with its code, file and message.
+- Run the project tests and configured gates, run `dab notes verify` when Agent Notes are present or changed, then run `dab detect --strict`.
+- Confirm that every diagnostic is either resolved in authored source or reported with its code, file and message. Confirm that `archived/` and `archived/manifest.json` were not hand-edited.
 - Confirm that `.claude/` was not hand-edited and that managed changes came from `dab normalize`.
 - Semantic correctness still needs a person or a separate review pass; this skill cannot prove meaning.
 
@@ -116,6 +119,7 @@ npx --yes @saydone/dab@0.2.3 detect --json
 npx --yes @saydone/dab@0.2.3 normalize --dry-run --json
 npx --yes @saydone/dab@0.2.3 normalize --json
 npx --yes @saydone/dab@0.2.3 detect --strict
+npx --yes @saydone/dab@0.2.3 notes verify --json
 ```
 
 Use `dab` directly when it is installed in the project toolchain. Read commands from `AGENTS.md` and the project manifest; do not invent flags or project-specific gates.

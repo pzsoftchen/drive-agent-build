@@ -104,9 +104,9 @@ npm 包名是 `@saydone/dab`；`npx dab` 会解析到另一个包。
 
 DAB 会安装受管的 `dab-self-governance` skill，让 coding agent 执行日常治理循环，developer 不需要记住具体命令。给 Agent 这条指令：
 
-> 使用 `npx @saydone/dab@0.2.3 detect --json`，并遵循本仓库的 `dab-self-governance` skill。首次采纳前用 `normalize --dry-run --json` 预览，并在策略、baseline、破坏性操作或 publish/merge 变更前停下来等待审批。
+> 使用 `npx @saydone/dab@0.2.3 detect --json`，并遵循本仓库的 `dab-self-governance` skill。先检测 DAB 版本：如果当前 DAB 落后于 `dab.yaml.generated.dabVersion` 或 `0.2.3`，先更新 DAB；如果项目的生成版本落后于当前 DAB，先用 `dab normalize` 更新项目。首次采纳前用 `normalize --dry-run --json` 预览，并在策略、baseline、破坏性操作或 publish/merge 变更前停下来等待审批。
 
-Agent 会运行 `detect`，在未初始化或 partial 项目上预览 `normalize`，在第一次产生写入的采纳前请求批准，然后用 `detect --strict` 验证。Developer 保留策略、baseline 验收和外部操作职责。参见 [Agent 自我治理](docs/user/agent-governance.zh.md)。
+Agent 会先检测 DAB 版本，在 DAB 或项目版本落后时先完成更新，然后运行 `detect`，在未初始化或 partial 项目上预览 `normalize`，在第一次产生写入的采纳前请求批准，然后用 `detect --strict` 验证。Developer 保留策略、baseline 验收和外部操作职责。参见 [Agent 自我治理](docs/user/agent-governance.zh.md)。
 
 ## 升级 DAB
 

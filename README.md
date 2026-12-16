@@ -104,9 +104,9 @@ The npm package is `@saydone/dab`; `npx dab` resolves to a different package.
 
 DAB installs a managed `dab-self-governance` skill so a coding agent can run the routine governance loop without the developer remembering command details. Give the agent this instruction:
 
-> Use `npx @saydone/dab@0.2.3 detect --json` and follow the `dab-self-governance` skill for this repository. Preview the first adoption with `normalize --dry-run --json` and stop for approval before any policy, baseline, destructive or publish/merge change.
+> Use `npx @saydone/dab@0.2.3 detect --json` and follow the `dab-self-governance` skill for this repository. First check the DAB version: if the available DAB is older than `dab.yaml.generated.dabVersion` or `0.2.3`, update DAB first; if the project's generated version is older than the available DAB, update the project first with `dab normalize`. Preview the first adoption with `normalize --dry-run --json` and stop for approval before any policy, baseline, destructive or publish/merge change.
 
-The agent runs `detect`, previews `normalize` on an uninitialized or partial project, asks for approval before the first mutating adoption, and then verifies with `detect --strict`. The developer keeps policy, baseline acceptance and external actions. See [Agent self-governance](docs/user/agent-governance.md).
+The agent first checks the DAB version and updates DAB or the project if either is behind, then runs `detect`, previews `normalize` on an uninitialized or partial project, asks for approval before the first mutating adoption, and then verifies with `detect --strict`. The developer keeps policy, baseline acceptance and external actions. See [Agent self-governance](docs/user/agent-governance.md).
 
 ## Upgrading DAB
 

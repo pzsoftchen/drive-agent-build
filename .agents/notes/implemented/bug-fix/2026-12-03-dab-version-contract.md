@@ -14,7 +14,7 @@ A real-project pilot generated DAB artifacts with a locally linked 0.2.1 binary 
 - `dab detect` reports a missing version, an older running DAB, or a newer running DAB. These are warnings in normal mode and failures under `--strict`.
 - `dab normalize` refuses to downgrade when the running DAB is older than the recorded version; a newer DAB is allowed to upgrade generated artifacts, and a stale gate snapshot is refreshed rather than treated as a separate conflict.
 - Generated `scripts/dab-check.mjs` resolves `DAB_BIN`, then project-local `node_modules/.bin/dab`, then a version-pinned `npx --no-install @saydone/dab@<generated.dabVersion>`. It never uses a bare `dab` from `PATH`, never installs from the network, and reports a missing or mismatched binary version as `CONFIG`.
-- The self-governance skill and user documentation use a fixed DAB version or `DAB_BIN`; unpinned `npx` is not a supported CI or skill instruction.
+- The self-governance skill and user documentation use a fixed DAB version or `DAB_BIN`; the instruction checks the available DAB version first and updates DAB when it is behind `dab.yaml.generated.dabVersion` or the pinned version. Unpinned `npx` is not a supported CI or skill instruction.
 - The gate snapshot's `generated.dabVersion` remains a generated artifact version. The manifest version is authoritative; a stale snapshot is normalized, not rejected.
 
 ## Alternatives considered

@@ -52,6 +52,22 @@ describe('loadAuthoringSkillTemplate', () => {
     expect(text).toContain('.claude/');
     expect(text).toContain('evals/baselines');
   });
+
+  it('points self-governance at Agent Notes lifecycle skills and frozen archive', async () => {
+    const text = await loadAuthoringSkillTemplate('dab-self-governance');
+    expect(text).toContain('dab-decision-notes');
+    expect(text).toContain('dab-archive-agent-notes');
+    expect(text).toContain('dab notes verify');
+    expect(text).toContain('dab notes archive');
+    expect(text).toContain('archived/');
+  });
+
+  it('requires the self-governance skill to check and update DAB versions first', async () => {
+    const text = await loadAuthoringSkillTemplate('dab-self-governance');
+    expect(text).toContain('Check the DAB version before running the workflow');
+    expect(text).toContain('dab.yaml.generated.dabVersion');
+    expect(text).toContain('update DAB first');
+  });
 });
 
 describe('renderAuthoringSkill', () => {

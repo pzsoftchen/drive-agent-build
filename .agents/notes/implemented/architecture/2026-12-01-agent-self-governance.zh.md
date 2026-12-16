@@ -14,6 +14,7 @@ DAB 要求 developer 记住 detect、normalize 和 gate 检查的命令细节。
 - Bootstrap 留在 DAB 外部：developer 给 Agent 一条指令，要求运行 `npx @saydone/dab detect --json` 并遵循 skill。
 - 日常流程定义为 detect、预览 normalize、首次采纳请求批准、应用 normalize，然后运行项目测试和 `detect --strict`。
 - 明确 authored/generated 边界：编辑 `AGENTS.md` 和 `.agents/`，绝不修改生成的 `.claude/`。
+- 将 Agent Notes 纳入治理工作流：活跃记录使用 `dab-decision-notes`，冻结归档使用 `dab-archive-agent-notes` 和 `dab notes archive`，校验使用 `dab notes verify`。
 - 保留人工审批边界：首次采纳、策略变更、破坏性操作、baseline、任务验收、发布、合并和 secrets。
 - `agentActions` 是新增到 `dab detect --json` 的结构化视图，包含 `command`、`skill`/`edit`/`manual` 类型、`mutating`、`requiresApproval` 和可选的 `blocked`；保留人类可读的 `nextActions`。
 - 不新增 CLI 命令。

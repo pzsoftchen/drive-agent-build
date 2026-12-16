@@ -8,15 +8,16 @@ DAB ships a managed `dab-self-governance` skill so a coding agent can install, r
 
 For an existing project, give the agent one instruction:
 
-> Use `npx @saydone/dab@0.2.3 detect --json` and follow the `dab-self-governance` skill for this repository. Preview the first adoption with `normalize --dry-run --json` and stop for approval before any policy, baseline, destructive or publish/merge change.
+> Use `npx @saydone/dab@0.2.3 detect --json` and follow the `dab-self-governance` skill for this repository. First check the DAB version: if the available DAB is older than `dab.yaml.generated.dabVersion` or `0.2.3`, update DAB first; if the project's generated version is older than the available DAB, update the project first with `dab normalize`. Preview the first adoption with `normalize --dry-run --json` and stop for approval before any policy, baseline, destructive or publish/merge change.
 
 The agent then follows this flow:
 
-1. Run `npx @saydone/dab@0.2.3 detect --json` and read `phase`, `checklist`, `nextActions` and `agentActions`.
-2. When the phase is `uninitialized` or `partial`, preview adoption with `npx @saydone/dab@0.2.3 normalize --dry-run --json`.
-3. Summarize created, imported, updated, skipped and backed-up paths and every conflict.
-4. Ask the developer to approve the first mutating adoption.
-5. Apply it with `npx @saydone/dab@0.2.3 normalize --json` and verify with `npx @saydone/dab@0.2.3 detect --strict`.
+1. Check the DAB version against `dab.yaml.generated.dabVersion` and the pinned `0.2.3`; update DAB first if it is behind, or update the project with `dab normalize` under the approval rules if the generated version is behind.
+2. Run `npx @saydone/dab@0.2.3 detect --json` and read `phase`, `checklist`, `nextActions` and `agentActions`.
+3. When the phase is `uninitialized` or `partial`, preview adoption with `npx @saydone/dab@0.2.3 normalize --dry-run --json`.
+4. Summarize created, imported, updated, skipped and backed-up paths and every conflict.
+5. Ask the developer to approve the first mutating adoption.
+6. Apply it with `npx @saydone/dab@0.2.3 normalize --json` and verify with `npx @saydone/dab@0.2.3 detect --strict`.
 
 After the first approved adoption, routine normalize that only refreshes managed skills or documentation can run without a new approval. Other managed artifacts, policy or gate changes still require approval. Stop when normalize would touch unmanaged or conflicting paths.
 
@@ -26,9 +27,12 @@ After adoption, DAB installs and projects the `dab-self-governance` skill, so la
 
 ## Agent workflow
 
+- Check the DAB version before `detect`: if the available DAB is older than `dab.yaml.generated.dabVersion` or the pinned `0.2.3`, update DAB first; if the project's generated version is older, update it with `dab normalize` under the approval rules.
 - Run `dab detect --json` before mutating anything; it is read-only and reports the current phase, `nextActions` and structured `agentActions` with `command`, `mutating`, `requiresApproval` and optional `blocked` metadata.
 - Edit `AGENTS.md` and `.agents/`; never hand-edit generated `.claude/`.
 - Repair drift by changing authored source and running `dab normalize`, never by patching generated output.
+- Maintain durable decisions under `.agents/notes/{lifecycle}/{class}/` with the notes guide and `dab-decision-notes`; never edit `archived/` or `archived/manifest.json`. Use `dab-archive-agent-notes` and `dab notes archive` for archival, and run `dab notes verify` after note changes.
+- When the `superpowers` plugin is installed and enabled, use its brainstorming, plan-writing, execution, TDD and review workflow for non-trivial work; DAB remains the source of truth for authored configuration, gates, Agent Notes and archive.
 - Run the project tests, configured gates and `dab detect --strict` before handoff.
 - Report commands, exit codes, diagnostics and remaining warnings. A passing command is evidence; a summary is not.
 - Stop and report a diagnostic that cannot be traced to authored source. Do not suppress it or make a speculative policy change.
