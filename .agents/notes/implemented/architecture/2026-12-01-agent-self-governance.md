@@ -14,6 +14,7 @@ DAB required the developer to remember command details for detect, normalize and
 - Keep the bootstrap outside DAB: the developer gives the agent one instruction to run `npx @saydone/dab detect --json` and follow the skill.
 - Define the routine workflow as detect, preview normalize, request approval for first adoption, apply normalize, then run project tests and `detect --strict`.
 - State the authored/generated boundary: edit `AGENTS.md` and `.agents/`, never generated `.claude/`.
+- Keep Agent Notes inside the governance workflow: use `dab-decision-notes` for active notes, `dab-archive-agent-notes` and `dab notes archive` for frozen archives, and `dab notes verify` for validation.
 - Keep human approval boundaries for first adoption, policy changes, destructive operations, baselines, task acceptance, publishing, merging and secrets.
 - Add structured `agentActions` to `dab detect --json` with `command`, `skill`/`edit`/`manual` kinds, `mutating`, `requiresApproval` and optional `blocked`; keep human `nextActions` unchanged.
 - Do not add a new CLI command.

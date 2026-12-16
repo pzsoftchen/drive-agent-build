@@ -14,7 +14,7 @@ Status: implemented
 - `dab detect` 报告缺失版本、运行版本更旧或运行版本更新。普通模式是 warning，`--strict` 下失败。
 - `dab normalize` 在运行 DAB 比记录版本更旧时拒绝降级；更新的 DAB 允许升级生成物，过期的 gate snapshot 由 normalize 刷新，不当作独立冲突。
 - 生成的 `scripts/dab-check.mjs` 依次解析 `DAB_BIN`、项目本地 `node_modules/.bin/dab`、固定版本的 `npx --no-install @saydone/dab@<generated.dabVersion>`。它不使用裸 `dab`（位于 `PATH`），不从网络安装，缺失或版本不匹配时报告 `CONFIG`。
-- self-governance skill 和用户文档使用固定 DAB 版本或 `DAB_BIN`；无版本 `npx` 不再是受支持的 CI 或 skill 指令。
+- self-governance skill 和用户文档使用固定 DAB 版本或 `DAB_BIN`；指令会先检测可用 DAB 版本，在落后于 `dab.yaml.generated.dabVersion` 或固定版本时先更新 DAB。无版本 `npx` 不再是受支持的 CI 或 skill 指令。
 - gate snapshot 的 `generated.dabVersion` 仍是生成物版本。manifest 版本是权威；过期 snapshot 由 normalize 修复，而不是拒绝。
 
 ## Alternatives considered
