@@ -2,7 +2,7 @@
 name: dab-archive-agent-notes
 description: Use when checking, archiving or freezing an Agent Note and its supersession links.
 ---
-<!-- dab-skill: dab-archive-agent-notes@0.2.3 sha256=40fc2c7bcf22be2cd445379ee8bc3e930ddf5e713f58e1073a3782f0457a7333 -->
+<!-- dab-skill: dab-archive-agent-notes@0.2.4 sha256=40fc2c7bcf22be2cd445379ee8bc3e930ddf5e713f58e1073a3782f0457a7333 -->
 # Archive Agent Notes
 
 ## When to use

@@ -7,8 +7,8 @@
 ## 安装
 
 ```bash
-npx @saydone/dab@0.2.3 --version
-npx @saydone/dab@0.2.3 init /path/to/project
+npx @saydone/dab@0.2.4 --version
+npx @saydone/dab@0.2.4 init /path/to/project
 ```
 
 或者全局安装后使用 `dab`：
@@ -173,18 +173,18 @@ Agents
   [OK] reviewer
 
 Skills
-  [OK] dab-doc-writing (version 0.2.3)
-  [OK] dab-architecture-writing (version 0.2.3)
-  [OK] dab-decision-notes (version 0.2.3)
-  [OK] dab-agents-writing (version 0.2.3)
-  [OK] dab-self-governance (version 0.2.3)
+  [OK] dab-doc-writing (version 0.2.4)
+  [OK] dab-architecture-writing (version 0.2.4)
+  [OK] dab-decision-notes (version 0.2.4)
+  [OK] dab-agents-writing (version 0.2.4)
+  [OK] dab-self-governance (version 0.2.4)
   [OK] doc-sync
   [OK] feature-delivery
 
 Verification
   [OK] .agents/gates.yaml (version 1)
-  [OK] scripts/dab-check.mjs (version 0.2.3)
-  [OK] scripts/dab-gates.json (version 0.2.3)
+  [OK] scripts/dab-check.mjs (version 0.2.4)
+  [OK] scripts/dab-gates.json (version 0.2.4)
   [OK] code.test (npm test)
   [OK] code.typecheck (npm run typecheck)
   [OK] change (advisory; tests,docs; base origin/main)

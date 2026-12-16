@@ -8,16 +8,16 @@ DAB 提供受管的 `dab-self-governance` skill，让 coding agent 可以安装�
 
 对已有项目，只需给 Agent 一条指令：
 
-> 使用 `npx @saydone/dab@0.2.3 detect --json`，并遵循本仓库的 `dab-self-governance` skill。先检测 DAB 版本：如果当前 DAB 落后于 `dab.yaml.generated.dabVersion` 或 `0.2.3`，先更新 DAB；如果项目的生成版本落后于当前 DAB，先用 `dab normalize` 更新项目。首次采纳前用 `normalize --dry-run --json` 预览，并在策略、baseline、破坏性操作或 publish/merge 变更前停下来等待审批。
+> 使用 `npx @saydone/dab@0.2.4 detect --json`，并遵循本仓库的 `dab-self-governance` skill。先检测 DAB 版本：如果当前 DAB 落后于 `dab.yaml.generated.dabVersion` 或 `0.2.4`，先更新 DAB；如果项目的生成版本落后于当前 DAB，先用 `dab normalize` 更新项目。首次采纳前用 `normalize --dry-run --json` 预览，并在策略、baseline、破坏性操作或 publish/merge 变更前停下来等待审批。
 
 Agent 随后执行：
 
-1. 对照 `dab.yaml.generated.dabVersion` 和固定版本 `0.2.3` 检测 DAB 版本；如果 DAB 落后先更新 DAB，如果生成版本落后则按审批规则用 `dab normalize` 更新项目。
-2. 运行 `npx @saydone/dab@0.2.3 detect --json`，读取 `phase`、`checklist`、`nextActions` 和 `agentActions`。
-3. 当 phase 为 `uninitialized` 或 `partial` 时，用 `npx @saydone/dab@0.2.3 normalize --dry-run --json` 预览采纳。
+1. 对照 `dab.yaml.generated.dabVersion` 和固定版本 `0.2.4` 检测 DAB 版本；如果 DAB 落后先更新 DAB，如果生成版本落后则按审批规则用 `dab normalize` 更新项目。
+2. 运行 `npx @saydone/dab@0.2.4 detect --json`，读取 `phase`、`checklist`、`nextActions` 和 `agentActions`。
+3. 当 phase 为 `uninitialized` 或 `partial` 时，用 `npx @saydone/dab@0.2.4 normalize --dry-run --json` 预览采纳。
 4. 汇总 created、imported、updated、skipped、backed-up 路径以及所有冲突。
 5. 请 developer 批准第一次会产生写入的采纳。
-6. 用 `npx @saydone/dab@0.2.3 normalize --json` 应用，再用 `npx @saydone/dab@0.2.3 detect --strict` 验证。
+6. 用 `npx @saydone/dab@0.2.4 normalize --json` 应用，再用 `npx @saydone/dab@0.2.4 detect --strict` 验证。
 
 首次采纳获批后，只刷新受管 skills 或 documentation 的日常 normalize 可以继续执行，无需再次批准；其他受管产物、策略或 gate 变更仍需要审批。若会触碰未管理/冲突路径，必须停下来。
 
@@ -27,7 +27,7 @@ Agent 随后执行：
 
 ## Agent 工作流
 
-- 在 `detect` 前检测 DAB 版本：如果当前 DAB 落后于 `dab.yaml.generated.dabVersion` 或固定版本 `0.2.3`，先更新 DAB；如果项目的生成版本落后，则按审批规则用 `dab normalize` 更新。
+- 在 `detect` 前检测 DAB 版本：如果当前 DAB 落后于 `dab.yaml.generated.dabVersion` 或固定版本 `0.2.4`，先更新 DAB；如果项目的生成版本落后，则按审批规则用 `dab normalize` 更新。
 - 修改前运行 `dab detect --json`；它是只读命令，报告当前 phase、`nextActions` 和结构化 `agentActions`，包含 `command`、`mutating`、`requiresApproval` 和可选的 `blocked` 元数据。
 - 只修改 `AGENTS.md` 和 `.agents/`；绝不手改生成的 `.claude/`。
 - 漂移通过修改 authored source 并运行 `dab normalize` 修复，不能直接修改生成输出。

@@ -22,7 +22,7 @@ DAB keeps authored configuration in `AGENTS.md` and `.agents/`, projects it into
 ## Core rules
 
 - Edit `AGENTS.md` and `.agents/`; never hand-edit generated `.claude/`.
-- Check the DAB version before running the workflow. Compare the available DAB version with `dab.yaml.generated.dabVersion` (when present) and the pinned version in this skill. If the available DAB is older than either, update DAB first with the package manager that owns the installation (or use the pinned `npx --yes @saydone/dab@0.2.3 ...` when DAB is not installed), then recheck; never continue with an older binary. If the available DAB is newer than `dab.yaml.generated.dabVersion`, run `dab normalize` to upgrade the project's generated artifacts under the approval rules before relying on `detect --strict`.
+- Check the DAB version before running the workflow. Compare the available DAB version with `dab.yaml.generated.dabVersion` (when present) and the pinned version in this skill. If the available DAB is older than either, update DAB first with the package manager that owns the installation (or use the pinned `npx --yes @saydone/dab@0.2.4 ...` when DAB is not installed), then recheck; never continue with an older binary. If the available DAB is newer than `dab.yaml.generated.dabVersion`, run `dab normalize` to upgrade the project's generated artifacts under the approval rules before relying on `detect --strict`.
 - Run `dab detect` before mutating anything. It is the read-only source of truth for the current phase and next actions.
 - Use `dab normalize` to project authored source and repair managed files. Do not imitate its output by editing generated files.
 - Maintain durable decisions under `.agents/notes/{lifecycle}/{class}/` with `.agents/notes/README.md` and `dab-decision-notes`. Treat `archived/` and `archived/manifest.json` as frozen: use `dab-archive-agent-notes` and `dab notes archive` for archival, never edit, move or delete archived files, and run `dab notes verify` after Agent Note changes. `dab normalize` refreshes unmodified managed notes guides but never archives or edits archived notes.
@@ -36,26 +36,26 @@ DAB keeps authored configuration in `AGENTS.md` and `.agents/`, projects it into
 
 Use this flow when DAB is not initialized or the project is only partially adopted.
 
-1. Work from the repository root. Check the DAB version with `dab --version` (or the pinned `npx --yes @saydone/dab@0.2.3 --version`); prefer the project `DAB_BIN` or toolchain binary when available and never use an unpinned `npx @saydone/dab`. If the available DAB is older than `dab.yaml.generated.dabVersion` or the pinned version, update DAB first and recheck; if `dab.yaml.generated.dabVersion` is older than the available DAB, run `dab normalize` to upgrade generated artifacts. When DAB is not installed, use the pinned `npx --yes @saydone/dab@0.2.3 ...`.
+1. Work from the repository root. Check the DAB version with `dab --version` (or the pinned `npx --yes @saydone/dab@0.2.4 --version`); prefer the project `DAB_BIN` or toolchain binary when available and never use an unpinned `npx @saydone/dab`. If the available DAB is older than `dab.yaml.generated.dabVersion` or the pinned version, update DAB first and recheck; if `dab.yaml.generated.dabVersion` is older than the available DAB, run `dab normalize` to upgrade generated artifacts. When DAB is not installed, use the pinned `npx --yes @saydone/dab@0.2.4 ...`.
 2. Run:
 
    ```bash
-   npx --yes @saydone/dab@0.2.3 detect --json
+   npx --yes @saydone/dab@0.2.4 detect --json
    ```
 
 3. Read `phase`, `checklist`, `nextActions`, `agentActions` and diagnostics. Do not assume `normalize` is safe just because it is idempotent.
 4. For an existing project with `phase` `uninitialized` or `partial`, preview adoption:
 
    ```bash
-   npx --yes @saydone/dab@0.2.3 normalize --dry-run --json
+   npx --yes @saydone/dab@0.2.4 normalize --dry-run --json
    ```
 
    Summarize created, imported, updated, skipped and backed-up paths plus every conflict. Ask the developer to approve the first mutating adoption.
 5. After approval, apply it and verify:
 
    ```bash
-   npx --yes @saydone/dab@0.2.3 normalize --json
-   npx --yes @saydone/dab@0.2.3 detect --strict
+   npx --yes @saydone/dab@0.2.4 normalize --json
+   npx --yes @saydone/dab@0.2.4 detect --strict
    ```
 
 6. For a new empty project, ask whether the developer wants the full `dab init` profile. Do not guess between `init` and `normalize`.
@@ -90,7 +90,7 @@ After adoption, DAB installs and projects this skill. Future sessions can start 
 
 - Read commands from root `AGENTS.md`, `docs/AGENTS.md` or the `scripts` field in `package.json`.
 - Use the package manager and gate commands the repository already uses. Do not invent project-specific commands.
-- Use the pinned `npx --yes @saydone/dab@0.2.3` only when DAB is not installed in the project toolchain; prefer `DAB_BIN` or `dab` when available.
+- Use the pinned `npx --yes @saydone/dab@0.2.4` only when DAB is not installed in the project toolchain; prefer `DAB_BIN` or `dab` when available.
 - Run only commands that exist. When a command is missing, report the gap instead of guessing.
 
 ## Verification
@@ -114,11 +114,11 @@ Stop before any of these actions unless the developer has explicitly authorized 
 ## Command reference
 
 ```bash
-npx --yes @saydone/dab@0.2.3 detect --json
-npx --yes @saydone/dab@0.2.3 normalize --dry-run --json
-npx --yes @saydone/dab@0.2.3 normalize --json
-npx --yes @saydone/dab@0.2.3 detect --strict
-npx --yes @saydone/dab@0.2.3 notes verify --json
+npx --yes @saydone/dab@0.2.4 detect --json
+npx --yes @saydone/dab@0.2.4 normalize --dry-run --json
+npx --yes @saydone/dab@0.2.4 normalize --json
+npx --yes @saydone/dab@0.2.4 detect --strict
+npx --yes @saydone/dab@0.2.4 notes verify --json
 ```
 
 Use `dab` directly when it is installed in the project toolchain. Read commands from `AGENTS.md` and the project manifest; do not invent flags or project-specific gates.

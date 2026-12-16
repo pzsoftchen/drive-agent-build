@@ -15,7 +15,7 @@ paths:
   agents: .agents
   claude: .claude
 generated:
-  dabVersion: 0.2.3
+  dabVersion: 0.2.4
   targets:
     - provider: claude-code
       settings:
@@ -43,37 +43,37 @@ generated:
           source: .agents/skills/dab-agents-writing
           target: .claude/skills/dab-agents-writing
           link: symlink
-          sourceSha256: b5ca02e1cc126642134e559a4fc6728c2c2ab6985f9afca351ae04b4d8f7145b
+          sourceSha256: 94dc9e2a6bc51c999a1a39d0eb1f6de3e0c73576ac3f365bd45989f11d4db21a
         - kind: skill
           name: dab-architecture-writing
           source: .agents/skills/dab-architecture-writing
           target: .claude/skills/dab-architecture-writing
           link: symlink
-          sourceSha256: 82f38ba64476da7becdc72b8de596912cd0e4f87d719e688830dc5068c16afe0
+          sourceSha256: f6325a0d0f0d3ffde07f9c4794f2670b16867bd2fa4a9967107dba4f3a366a9b
         - kind: skill
           name: dab-archive-agent-notes
           source: .agents/skills/dab-archive-agent-notes
           target: .claude/skills/dab-archive-agent-notes
           link: symlink
-          sourceSha256: 992a0e48ab97be398cc9fd4d8d4a493a13f4ec7c10c8c55fc2633bf3ebf1f83a
+          sourceSha256: b02350b7ad00254036b568604bd58ddb0a41b5299c2fd5fea85ba84e12c80b42
         - kind: skill
           name: dab-decision-notes
           source: .agents/skills/dab-decision-notes
           target: .claude/skills/dab-decision-notes
           link: symlink
-          sourceSha256: c9cf61491b456555a9195fb6773f7acb7acfc57c3931c5ff1c7d4cf0bab1876e
+          sourceSha256: 45b87b08ad411a3995f1d580c8d0731074e7823f08e33dc2bf4964064eeb3898
         - kind: skill
           name: dab-doc-writing
           source: .agents/skills/dab-doc-writing
           target: .claude/skills/dab-doc-writing
           link: symlink
-          sourceSha256: c117b00d295e21a9994dffb1a43799c72389bc6e704ff4901b3963f17cab9678
+          sourceSha256: c8db0df4515ff43e97a04b216a64e02eb4a0c67ae6c789dc651d8e362a1f6825
         - kind: skill
           name: dab-self-governance
           source: .agents/skills/dab-self-governance
           target: .claude/skills/dab-self-governance
           link: symlink
-          sourceSha256: 0cee462b48ff2962ecc425869557b1aceaa60e0ebd810573a529544a921f894d
+          sourceSha256: e31510a89f9f08891527cc95065f705fa1a34a1b75e15f72ae41636b30c1fb41
         - kind: skill
           name: doc-sync
           source: .agents/skills/doc-sync

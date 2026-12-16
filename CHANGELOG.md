@@ -2,6 +2,12 @@ English | [中文](CHANGELOG.zh.md)
 
 # Changelog
 
+## 0.2.4 — 2026-12-16
+
+- Add DAB version checks and update guidance to `dab-self-governance`: update DAB when the available version is behind the project's `dab.yaml.generated.dabVersion` or the pinned skill version, and normalize when generated artifacts are behind.
+- Align self-governance guidance with Agent Notes lifecycle, frozen archive, supersession validation and `dab-archive-agent-notes`, and document optional superpowers workflow coexistence.
+- Fix change-gate classification precedence so `.agents/notes/README.md`, `.agents/notes/AGENTS.md` and lifecycle guides classify as notes instead of generic docs globs, and regenerate the runner.
+
 ## 0.2.3 — 2026-12-16
 
 - Add the full project Agent Note lifecycle: `proposed`, `implemented`, `rejected` and frozen `archived/{class}` paths, with English/Chinese section aliases and reciprocal `Supersedes`/`Superseded by` metadata validation.

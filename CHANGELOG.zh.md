@@ -2,6 +2,12 @@
 
 # 变更日志
 
+## 0.2.4 — 2026-12-16
+
+- 为 `dab-self-governance` 增加 DAB 版本检测和更新指引：当前 DAB 落后于项目的 `dab.yaml.generated.dabVersion` 或 skill 固定版本时先更新 DAB，生成物落后时运行 normalize。
+- 将 self-governance 指引与 Agent Notes 生命周期、冻结归档、supersession 校验和 `dab-archive-agent-notes` 对齐，并记录可选的 superpowers 工作流共存方式。
+- 修复 change-gate 分类优先级，使 `.agents/notes/README.md`、`.agents/notes/AGENTS.md` 和 lifecycle 指南归类为 notes 而不是通用 docs glob，并重新生成 runner。
+
 ## 0.2.3 — 2026-12-16
 
 - 新增项目 Agent Note 完整生命周期：`proposed`、`implemented`、`rejected` 和冻结的 `archived/{class}` 路径，支持英文/中文章节别名和双向 `Supersedes`/`Superseded by` metadata 校验。
