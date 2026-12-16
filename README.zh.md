@@ -76,7 +76,7 @@ DAB 存在，是因为 Agent 能力和项目配置本身不会自动产生可靠
 
 ## 当前状态
 
-`0.2.1` 治理 patch 完成 0.2.0 的收尾，已于 2026-12-04 发布为 `v0.2.1`。`0.2.2` patch 新增项目 Agent Notes 脚手架、用于空 DAB 目录的 `.gitkeep` marker 和 `dab detect` note 校验；已于 2026-12-16 发布为 `v0.2.2`。`0.2.3` patch 新增完整 Agent Notes 生命周期、supersession/链接校验、冻结归档 manifest 和 `dab notes archive`；已于 2026-12-16 发布为 `v0.2.3`。任务证据记录器和 evaluator 保持不变：`dab run --record` 记录隔离的 harness 事件和独立验证，`dab eval` 将最新运行与提交的 baseline 比较，`dab-self-governance` 让 Agent 在人工审批边界内执行 detect、normalize 和 gate 循环。DAB 仓库的 `main` 现在需要 pull request 和 `verify` 检查。L3 evidence gate 仍待真实 harness 运行；DAB 不宣称 L3 已通过。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
+`0.2.1` 治理 patch 完成 0.2.0 的收尾，已于 2026-12-04 发布为 `v0.2.1`。`0.2.2` patch 新增项目 Agent Notes 脚手架、用于空 DAB 目录的 `.gitkeep` marker 和 `dab detect` note 校验；已于 2026-12-16 发布为 `v0.2.2`。`0.2.3` patch 新增完整 Agent Notes 生命周期、supersession/链接校验、冻结归档 manifest 和 `dab notes archive`；已于 2026-12-16 发布为 `v0.2.3`。`0.2.4` patch 强化 self-governance 的 DAB 版本检查与 Agent Notes 指引，并修复 change-gate notes/docs 优先级；已于 2026-12-16 发布为 `v0.2.4`。任务证据记录器和 evaluator 保持不变：`dab run --record` 记录隔离的 harness 事件和独立验证，`dab eval` 将最新运行与提交的 baseline 比较，`dab-self-governance` 让 Agent 在人工审批边界内执行 detect、normalize 和 gate 循环。DAB 仓库的 `main` 现在需要 pull request 和 `verify` 检查。L3 evidence gate 仍待真实 harness 运行；DAB 不宣称 L3 已通过。能力和里程碑状态见 [路线图](docs/roadmap.zh.md)。
 
 ## 快速开始
 
@@ -85,10 +85,10 @@ DAB 存在，是因为 Agent 能力和项目配置本身不会自动产生可靠
 无需安装，直接运行 CLI：
 
 ```bash
-npx @saydone/dab@0.2.3 init /path/to/project
+npx @saydone/dab@0.2.4 init /path/to/project
 cd /path/to/project
-npx @saydone/dab@0.2.3 normalize --dry-run
-npx @saydone/dab@0.2.3 detect
+npx @saydone/dab@0.2.4 normalize --dry-run
+npx @saydone/dab@0.2.4 detect
 ```
 
 全局安装后可使用更短的 `dab` 命令：
@@ -104,7 +104,7 @@ npm 包名是 `@saydone/dab`；`npx dab` 会解析到另一个包。
 
 DAB 会安装受管的 `dab-self-governance` skill，让 coding agent 执行日常治理循环，developer 不需要记住具体命令。给 Agent 这条指令：
 
-> 使用 `npx @saydone/dab@0.2.3 detect --json`，并遵循本仓库的 `dab-self-governance` skill。先检测 DAB 版本：如果当前 DAB 落后于 `dab.yaml.generated.dabVersion` 或 `0.2.3`，先更新 DAB；如果项目的生成版本落后于当前 DAB，先用 `dab normalize` 更新项目。首次采纳前用 `normalize --dry-run --json` 预览，并在策略、baseline、破坏性操作或 publish/merge 变更前停下来等待审批。
+> 使用 `npx @saydone/dab@0.2.4 detect --json`，并遵循本仓库的 `dab-self-governance` skill。先检测 DAB 版本：如果当前 DAB 落后于 `dab.yaml.generated.dabVersion` 或 `0.2.4`，先更新 DAB；如果项目的生成版本落后于当前 DAB，先用 `dab normalize` 更新项目。首次采纳前用 `normalize --dry-run --json` 预览，并在策略、baseline、破坏性操作或 publish/merge 变更前停下来等待审批。
 
 Agent 会先检测 DAB 版本，在 DAB 或项目版本落后时先完成更新，然后运行 `detect`，在未初始化或 partial 项目上预览 `normalize`，在第一次产生写入的采纳前请求批准，然后用 `detect --strict` 验证。Developer 保留策略、baseline 验收和外部操作职责。参见 [Agent 自我治理](docs/user/agent-governance.zh.md)。
 
@@ -113,7 +113,7 @@ Agent 会先检测 DAB 版本，在 DAB 或项目版本落后时先完成更新�
 DAB 不提供 `dab upgrade` 自更新命令。使用管理安装的包管理器升级，再刷新项目中的受管产物：
 
 ```bash
-npx @saydone/dab@0.2.3 --version
+npx @saydone/dab@0.2.4 --version
 npm install -g @saydone/dab@latest
 pnpm add -D @saydone/dab@latest
 ```

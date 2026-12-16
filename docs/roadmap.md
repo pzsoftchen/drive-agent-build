@@ -122,6 +122,14 @@ A status is a snapshot, not a gate. The evidence gate decides whether a layer is
 - Status: released as `v0.2.3` on 2026-12-16.
 - Release: [npm](https://www.npmjs.com/package/@saydone/dab) · [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.2.3)
 
+### v0.2.4 Self-governance and Change-gate Fixes
+
+- Advances: L2 support; no new agent runtime or task-evidence capability.
+- Add DAB version checks and update guidance to self-governance, and align it with Agent Notes lifecycle/archive workflows.
+- Fix change-gate notes-versus-docs precedence for Agent Notes guides and generated runner output.
+- Status: released as `v0.2.4` on 2026-12-16.
+- Release: [npm](https://www.npmjs.com/package/@saydone/dab) · [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.2.4)
+
 ### v0.3 DAD Hardening and Memory
 
 - Advances: L2 and L3 support.

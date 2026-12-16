@@ -2,7 +2,7 @@
 name: dab-decision-notes
 description: Use when recording a durable project decision, its alternatives, consequences, verification or supersession.
 ---
-<!-- dab-skill: dab-decision-notes@0.2.3 sha256=9fef554af93a263d569bd546ea191cfc6deb79ae79dd682a939051c5b3cb7e1a -->
+<!-- dab-skill: dab-decision-notes@0.2.4 sha256=9fef554af93a263d569bd546ea191cfc6deb79ae79dd682a939051c5b3cb7e1a -->
 # Decision notes
 
 ## When to use
