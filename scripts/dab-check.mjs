@@ -1,4 +1,4 @@
-// dab-gate-runner: 0.2.3 sha256=9a3d6fd1ccbc63f3bcfcf9d0b1c57ab9e0c2edf8ea13efc555584a0af161dbc4
+// dab-gate-runner: 0.2.3 sha256=ff3e63d48e063bd2ca74d23035b013562e14112cb52cb2f5fa9519a4a96bce30
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -613,10 +613,10 @@ function classifyChangePaths(paths, change) {
       changes.ignored.push(path);
     } else if (matchesAny(path, change.paths.tests)) {
       changes.tests.push(path);
-    } else if (matchesAny(path, change.paths.docs)) {
-      changes.docs.push(path);
     } else if (matchesAny(path, change.paths.notes)) {
       changes.notes.push(path);
+    } else if (matchesAny(path, change.paths.docs)) {
+      changes.docs.push(path);
     } else if (matchesAny(path, change.paths.code)) {
       changes.code.push(path);
     } else {
