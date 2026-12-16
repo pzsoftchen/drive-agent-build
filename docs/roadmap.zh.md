@@ -104,6 +104,15 @@ DAB 是长期方向。产品路线先走 DAD：先证明单个开发任务能够
 - 状态：已于 2026-12-04 发布 `v0.2.1`。
 - 发布：[npm](https://www.npmjs.com/package/@saydone/dab) · [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.2.1)
 
+### v0.2.2 项目 Agent Notes
+
+- 推进：L2 支持；不新增 agent runtime 或任务证据能力。
+- 新增项目 Agent Notes practice pack、lifecycle/class 指南文件和用于 DAB 规划空目录的 `.gitkeep` marker。
+- 在 `dab detect` 中校验项目 Agent Notes；flat 或格式错误的记录是错误，缺失指南由 `dab normalize` 修复。
+- 更新受管 `dab-decision-notes` skill 和生成文档模板。
+- 状态：已于 2026-12-16 发布 `v0.2.2`。
+- 发布：[npm](https://www.npmjs.com/package/@saydone/dab) · [GitHub Release](https://github.com/pzsoftchen/drive-agent-build/releases/tag/v0.2.2)
+
 ### v0.3 DAD 加固与记忆
 
 - 推进：L2 和 L3 的支持。
