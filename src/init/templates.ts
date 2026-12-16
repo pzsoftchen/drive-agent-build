@@ -53,6 +53,7 @@ export function renderAgentsMd(
 - \`AGENTS.md\` and \`.agents/\` are the only authored agent configuration.
 - \`.claude/\` is generated. Do not edit it by hand; run \`dab normalize\`.
 - Run \`dab detect\` before handing off configuration changes.
+- Record durable decisions under \`.agents/notes/{lifecycle}/{class}/\`; use the \`dab-decision-notes\` skill.
 `
     : `## DAB rules
 
@@ -62,6 +63,7 @@ export function renderAgentsMd(
 - Use the \`dab-agents-writing\` skill to initialize this file's project facts and real commands.
 - Use the \`dab-self-governance\` skill for DAB setup, drift repair and final gate checks.
 - Durable team knowledge lives in \`.agents/notes/\` and project docs; personal auto memory stays machine-local.
+- Record durable decisions under \`.agents/notes/{lifecycle}/{class}/\`; use the \`dab-decision-notes\` skill.
 - Read \`.agents/rules/testing.md\` and \`.agents/rules/generated-files.md\` before changing those areas.
 `;
   return `# ${scan.projectName}

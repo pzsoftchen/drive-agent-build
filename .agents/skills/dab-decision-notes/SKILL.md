@@ -2,24 +2,26 @@
 name: dab-decision-notes
 description: Use when recording a durable project decision, its alternatives, consequences, verification or supersession.
 ---
-<!-- dab-skill: dab-decision-notes@0.2.1 sha256=8fe97fb4bea69e2b9923c370ff4d0f20daa7e522b31b181473e2951a44cabb9f -->
+<!-- dab-skill: dab-decision-notes@0.2.2 sha256=b9a2339253ed453b167d4c4e185f335a6a47ac49e6c055ff6ac75c724d8a5cde -->
 # Decision notes
 
 ## When to use
 
 Use this skill to write or maintain an Agent Note for a durable, non-obvious decision.
 
-When to write: the choice affects future code, architecture, process or tooling, and the reasoning will not be obvious from the result. Do not write a note for routine edits, reversible local choices or facts that already have an owner document.
+When to write: the choice affects future code, architecture, process, tooling or a bug fix's compatibility decision, and the reasoning will not be obvious from the result. Do not write a note for routine mechanical edits, reversible local choices or facts that already have an owner document.
 
 ## Workflow
 
-1. Place one note per decision under the project's notes directory, following the note format the repository already uses.
-2. Choose a status: proposed for a decision under consideration, implemented for a decision in effect, rejected for an option that was considered and not adopted.
-3. Record Context, Decision, Alternatives, Consequences and Verification. Name each alternative that was seriously considered and explain why it lost.
-4. Consequences and Verification must be concrete. Verification names the tests, commands or manual checks that confirm the decision still holds.
-5. Supersession: when a new note replaces an older one, link the new note to the old and mark the old note as superseded by the new one. Do not rewrite the older decision's history.
-6. Do not archive, move or delete notes; supersession links preserve the history that later readers need.
-7. Verify the note against the code and the project commands below before handing it to review.
+1. Read `.agents/notes/README.md` when the project has one; follow it before this skill. Place every new note at `.agents/notes/{lifecycle}/{class}/YYYY-MM-DD-topic.md`.
+2. Choose the lifecycle: `proposed` for a proposal under review, `implemented` for a decision already shipped, `rejected` for an option that was considered and not adopted.
+3. Choose one class from the repository's closed set: `feature`, `bug-fix`, `simplification`, `architecture`, `process` or `testing`.
+4. Start with `# Agent Note: <title>`, a blank line and `Status: <lifecycle>`. Implemented notes require Problem, Decision, Alternatives considered and Consequences; Proposed notes require Problem, Proposal, Alternatives considered, Acceptance criteria and Risks; Rejected notes require Problem, Proposal, Alternatives considered and a reason on the status line. Use the headings shown in the project's notes README; English and Chinese headings are accepted.
+5. Record concrete alternatives and why each lost. Consequences and Verification must be concrete; Verification names the tests, commands or manual checks that confirm the decision still holds.
+6. Update the existing note when it already owns the decision instead of creating a duplicate. Keep `implemented/` notes current with shipped facts in the same change.
+7. Supersession: when a new note replaces an older one, link the new note to the old and mark the old note as superseded by the new one. Do not rewrite the older decision's history.
+8. Never edit, move or delete notes under `archived/`; they are frozen historical snapshots. Archive a complete implemented note only through a reviewed archive change and remove or repair inbound links.
+9. Verify the note against the code and the project commands below before handing it to review.
 
 ## Inputs
 
@@ -38,21 +40,21 @@ When to write: the choice affects future code, architecture, process or tooling,
 
 ## TODO rules
 
-- Use `TODO(owner): question` when a statement cannot be verified from code, tests, configuration or an executed command. Write the open question, not a guessed answer.
+- Use `TODO(owner): question` only when a project owner decision is genuinely needed and the repository cannot answer it; a missing build, lint or typecheck command is not automatically an owner question, so remove the command line when the repository shows no such command.
 - Name the question so the owner can answer it without re-reading this skill.
-- Replace the TODO with current-state prose and its evidence once the evidence exists.
-- Keep each TODO marker at the start of its line so the project's documentation checks can find it.
+- Replace a TODO with current-state prose and evidence once the evidence exists.
+- Keep each remaining TODO marker at the start of its line so the project checks can find it.
 - Do not delete a TODO just to make a check pass; answer it or leave it with the question.
 
 ## Project commands
 
-- Read commands from `AGENTS.md`, `docs/AGENTS.md`, or the `scripts` field in `package.json`; use the commands the project documents.
-- Use the package manager the repository already uses. Do not hardcode a package manager, test runner or documentation gate.
-- Run only commands that exist. When a command is missing, write `TODO(owner): question` instead of inventing one.
+- Read commands from `AGENTS.md`, `docs/AGENTS.md`, or the `scripts` field in `package.json`; use the package manager the repository already uses.
+- Do not hardcode a package manager, test runner or build system.
+- Run only commands that exist. If a command is missing and the project does not expect it, remove its line from the command list; do not invent it.
 
 ## Verification
 
-- Run the project commands discovered above, including the documentation gate or `dab detect` when the project defines them.
+- Run the project commands discovered above, including `dab detect` when the project defines it.
 - Confirm that every changed claim has evidence and that remaining TODOs are owner questions rather than missing guesses.
 - Confirm that links point to files that exist and that headings, lists, tables and fenced code stay structurally stable.
 - Semantic correctness still needs a review by a person or a review pass; this skill cannot prove meaning.

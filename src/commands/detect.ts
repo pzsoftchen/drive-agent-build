@@ -57,6 +57,7 @@ import {
   PRACTICE_NON_STRICT_WARNING_CODES,
 } from '../detect/practice.ts';
 import { checkAdoptionSourceTracking } from '../detect/adoption-source.ts';
+import { verifyProjectNotes } from '../detect/notes.ts';
 import { preflightProject, type PreflightResult } from '../detect/preflight.ts';
 import {
   inspectVerification,
@@ -263,6 +264,9 @@ function nextFromHint(hint: string | undefined): string | undefined {
   if (hint.includes('commit DAB authored source')) {
     return 'review and commit DAB authored source';
   }
+  if (hint.includes('dab-decision-notes')) {
+    return 'use dab-decision-notes';
+  }
   if (hint.includes('dab normalize')) {
     return 'dab normalize';
   }
@@ -390,7 +394,15 @@ async function inventoryEntries(
 
   const notes = `${relativePath(root, join(paths.agents, 'notes'))}/`;
   if (await exists(root, notes)) {
-    entries.push({ group: 'Notes', label: notes, status: 'ok' });
+    const notesFile = notes.slice(0, -1);
+    const hasNotesProblem = diagnostics.some((item) => (
+      item.severity !== 'info'
+      && item.file !== undefined
+      && (item.file === notesFile || item.file.startsWith(notes))
+    ));
+    if (!hasNotesProblem) {
+      entries.push({ group: 'Notes', label: notes, status: 'ok' });
+    }
   }
 
   if (paths.scope === 'project') {
@@ -644,6 +656,9 @@ export async function detectProject(options: DetectOptions): Promise<DetectResul
     DAB_VERSION,
   );
   diagnostics.push(...practice.diagnostics);
+  if (sourceRoot.scope === 'project') {
+    diagnostics.push(...await verifyProjectNotes(root));
+  }
 
   // The Verification group is project-only. It reads the gate config, runner
   // and snapshot through the shared gate plan; the plan is never applied, and

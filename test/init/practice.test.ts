@@ -490,9 +490,10 @@ describe('planAuthoredScaffold core pack', () => {
   it('plans full core files in parity with templateFiles', async () => {
     const input = await baseInput({ mode: 'full' });
     const plan = await planAuthoredScaffold(input);
-    expect(plan.files).toEqual(
-      templateFiles(input.scan, 'project', undefined, { profile: 'generic' }),
-    );
+    expect(plan.files).toEqual({
+      ...templateFiles(input.scan, 'project', undefined, { profile: 'generic' }),
+      '.agents/notes/.gitkeep': '',
+    });
     expect(plan.directories).toEqual(['.agents/notes']);
     expect(plan.skipped).toEqual([]);
     expect(plan.policySkipped).toEqual([]);
@@ -504,9 +505,10 @@ describe('planAuthoredScaffold core pack', () => {
   it('renders the resolved feature profile in full core files and manifest', async () => {
     const input = await baseInput({ mode: 'full', profile: 'feature' });
     const plan = await planAuthoredScaffold(input);
-    expect(plan.files).toEqual(
-      templateFiles(input.scan, 'project', undefined, { profile: 'feature' }),
-    );
+    expect(plan.files).toEqual({
+      ...templateFiles(input.scan, 'project', undefined, { profile: 'feature' }),
+      '.agents/notes/.gitkeep': '',
+    });
     expect(plan.files['dab.yaml']).toContain('profile: feature');
     expect(plan.manifest?.profile).toBe('feature');
   });
@@ -533,7 +535,13 @@ describe('planAuthoredScaffold core pack', () => {
     const input = await baseInput({ mode: 'adoption' });
     const plan = await planAuthoredScaffold(input);
     const minimal = minimalSourcePlan(input.scan, 'project');
-    expect(plan.files).toEqual(minimal.files);
+    expect(plan.files).toEqual({
+      ...minimal.files,
+      '.agents/agents/.gitkeep': '',
+      '.agents/notes/.gitkeep': '',
+      '.agents/rules/.gitkeep': '',
+      '.agents/skills/.gitkeep': '',
+    });
     expect(plan.directories).toEqual(minimal.directories);
     expect(plan.manifest).toEqual(minimal.manifest);
   });
@@ -542,7 +550,13 @@ describe('planAuthoredScaffold core pack', () => {
     const input = await baseInput({ mode: 'adoption', scope: 'global' });
     const plan = await planAuthoredScaffold(input);
     const minimal = minimalSourcePlan(input.scan, 'global');
-    expect(plan.files).toEqual(minimal.files);
+    expect(plan.files).toEqual({
+      ...minimal.files,
+      '.agents/agents/.gitkeep': '',
+      '.agents/notes/.gitkeep': '',
+      '.agents/rules/.gitkeep': '',
+      '.agents/skills/.gitkeep': '',
+    });
     expect(plan.files).toHaveProperty('.agents/dab.yaml');
     expect(plan.directories).toEqual(minimal.directories);
   });

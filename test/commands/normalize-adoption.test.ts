@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { NOTES_GUIDE_FILES } from '../../src/init/practice-notes.ts';
 import {
   chmod,
   lstat,
@@ -1070,7 +1071,8 @@ describe('normalize practice layer', () => {
     expect(result.ok).toBe(true);
     expect(result.practices?.policySkipped.sort())
       .toEqual(['docs/AGENTS.md', 'docs/architecture.md']);
-    expect(result.practices?.created).toEqual([]);
+    expect(result.practices?.created).toEqual(expect.arrayContaining([...NOTES_GUIDE_FILES]));
+    expect(result.practices?.created).not.toContain('docs/AGENTS.md');
     expect(result.practices?.skills.created).toHaveLength(AUTHORING_SKILL_NAMES.length);
     expect(result.diagnostics.some(
       (item) => item.code === 'practice.docs-bilingual-policy' && item.severity === 'warning',

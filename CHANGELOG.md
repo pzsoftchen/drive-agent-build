@@ -2,6 +2,13 @@ English | [中文](CHANGELOG.zh.md)
 
 # Changelog
 
+## 0.2.2 — 2026-12-16
+
+- Added a project Agent Notes practice pack. `dab init` and `dab normalize` now create `.agents/notes/README.md`, `AGENTS.md`, `implemented/AGENTS.md`, `archived/AGENTS.md` and the initial `implemented/{architecture,bug-fix,process}` directories; generated guides follow the project docs language.
+- Added `.gitkeep` markers for any DAB-planned directory that would otherwise be empty, so adoption and class directories survive a clean checkout.
+- Extended `dab detect` to validate project Agent Notes. Notes must live at `{lifecycle}/{class}/YYYY-MM-DD-topic.md` with a matching `Status:` and required sections (English or Chinese headings); flat or malformed notes are errors, missing guides report `practice.notes-missing` and `dab normalize` repairs them.
+- Updated the managed `dab-decision-notes` skill and generated documentation templates with lifecycle/class guidance and the frozen archive location.
+
 ## 0.2.1 — 2026-12-04
 
 - Completed the DAB repository governance wrap-up: `main` requires a pull request and the `verify` check, force pushes and deletions are disabled, and branch protection is documented as hosted configuration rather than generated output.

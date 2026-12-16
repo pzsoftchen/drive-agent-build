@@ -7,8 +7,8 @@
 ## 安装
 
 ```bash
-npx @saydone/dab@0.2.1 --version
-npx @saydone/dab@0.2.1 init /path/to/project
+npx @saydone/dab@0.2.2 --version
+npx @saydone/dab@0.2.2 init /path/to/project
 ```
 
 或者全局安装后使用 `dab`：
@@ -70,6 +70,7 @@ Global 布局：
 - 生成的 manifest 是 v2，包含 `scope`、`profile`、`docs.language`、`targets` 和 `instructions: symlink`。`--profile` 接受 `generic`（默认）或 `feature`；`feature` 是行为相同的兼容别名，且从不覆盖已有的 authored manifest。
 - `docs.language` 控制项目文档语言：`auto`（默认）、`en` 或 `zh`。`auto` 依次采样现有的 `docs/AGENTS.md`、`docs/architecture.md`、根 `AGENTS.md`、`README.md`、`package.json` description，然后读取 locale；没有任何信号时使用 `en`。Init 输出 `Language: <value> (source: <source>)`，JSON 追加 `language: { value, source }`。
 - Init 写入两个单语文件 `docs/AGENTS.md` 和 `docs/architecture.md`，不生成 `.zh.md` 或 `.i18n.yaml` 配对。`docs/AGENTS.md` 是 AGENTS 文件，继续豁免配对。已有文档永不被覆盖。
+- Init 按项目 docs 语言创建 `.agents/notes/README.md`、`AGENTS.md`、`implemented/AGENTS.md` 和 `archived/AGENTS.md`，以及初始 `implemented/{architecture,bug-fix,process}` 目录。记录使用 `{lifecycle}/{class}/YYYY-MM-DD-topic.md`；计划后仍为空的目录会得到 `.gitkeep` marker。
 - Init 安装 `dab-doc-writing`、`dab-architecture-writing`、`dab-decision-notes`、`dab-agents-writing` 和 `dab-self-governance` skills，位于 `.agents/skills/` 下。已存在的 skill 目录会保留，并报告为 skipped。每个安装文件都带 `<!-- dab-skill: <name>@<version> sha256=<hash> -->` 标记。当只有可导入的 `.claude/skills/dab-<name>` 目录存在时，init 跳过对应的 authoring 模板，以 `practice.skill-import-pending` 报告为 pending，并把 import 留给 `dab normalize`。非目录条目无法导入：init 跳过模板，以 warning pending 报告 `practice.skill-import-conflict`，且从不写入或替换物理条目。
 - Generic skeleton 不生成 `.agents/rules/docs-bilingual.md`；已有的 authored 规则会保留。当该规则存在时，缺失的 documentation targets 以 `practice.docs-bilingual-policy` 被 policy skip；已有 docs 作为 skipped 保留。在其他方面安全时，init 仍安装 authoring skills 并写入 target 输出。
 - JSON 输出包含 `root`（source root）和 `scopeRoot`（路径基准）；`created`、`skipped` 以及嵌套 normalize 路径都相对于 `scopeRoot`。
@@ -149,7 +150,7 @@ paths:
 dab detect [--strict] [--json]
 ```
 
-只读运行。它会在需要 manifest 之前解析 scope 和 adoption phase，因此未初始化或 partial scope 会返回 checklist，而不是 source-root 错误。随后它校验 scope、启用的 target adapter、Claude Code 版本、祖先指令文件、指令产物、投影、settings、策略、存在时的可选 hooks 和记忆、敏感信息、文档实践、AGENTS.md 大小和链接。
+只读运行。它会在需要 manifest 之前解析 scope 和 adoption phase，因此未初始化或 partial scope 会返回 checklist，而不是 source-root 错误。随后它校验 scope、启用的 target adapter、Claude Code 版本、祖先指令文件、指令产物、投影、settings、策略、存在时的可选 hooks 和记忆、敏感信息、文档实践、项目 Agent Note 格式、AGENTS.md 大小和链接。
 
 人类输出先打印 `dab detect`，再打印 `Scope`、`Root` 和 `Profile`，按 Instructions、Documentation、Agents、Skills、Verification、Rules、Policy、Hooks、Memory、Notes、Generated target 和 Safety 分组，然后打印 `score: <ok>/<total> (<percent>%)`，并为每个不同的下一步输出一行 `next:`。Instructions 组把根 `AGENTS.md` 的命令/TODO 标记报告为非 strict warning，next 为 `use dab-agents-writing`。project `.gitignore` 缺少或包含过期的 DAB managed block 时，会在 Generated target 中报告，next 为 `dab normalize`。下面的示例取自一个新的 generic project：先运行 `dab init`，再运行 `dab detect`，其中 root 替换为 `/path/to/project`。路径、版本和 score 取决于项目、已安装的 DAB 版本和机器本地的插件可用性。Hooks 和 Memory 只在项目存在可选的 `.agents/hooks/` 或 `.agents/memory/` 文件时出现，因此新项目不显示这两个组。
 
@@ -172,18 +173,18 @@ Agents
   [OK] reviewer
 
 Skills
-  [OK] dab-doc-writing (version 0.2.1)
-  [OK] dab-architecture-writing (version 0.2.1)
-  [OK] dab-decision-notes (version 0.2.1)
-  [OK] dab-agents-writing (version 0.2.1)
-  [OK] dab-self-governance (version 0.2.1)
+  [OK] dab-doc-writing (version 0.2.2)
+  [OK] dab-architecture-writing (version 0.2.2)
+  [OK] dab-decision-notes (version 0.2.2)
+  [OK] dab-agents-writing (version 0.2.2)
+  [OK] dab-self-governance (version 0.2.2)
   [OK] doc-sync
   [OK] feature-delivery
 
 Verification
   [OK] .agents/gates.yaml (version 1)
-  [OK] scripts/dab-check.mjs (version 0.2.1)
-  [OK] scripts/dab-gates.json (version 0.2.1)
+  [OK] scripts/dab-check.mjs (version 0.2.2)
+  [OK] scripts/dab-gates.json (version 0.2.2)
   [OK] code.test (npm test)
   [OK] code.typecheck (npm run typecheck)
   [OK] change (advisory; tests,docs; base origin/main)
@@ -223,6 +224,7 @@ next: use dab-architecture-writing
 - `phase` 为 `initialized` 表示 `dab.yaml` 可解析且 `.agents/` 存在；只有一个 marker 或 manifest 无效时为 `partial`；两者都不存在时为 `uninitialized`。
 - `Profile` 来自有效的 manifest；未初始化 scope，或没有有效 manifest 的 partial scope，显示 `not initialized`。
 - `Documentation` 组出现在所有 project phase，global scope 不显示。Preflight（未初始化和 partial scope）只检查存在性、policy skip、语言和路径状态；内容检查在已初始化 scope 运行。没有双语规则时，缺失的 docs 为 `[MISSING]`，next 为 `dab normalize`；存在规则时，它们是 `[WARN]` policy skip，next 为删除规则。在已初始化 scope 中，内部链接损坏为 `[ERROR]`；行首 `TODO:` 或 `TODO(owner):` 标记和空架构章节为 `[WARN]`，next 为 `use dab-doc-writing` 或 `use dab-architecture-writing`。每个条目的 detail 都包含 `Language: <value> (source: <source>)`。manifest 无效的 partial scope 仍显示该组，但不提供 `dab normalize` next action。
+- 在 project scope 中，`Notes` 组校验每条活跃记录。每条记录必须位于 `{lifecycle}/{class}/YYYY-MM-DD-topic.md`，带 `# Agent Note: <title>` 头部、匹配的 `Status:` 行和 `.agents/notes/README.md` 中对应 lifecycle 的章节；英文和中文标题都可接受。Flat 或格式错误的记录是 `[ERROR]`（`note.*`）。缺失的生成指南是 `[MISSING]`，带 `practice.notes-missing` 和 next `dab normalize`；`archived/` 冻结并被跳过。
 - `Skills` 组报告 `dab-doc-writing`、`dab-architecture-writing`、`dab-decision-notes`、`dab-agents-writing`、`dab-self-governance` 和推荐的 `superpowers` 插件。缺失 skill 为 `[MISSING]`，next 为 `dab normalize`；路径冲突为 `[ERROR]`，已存在但非法的 `SKILL.md` 由 source discovery 报告，不会被当作已保留。Preflight（未初始化和 partial scope）只报告存在性、policy skip、语言和路径状态。在已初始化 scope 中，当前 marker 为 `[OK]`；未修改的较旧版本为 `[WARN]`，next 为 `dab normalize` 并给出 `practice.skill-stale` warning；legacy marker 为 `[WARN]`，body 与模板一致时可迁移；较新或无法比较的版本、body 与 marker hash 不再匹配、缺失 marker 和指向其他 skill 的 marker 都为 `[WARN]` 并保留；路径或读取错误为 `[ERROR]`。Superpowers 在安装并启用时为 `[OK]`；缺失或禁用时为非 strict `[WARN]`，next 为 `claude plugin install superpowers@claude-plugins-official` 或 `claude plugin enable superpowers@claude-plugins-official`；plugin list 不可读时省略该行。
 - `Verification` 组是 project-only。它检查 `.agents/gates.yaml`、`scripts/dab-check.mjs`、`scripts/dab-gates.json`、命令接线和 CI 引用，不执行项目命令。它还会报告缺失的 generated DAB 版本（`config.dab-version-missing`）和运行/生成版本不匹配（`dab.version-older`/`dab.version-newer`）；这些是非 strict warning，而 `--strict` 会失败。缺失 config、runner 或快照，以及未修改但过期的产物会让 `--strict` 失败；无效配置和 `verification.command-missing` 是 error；被修改、无版本和较新的产物、`verification.commands-empty` 以及 `verification.ci-missing` 保持非 strict。引用 DAB 但没有 push/pull_request/merge_group trigger 的 GitHub workflow 会报告 strict-fatal 的 `verification.ci-manual-only`；DAB workflow 的 YAML 无法解析时报告 `verification.ci-unparseable`。`change` 行报告配置的 mode、checks 和 base，缺失时报告 `SKIP`；detect 从不运行 `git diff`。
 - Project detect 还会检查 authored DAB source（AGENTS.md、dab.yaml、.gitignore、docs practice 文件、.agents/** 和 DAB 相关 workflow）是否被 git 跟踪。未跟踪或被 ignore 的 source 会聚合为一条 `adoption.source-untracked` 诊断，带 structured paths 和 review/commit source 的 next action；非 git 项目报告 `adoption.git-unavailable` info。该 warning 会让 `--strict` 失败，因为干净的 CI checkout 看不到这些 source。AGENTS.md 链接到生成的 `.claude/` 路径时报告 `instructions.generated-reference` warning（非 strict），并提示使用 `.agents/` source。
@@ -248,8 +250,8 @@ dab normalize [--dry-run] [--fix] [--json]
 
 - Project normalize 创建缺失的门禁产物，更新未修改的较旧 runner 或过期快照，并保留被修改、无版本或较新的生成文件且产生 warning。它把运行中的 DAB 版本写入 `dab.yaml.generated.dabVersion`；当运行中的 DAB 更旧时拒绝降级生成物。在 uninitialized/partial adoption 中，dry-run 和 apply 都会预检已有的未管理 `.claude/settings.json`。Minimal adoption 使用不引用 full-profile rules/skills 的 AGENTS 模板。无效门禁配置会阻止所有写入。见[项目门禁](gates.zh.md)。
 
-- Adoption 在 source-root 解析前运行。未初始化或 partial 的 project 会获得缺失的最小 authored source：`AGENTS.md`、`dab.yaml`、`.agents/policies/project.yaml` 和 `.agents/adapters/claude-code.yaml`，以及空的 `.agents/agents`、`.agents/skills`、`.agents/rules` 和 `.agents/notes` 目录。Hooks 和共享记忆是可选能力，不会被采用。已有 hooks 由 `init`、`normalize` 和 `detect` 校验并在适用时编译；已有记忆文件由 `init` 和 `normalize` 保留，并由 `init` 和 `detect` 校验。Global scope 使用 `.agents/AGENTS.md` 和 `.agents/dab.yaml`（位于 `$HOME`）以及相同的 source 子目录。它从不创建 profile 的默认 agents 或 core skills；命名空间的 `dab-*` authoring skills 是例外。full profile skeleton 请使用 `dab init`。
-- Normalize 在 project scope 补齐缺失的 practice artifacts。未初始化或 partial project 的 adoption 包含 documentation 和 authoring packs；已初始化 project 的 convergence 只补缺失的 docs 和 `dab-*` skills。脚手架从不覆盖已有 docs 或 skill 目录，`--fix` 也从不替换或备份 authored practice 路径；仅有的受管重写是未修改的较旧 `SKILL.md` 和逐字节一致的 legacy `SKILL.md` marker 迁移。
+- Adoption 在 source-root 解析前运行。未初始化或 partial 的 project 会获得缺失的最小 authored source：`AGENTS.md`、`dab.yaml`、`.agents/policies/project.yaml` 和 `.agents/adapters/claude-code.yaml`，以及生成的 documentation 和 notes 指南、初始 notes class 目录、authoring skills，以及用于空目录 `.gitkeep` marker（例如 `.agents/agents` 和 `.agents/rules`）。Hooks 和共享记忆是可选能力，不会被采用。已有 hooks 由 `init`、`normalize` 和 `detect` 校验并在适用时编译；已有记忆文件由 `init` 和 `normalize` 保留，并由 `init` 和 `detect` 校验。Global scope 使用 `.agents/AGENTS.md` 和 `.agents/dab.yaml`（位于 `$HOME`）以及相同的 source 子目录。它从不创建 profile 的默认 agents 或 core skills；命名空间的 `dab-*` authoring skills 是例外。full profile skeleton 请使用 `dab init`。
+- Normalize 在 project scope 补齐缺失的 practice artifacts。未初始化或 partial project 的 adoption 包含 documentation、notes 和 authoring packs；已初始化 project 的 convergence 只补缺失的 docs、notes 指南/class 目录和 `dab-*` skills。任何计划后仍为空的目录会得到 `.gitkeep` marker。脚手架从不覆盖已有 docs 或 skill 目录，`--fix` 也从不替换或备份 authored practice 路径；仅有的受管重写是未修改的较旧 `SKILL.md` 和逐字节一致的 legacy `SKILL.md` marker 迁移。
 - 当 `.agents/rules/docs-bilingual.md` 存在时，缺失的 documentation targets 以 `practice.docs-bilingual-policy` 被 policy skip；已有 docs 作为 skipped 保留，规则本身保留。Authoring skills 仍会安装，target 写入继续。
 - 阻断性的 source 或 practice 错误（`.agents` source parent 处的普通文件、悬空链接、访问拒绝或符号链接循环，逃逸链接或不可读路径）会阻止所有写入，包括 `.claude`。Practice 写入发生在 target planning 之前，因此新 skill 会在同一次运行中被投影；后续 target 失败会保留幂等的 practice 文件，重跑是安全的。
 - 已安装的 `dab-*` skills 是带 `<!-- dab-skill: <name>@<version> sha256=<hash> -->` 标记的 authored 副本；hash 覆盖移除 marker 行后的 UTF-8 body。Normalize 会创建缺失 skill，更新 marker 版本严格早于已安装 DAB 版本且未修改的副本，并在无 hash 的 legacy marker 去掉后 body 与当前模板逐字节一致时迁移该 marker。它会保留并警告已修改 body（`practice.skill-modified`）、较新或无法比较的版本（`practice.skill-newer`）、不同的 legacy body（`practice.skill-legacy`）、缺失 marker（`practice.skill-unversioned`）和指向其他 skill 的 marker（`practice.skill-marker-mismatch`）。仅有 CRLF 换行差异的 legacy body 会保留，因为比较是逐字节的。受管更新不创建 `.dab/backups/`；已修改文件绝不会被覆盖或备份。`dab init` 只安装缺失 skills。

@@ -9,6 +9,7 @@ import {
 } from '../init/docs-language.ts';
 import { AUTHORING_SKILL_NAMES, authoringPack } from '../init/practice-authoring.ts';
 import { documentationPack } from '../init/practice-docs.ts';
+import { NOTES_GUIDE_FILES, notesPack } from '../init/practice-notes.ts';
 import {
   MANAGED_SKILL_DIAGNOSTIC_CODES,
   planManagedSkills,
@@ -37,6 +38,7 @@ export const PRACTICE_DOC_FILES = ['docs/AGENTS.md', 'docs/architecture.md'] as 
 
 const ARCHITECTURE_FILE = 'docs/architecture.md';
 const PRACTICE_SKILL_ROOT = '.agents/skills';
+const NOTES_GUIDE_PATHS = new Set<string>(NOTES_GUIDE_FILES);
 const PRACTICE_SKILL_PREFIX = `${PRACTICE_SKILL_ROOT}/`;
 const ARCHITECTURE_SKILL = 'dab-architecture-writing';
 const DOC_SKILL = 'dab-doc-writing';
@@ -203,12 +205,17 @@ class PracticeCollector {
   }
 }
 
-function conflictCode(path: string): 'practice.docs-path' | 'practice.skill-path' | undefined {
+function conflictCode(
+  path: string,
+): 'practice.docs-path' | 'practice.skill-path' | 'practice.notes-path' | undefined {
   if (isDocsPath(path)) {
     return 'practice.docs-path';
   }
   if (isAuthoringSkillPath(path)) {
     return 'practice.skill-path';
+  }
+  if (NOTES_GUIDE_PATHS.has(path)) {
+    return 'practice.notes-path';
   }
   return undefined;
 }
@@ -241,8 +248,16 @@ function reportPlanConflicts(
     };
     collector.addDiagnostic(diagnostic);
     collector.addEntry({
-      group: code === 'practice.docs-path' ? 'Documentation' : 'Skills',
-      label: code === 'practice.docs-path' ? file : skillNameFromPath(file),
+      group: code === 'practice.docs-path'
+        ? 'Documentation'
+        : code === 'practice.skill-path'
+          ? 'Skills'
+          : 'Notes',
+      label: code === 'practice.docs-path'
+        ? file
+        : code === 'practice.skill-path'
+          ? skillNameFromPath(file)
+          : file,
       status: 'error',
       detail: code === 'practice.docs-path'
         ? docsDetail(plan.docsLanguage, item.message)
@@ -539,6 +554,47 @@ function addSkillMissing(
   });
 }
 
+function addNotesMissing(
+  collector: PracticeCollector,
+  file: string,
+  next: string | undefined,
+): void {
+  collector.addDiagnostic({
+    code: 'practice.notes-missing',
+    severity: 'warning',
+    message: `Agent Note guide is missing: ${file}`,
+    file,
+    hint: 'Run dab normalize to create the missing Agent Note guide.',
+  });
+  collector.addEntry({
+    group: 'Notes',
+    label: file,
+    status: 'missing',
+    ...(next === undefined ? {} : { next }),
+  });
+}
+
+function addNotesPath(
+  collector: PracticeCollector,
+  file: string,
+  message: string,
+): void {
+  collector.addDiagnostic({
+    code: 'practice.notes-path',
+    severity: 'error',
+    message,
+    file,
+    hint: MANUAL_PATH_NEXT,
+  });
+  collector.addEntry({
+    group: 'Notes',
+    label: file,
+    status: 'error',
+    detail: message,
+    next: MANUAL_PATH_NEXT,
+  });
+}
+
 function addSkillPath(
   collector: PracticeCollector,
   name: string,
@@ -723,6 +779,7 @@ export async function checkPracticePackages(
   if (problems.skills === undefined) {
     packs.push(authoringPack);
   }
+  packs.push(notesPack);
   const plan = packs.length === 0
     ? undefined
     : await planPractice({ root, scope, scan, manifest, mode: 'converge', version }, packs);
@@ -851,6 +908,20 @@ export async function checkPracticePackages(
     }
   }
 
+  for (const file of NOTES_GUIDE_FILES) {
+    if (conflicted.has(file)) {
+      continue;
+    }
+    const state = await probeLstat(join(root, file));
+    if (state.problem !== undefined) {
+      addNotesPath(collector, file, problemMessage(file, state.problem));
+      continue;
+    }
+    if (state.info === null) {
+      addNotesMissing(collector, file, NORMALIZE_NEXT);
+    }
+  }
+
   for (const name of problems.skills === undefined ? AUTHORING_SKILL_NAMES : []) {
     const directory = skillDirectory(name);
     if (conflicted.has(directory) || conflicted.has(skillFile(name))) {
@@ -932,6 +1003,7 @@ export async function preflightPractice(input: {
   if (problems.skills === undefined) {
     packs.push(authoringPack);
   }
+  packs.push(notesPack);
   const plan = packs.length === 0
     ? undefined
     : await planPractice({

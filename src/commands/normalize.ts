@@ -198,6 +198,7 @@ export interface NormalizeResult {
 }
 
 const PRACTICE_SKILL_PREFIX = '.agents/skills/';
+const NOTES_PRACTICE_PREFIX = '.agents/notes/';
 
 function isDocsPracticePath(path: string): boolean {
   return path === 'docs' || path.startsWith('docs/');
@@ -208,8 +209,16 @@ function isAuthoringSkillPath(path: string): boolean {
     && path.slice(PRACTICE_SKILL_PREFIX.length).startsWith('dab-');
 }
 
+function isNotesPracticePath(path: string): boolean {
+  return path === '.agents/notes' || path.startsWith(NOTES_PRACTICE_PREFIX);
+}
+
+function isPracticePath(path: string): boolean {
+  return isDocsPracticePath(path) || isAuthoringSkillPath(path) || isNotesPracticePath(path);
+}
+
 function isPracticeDirectory(path: string): boolean {
-  return isDocsPracticePath(path) || isAuthoringSkillPath(path);
+  return isDocsPracticePath(path) || isAuthoringSkillPath(path) || isNotesPracticePath(path);
 }
 
 function policySkipDiagnostic(path: string): Diagnostic {
@@ -248,18 +257,12 @@ function buildPractices(
   managed: ManagedSkillSummary = summarizeManagedSkills(undefined),
   gates?: NormalizeGateSummary,
 ): NormalizePracticesResult {
-  const practiceCreated = created.filter(
-    (path) => isDocsPracticePath(path) || isAuthoringSkillPath(path),
-  );
+  const practiceCreated = created.filter(isPracticePath);
   // `plan.skipped` is the planner's existing-path report; write-time skips add
   // only the files the planner planned but another writer created first.
   const practiceSkipped = [...new Set([
-    ...plan.skipped.filter(
-      (path) => isDocsPracticePath(path) || isAuthoringSkillPath(path),
-    ),
-    ...skipped.filter(
-      (path) => isDocsPracticePath(path) || isAuthoringSkillPath(path),
-    ),
+    ...plan.skipped.filter(isPracticePath),
+    ...skipped.filter(isPracticePath),
   ])];
   return {
     profile: plan.profile,

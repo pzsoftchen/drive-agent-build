@@ -74,17 +74,18 @@ Global scope 使用同样的结构，编写位置是 `~/.agents/`，target root 
 ## 实践层
 
 - `profile` 选择 `init` 和 `normalize` 生成的实践。`generic` 是默认值；`feature` 是行为相同的兼容别名，已有的 authored manifest 优先于 CLI flag。
-- Practice pack 在 `targets()` 中声明候选路径，在 `files()` 中声明渲染内容，并按需声明自有目录或 `skipChildrenWhenExists`。生产注册表组合 `core`、`documentation` 和 `authoring`；documentation 和 authoring pack 只在 project scope 运行。
+- Practice pack 在 `targets()` 中声明候选路径，在 `files()` 中声明渲染内容，并按需声明自有目录或 `skipChildrenWhenExists`。生产注册表组合 `core`、`documentation`、`notes`、`authoring` 和 `verification`；documentation、notes 和 authoring pack 只在 project scope 运行。
 - `planAuthoredScaffold` 是 `init` 和 `normalize` 背后唯一的 authored 文件规划器。`init` 使用 `full`，`normalize` 对未初始化或 partial scope 使用 `adoption`，对已初始化 scope 使用 `converge`。它 stat 候选路径，用现有路径和计划路径构建 anchors，并且只渲染缺失文件，因此 planner 永不覆盖现有 authored 文件。存在的根 `AGENTS.md`（或 global `.agents/AGENTS.md`）只作为 anchor，不会被规划或写入，因此 converge 只在它存在时才从生成的 docs 链接它。现有 target 在保留前会先校验：documentation 文件必须是可读的普通文件或指向仓库内普通文件的符号链接，skill 目录必须是真实目录或指向仓库内具备读与搜索权限目录的符号链接。逃逸链接、特殊文件以及不可读的文件或目录在任何写入前都是受治理的错误。
 - Documentation pack 拥有 `docs/AGENTS.md` 和 `docs/architecture.md`。它只写一种语言，从不创建 `.zh.md` 或 `.i18n.yaml` 配对；`docs/AGENTS.md` 是 AGENTS 文件，继续豁免配对。
+- Notes pack 拥有 `.agents/notes/README.md`、`AGENTS.md`、`implemented/AGENTS.md` 和 `archived/AGENTS.md`，并创建初始 `implemented/architecture`、`implemented/bug-fix` 和 `implemented/process` 目录。生成的指南遵循项目 docs 语言。记录使用 `{lifecycle}/{class}/YYYY-MM-DD-topic.md`；校验器接受英文和中文二级标题。
 - `docs.language` 为 `auto`、`en` 或 `zh`。`auto` 采样现有的 `docs/AGENTS.md`、`docs/architecture.md`、根 `AGENTS.md`、`README.md`、`package.json` description 和 locale，然后默认 `en`。解析结果携带 `{ value, source }`，并由 `init`、`normalize` 和 `detect` 报告。
 - `.agents/rules/docs-bilingual.md` 是项目政策信号，不是错误：缺失的 documentation targets 被 policy skip，规则本身保留。已有 docs 作为 skipped 保留，因此悬空的 docs 路径不会阻止 skills 或 target 写入。
 - Hooks 与共享记忆是高级、可选能力。`init` 和 normalize adoption 不创建 `.agents/hooks/` 或 `.agents/memory/`；已有 hooks 由 `init`、`normalize` 和 `detect` 校验并在适用时编译，已有记忆文件由 `init` 和 `normalize` 保留，并由 `init` 和 `detect` 校验。
 - Authoring pack 拥有 `.agents/skills/dab-doc-writing`、`.agents/skills/dab-architecture-writing`、`.agents/skills/dab-decision-notes` 和 `.agents/skills/dab-agents-writing`。脚手架会保留已存在的 skill 目录。当只有可导入的物理 `.claude/skills/dab-*` 目录存在时，`init` 丢弃对应模板并把 import 报告为 pending，由 `normalize` 执行。非目录条目以 warning pending 报告为 `practice.skill-import-conflict`，且不提供 import 提示。Canonical 模板 body 位于已安装包的 `skills/<name>/SKILL.md`；marker 和受管更新流程见 Managed authoring skills。
 - `.agents/rules` 或 `.agents/skills` 处的普通文件是受治理的路径错误：`normalize` 和 `detect` 报告 `practice.docs-path` 或 `practice.skill-path`，`init` 报告 `path.conflict`，且不会执行任何 practice 写入。只有精确的 practice parent 可以把自身事实集收窄为空；不可读的嵌套 skill 目录按 skill 报告 `skill.unreadable`，同级 skills 仍可被发现和投影。`.agents/agents`、`.agents/hooks`、`.agents/memory`、`.agents/notes`、`.agents/policies` 或 `.agents/adapters` 处的普通文件、悬空链接、访问拒绝或符号链接循环是受治理的 `path.conflict`，在 `init`、`normalize` 和 `detect` 中；project 和 global 运行都会在写入或发现之前阻断。缺少读与搜索权限的 source parent 是同样的受治理冲突；best-effort secret scan 可能跳过不可读子树，因此访问错误由 parent probe 而不是 scan 负责。
-- `normalize` 在 target planning 之前规划 practice 写入，因此新文件会在同一次运行中被投影。Practice 错误阻止所有写入，包括 `.claude`；policy skip 不会。
+- `normalize` 在 target planning 之前规划 practice 写入，因此新文件会在同一次运行中被投影。Practice 错误阻止所有写入，包括 `.claude`；policy skip 不会。任何计划后仍为空的目录会得到 `.gitkeep` marker；已有计划文件或子目录的目录不会添加。
 - 根 `AGENTS.md` 的 TODO 标记在 Instructions 组报告，next 为 `use dab-agents-writing`；它们保持非 strict，因为缺失项目命令是项目状态，不是坏掉的接线。
-- `detect` 只读运行相同的 packs。它在 Instructions 之后增加 `Documentation` 组，并在 `Skills` 中增加 authoring 条目。Preflight（未初始化和 partial scope）只报告存在性、policy skip、语言和路径状态；在已初始化 scope 中，内容检查覆盖两个文档文件中的链接、行首 `TODO:` 或 `TODO(owner):` 标记、空架构章节和受管 skill 状态。
+- `detect` 只读运行相同的 packs。它增加 `Documentation`、`Notes` 和 authoring `Skills` 条目。Preflight（未初始化和 partial scope）只报告存在性、policy skip、语言和路径状态；在已初始化 scope 中，内容检查覆盖两个文档文件中的链接、行首 `TODO:` 或 `TODO(owner):` 标记、空架构章节、项目 Agent Note 的 lifecycle/class 路径和章节、缺失 notes 指南和受管 skill 状态。Flat 或格式错误的 notes 是错误；缺失指南是 `practice.notes-missing` warning，由 `normalize` 修复。
 - `normalize --json` 为 project scope 增加 `practices`，包含 `profile`、`mode`、`language`、`created`、`skipped`、`policySkipped`、`directories`、`skills` 和 `diagnostics`；`policySkipped` 只列出因双语规则而跳过的缺失 docs，已有 docs 报告为 `skipped`；global scope 省略它。`detect --json` 通过 `checklist` 在既有 `schemaVersion: 1` 下携带新条目。
 
 ## 受管 authoring skills
@@ -194,7 +195,7 @@ generated:
 
 ## Normalize adoption 与 import
 
-- Adoption 在 source-root 解析前运行。未初始化或 partial scope 会获得缺失的最小 source：`AGENTS.md`、`dab.yaml`、项目策略和 Claude Code 策略，以及空的 agents、skills、rules 和 notes 目录。Hooks 和共享记忆不会被采用；已有的 hooks 和记忆文件保持原位，并保留现有的校验行为。它复用 `init` 的渲染函数，但不创建 profile agents 或 core skills；命名空间的 `dab-*` authoring skills 是例外。
+- Adoption 在 source-root 解析前运行。未初始化或 partial scope 会获得缺失的最小 source：`AGENTS.md`、`dab.yaml`、项目策略和 Claude Code 策略，以及项目 documentation、Agent Notes 指南/class 目录、authoring skills 和用于空目录的 `.gitkeep` marker。Hooks 和共享记忆不会被采用；已有的 hooks 和记忆文件保持原位，并保留现有的校验行为。它复用 `init` 的渲染函数，但不创建 profile agents 或 core skills；命名空间的 `dab-*` authoring skills 是例外。
 - Import 是受控迁移，不是 unmanaged 冲突：物理 `.claude/agents/*.md` 和 `.claude/skills/<dir>/SKILL.md` 条目会复制到 `.agents`，备份到 `.dab/backups/<timestamp>/`，并替换为逐项符号链接。不需要 `--fix`。
 - 当物理 `.claude/agents` 或 `.claude/skills` 条目对应的 authored 事实的 `providers` 不包含 `claude-code` 时，adoption 不会导入它；adoption 报告 `adoption.provider-scoped`，并保留条目供手动移除。
 - Import 期间，`.agents` 是事实源：现有 source 文件或 skill 目录永不被覆盖；内容不同的 `.claude` 会产生警告。首次 import 会复制整个 skill 目录（包括额外文件）；当 `.agents/skills/<name>` 已存在时，额外文件保留在备份中。
