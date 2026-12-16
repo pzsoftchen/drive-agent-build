@@ -76,7 +76,7 @@ The evidence gates and release mapping are in [Roadmap](docs/roadmap.md).
 
 ## Current status
 
-The `0.2.1` governance patch completes the 0.2.0 wrap-up and is released as `v0.2.1` on 2026-12-04. The task evidence recorder and evaluator remain: `dab run --record` records isolated harness events and independent verification, `dab eval` compares latest runs with a committed baseline, and `dab-self-governance` lets an agent run the detect, normalize and gate loop under human approval boundaries. The DAB repository's `main` branch now requires a pull request and the `verify` check. The L3 evidence gate remains pending real harness runs; DAB does not claim L3 is passed. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
+The `0.2.1` governance patch completes the 0.2.0 wrap-up and is released as `v0.2.1` on 2026-12-04. The `0.2.2` work adds project Agent Notes scaffolding, `.gitkeep` markers for otherwise empty DAB directories and `dab detect` note validation; it is pending release. The task evidence recorder and evaluator remain: `dab run --record` records isolated harness events and independent verification, `dab eval` compares latest runs with a committed baseline, and `dab-self-governance` lets an agent run the detect, normalize and gate loop under human approval boundaries. The DAB repository's `main` branch now requires a pull request and the `verify` check. The L3 evidence gate remains pending real harness runs; DAB does not claim L3 is passed. Capability and milestone status is tracked in [Roadmap](docs/roadmap.md).
 
 ## Quick start
 
@@ -85,10 +85,10 @@ Requirements: Node.js `>=24.9`, Claude Code `>=2.1.277`, macOS or Linux.
 Run the CLI without installing:
 
 ```bash
-npx @saydone/dab@0.2.1 init /path/to/project
+npx @saydone/dab@0.2.2 init /path/to/project
 cd /path/to/project
-npx @saydone/dab@0.2.1 normalize --dry-run
-npx @saydone/dab@0.2.1 detect
+npx @saydone/dab@0.2.2 normalize --dry-run
+npx @saydone/dab@0.2.2 detect
 ```
 
 Install globally to use the shorter `dab` command:
@@ -104,7 +104,7 @@ The npm package is `@saydone/dab`; `npx dab` resolves to a different package.
 
 DAB installs a managed `dab-self-governance` skill so a coding agent can run the routine governance loop without the developer remembering command details. Give the agent this instruction:
 
-> Use `npx @saydone/dab@0.2.1 detect --json` and follow the `dab-self-governance` skill for this repository. Preview the first adoption with `normalize --dry-run --json` and stop for approval before any policy, baseline, destructive or publish/merge change.
+> Use `npx @saydone/dab@0.2.2 detect --json` and follow the `dab-self-governance` skill for this repository. Preview the first adoption with `normalize --dry-run --json` and stop for approval before any policy, baseline, destructive or publish/merge change.
 
 The agent runs `detect`, previews `normalize` on an uninitialized or partial project, asks for approval before the first mutating adoption, and then verifies with `detect --strict`. The developer keeps policy, baseline acceptance and external actions. See [Agent self-governance](docs/user/agent-governance.md).
 
@@ -113,7 +113,7 @@ The agent runs `detect`, previews `normalize` on an uninitialized or partial pro
 DAB does not self-update with a `dab upgrade` command. Use the package manager that owns the installation, then refresh project-managed artifacts:
 
 ```bash
-npx @saydone/dab@0.2.1 --version
+npx @saydone/dab@0.2.2 --version
 npm install -g @saydone/dab@latest
 pnpm add -D @saydone/dab@latest
 ```

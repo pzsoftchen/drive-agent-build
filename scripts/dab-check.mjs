@@ -1,4 +1,4 @@
-// dab-gate-runner: 0.2.1 sha256=83eff8c8398452774ac588c2cba79807711f22881342ef2af04d1abf6a72538a
+// dab-gate-runner: 0.2.2 sha256=83eff8c8398452774ac588c2cba79807711f22881342ef2af04d1abf6a72538a
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';

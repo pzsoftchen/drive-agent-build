@@ -12,6 +12,7 @@ import { minimalSourcePlan } from './minimal-source.ts';
 import { authoringPack } from './practice-authoring.ts';
 import { verificationPack } from './practice-gates.ts';
 import { documentationPack } from './practice-docs.ts';
+import { notesPack } from './practice-notes.ts';
 import {
   authoredDirectoryState,
   authoredFileProblem,
@@ -187,9 +188,31 @@ export const corePack: PracticePack = {
 export const PRACTICE_PACKS: readonly PracticePack[] = [
   corePack,
   documentationPack,
+  notesPack,
   authoringPack,
   verificationPack,
 ];
+
+/**
+ * Git cannot track an empty directory, so DAB-owned directories that would be
+ * created empty get a `.gitkeep` marker. A directory that contains a planned
+ * file or child directory is already represented by that path.
+ */
+function addEmptyDirectoryMarkers(
+  files: Record<string, string>,
+  directories: readonly string[],
+): void {
+  const filePaths = Object.keys(files);
+  for (const directory of directories) {
+    if (filePaths.some((path) => path.startsWith(`${directory}/`))) {
+      continue;
+    }
+    if (directories.some((other) => other !== directory && other.startsWith(`${directory}/`))) {
+      continue;
+    }
+    files[`${directory}/.gitkeep`] = '';
+  }
+}
 
 function templateManifest(input: AuthoredScaffoldInput): ProjectManifest | undefined {
   if (input.mode === 'converge') {
@@ -660,6 +683,8 @@ export async function planAuthoredScaffold(
       policySkipped: reportedPolicySkipped,
     });
   }
+
+  addEmptyDirectoryMarkers(files, directories);
 
   return {
     profile: input.profile,

@@ -206,14 +206,15 @@ describe('renderDocsAgentsMd', () => {
     expect(without).not.toContain('](../AGENTS.md)');
   });
 
-  it('mentions notes as inline code, never as a directory link', () => {
+  it('links the notes guide and names the lifecycle/class layout', () => {
     const en = renderDocsAgentsMd({
       language: 'en',
       scan,
       anchors: new Set(['AGENTS.md', 'docs/architecture.md']),
     });
-    expect(en).toContain('`.agents/notes/`');
-    expect(en).not.toContain('](.agents/notes');
+    expect(en).toContain('[.agents/notes/README.md](../.agents/notes/README.md)');
+    expect(en).toContain('.agents/notes/{lifecycle}/{class}/');
+    expect(en).toContain('dab-decision-notes');
   });
 
   it('covers structure, placement, writing rules, slop and verification', () => {

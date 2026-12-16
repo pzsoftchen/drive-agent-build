@@ -140,18 +140,22 @@ describe('renderAuthoringSkill', () => {
     expect(text).toContain('Fill TODOs');
   });
 
-  it('dab-decision-notes covers statuses, consequences and supersession without archiving', async () => {
+  it('dab-decision-notes covers lifecycle/class layout, consequences and supersession', async () => {
     const text = await renderAuthoringSkill('dab-decision-notes', '1.0.0');
     expect(text).toContain('When to write');
     expect(text).toContain('proposed');
     expect(text).toContain('implemented');
     expect(text).toContain('rejected');
+    expect(text).toContain('feature');
+    expect(text).toContain('bug-fix');
+    expect(text).toContain('architecture');
+    expect(text).toContain('process');
     expect(text).toContain('Alternatives');
     expect(text).toContain('Consequences');
     expect(text).toContain('Verification');
     expect(text).toContain('supersession');
-    expect(text).toContain('Do not archive');
-    expect(text).not.toContain('.agents/notes/archived');
+    expect(text).toContain('.agents/notes/{lifecycle}/{class}/YYYY-MM-DD-topic.md');
+    expect(text).toContain('archived/');
   });
 });
 

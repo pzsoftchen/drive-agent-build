@@ -17,7 +17,7 @@ The following rules form the default discipline model. A project can customize t
 | Fail loud. | Silent fallback and permission widening hide failures. | `gate` via diagnostics and exit codes. | Target-neutral. |
 | Least privilege; deny wins. | Generated configuration must not widen access. | `gate` via policy compilation. | Shared policy plus adapter overlay. |
 | Documentation is part of the change. | Project knowledge must survive the session. | `gate` via `doc-sync` when the project requires it; otherwise `behavioral`. | Target-neutral. |
-| Durable decisions are recorded. | Alternatives and consequences stay reviewable. | `gate` for note format; content is `behavioral`. | Target-neutral. |
+| Durable decisions are recorded. | Alternatives and consequences stay reviewable. | `gate` via the generated notes scaffold and `dab detect`; content is `behavioral`. | Target-neutral. |
 | Managed updates preserve local changes. | Generated templates must not overwrite authored work. | `gate` via marker and hash checks. | Target-neutral. |
 | Evidence over activity. | Acceptance needs reproducible evidence, not activity. | `behavioral` until task evaluation exists; the L3 evidence gate defines the requirement. | Target-neutral. |
 | Project and global scopes are independent. | Silent scope merging changes effective configuration. | `gate` via scope resolution. | Target-neutral. |

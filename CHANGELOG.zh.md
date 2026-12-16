@@ -2,6 +2,13 @@
 
 # 变更日志
 
+## 0.2.2 — 2026-12-16
+
+- 新增项目 Agent Notes practice pack。`dab init` 和 `dab normalize` 现在创建 `.agents/notes/README.md`、`AGENTS.md`、`implemented/AGENTS.md`、`archived/AGENTS.md` 以及初始 `implemented/{architecture,bug-fix,process}` 目录；生成的指南遵循项目 docs 语言。
+- 为任何 DAB 规划后仍为空的目录添加 `.gitkeep` marker，使 adoption 目录和 class 目录能在干净 checkout 中保留。
+- 扩展 `dab detect` 校验项目 Agent Notes。记录必须位于 `{lifecycle}/{class}/YYYY-MM-DD-topic.md`，带匹配的 `Status:` 和必需章节（英文或中文标题）；flat 或格式错误的记录是错误，缺失指南报告 `practice.notes-missing`，由 `dab normalize` 修复。
+- 更新受管 `dab-decision-notes` skill 和生成文档模板，加入 lifecycle/class 指南与冻结归档位置。
+
 ## 0.2.1 — 2026-12-04
 
 - 完成 DAB 仓库治理收尾：`main` 需要 pull request 和 `verify` 检查，禁止 force push 和删除，并在文档中明确 branch protection 是托管配置而不是生成产物。
