@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { compareStrings } from '../core/compare.ts';
 import type { Diagnostic } from '../core/diagnostics.ts';
 import { lstatOrNull, readTextFile } from '../core/fs-atomic.ts';
+import { authoredDirectoryState } from '../core/practice-paths.ts';
 import { isPathInside, toPosix } from '../core/paths.ts';
 import { scanMarkdown } from '../docs/markdown.ts';
 
@@ -453,7 +454,7 @@ export async function validateNoteLinks(
   relativePath: string,
   text: string,
 ): Promise<Diagnostic[]> {
-  void root;
+  const repoRoot = resolve(root);
   const file = noteFile(relativePath);
   const diagnostics: Diagnostic[] = [];
   for (const link of parseNoteLinks(text)) {
@@ -473,6 +474,17 @@ export async function validateNoteLinks(
       continue;
     }
     const absolute = resolve(dirname(join(notesRoot, relativePath)), base);
+    if (!isPathInside(repoRoot, absolute)) {
+      diagnostics.push({
+        code: 'note.link',
+        severity: 'error',
+        message: `Agent Note link escapes the repository: ${link.target}`,
+        file,
+        line: link.line,
+        hint: 'Use a relative link inside the repository; use dab-decision-notes.',
+      });
+      continue;
+    }
     try {
       const state = await lstatOrNull(absolute);
       if (state === null) {
@@ -625,8 +637,44 @@ async function walkNoteMarkdown(
 export async function verifyActiveNotes(root: string): Promise<Diagnostic[]> {
   const diagnostics: Diagnostic[] = [];
   const notesRoot = join(root, '.agents/notes');
-  for (const relativeFile of await walkNoteMarkdown(notesRoot, notesRoot)) {
-    const text = await readTextFile(join(notesRoot, relativeFile));
+  const notesState = await authoredDirectoryState(root, '.agents/notes');
+  if (notesState.kind === 'missing') {
+    return diagnostics;
+  }
+  if (notesState.kind === 'conflict') {
+    return [{
+      code: 'note.path',
+      severity: 'error',
+      message: notesState.message,
+      file: '.agents/notes',
+      hint: 'Resolve the path conflict manually; DAB never writes through it.',
+    }];
+  }
+  let files: string[];
+  try {
+    files = await walkNoteMarkdown(notesRoot, notesRoot);
+  } catch (error) {
+    return [{
+      code: 'note.path',
+      severity: 'error',
+      message: `Agent Notes cannot be walked: ${error instanceof Error ? error.message : String(error)}`,
+      file: '.agents/notes',
+      hint: 'Resolve the path conflict manually; DAB never writes through it.',
+    }];
+  }
+  for (const relativeFile of files) {
+    let text: string;
+    try {
+      text = await readTextFile(join(notesRoot, relativeFile));
+    } catch (error) {
+      diagnostics.push({
+        code: 'note.path',
+        severity: 'error',
+        message: `Agent Note cannot be read: ${error instanceof Error ? error.message : String(error)}`,
+        file: noteFile(relativeFile),
+      });
+      continue;
+    }
     diagnostics.push(...validateActiveNote({ relativePath: relativeFile, text }));
     const parsed = parseNoteHeader(text, noteFile(relativeFile));
     if (parsed.header !== undefined) {

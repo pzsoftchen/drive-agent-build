@@ -180,28 +180,49 @@ export async function planNoteGuideUpdates(
     const markerValid = marker !== undefined
       && marker.path === path
       && marker.sha256 === markerBodyHash;
-    let upgrade = legacy;
-    if (markerValid) {
-      const installed = parseVersion(marker.version);
-      const current = parseVersion(version);
-      upgrade = installed !== undefined
-        && current !== undefined
-        && compareVersions(installed, current) < 0;
-      if (!upgrade && markerBodyHash === sha256(removeNoteGuideMarker(target))) {
-        continue;
-      }
-    }
-    if (upgrade) {
+    if (legacy) {
       files[path] = target;
       continue;
     }
-    if (sha256(removeNoteGuideMarker(text)) === sha256(removeNoteGuideMarker(target))) {
+    if (markerValid) {
+      const installed = parseVersion(marker.version);
+      const current = parseVersion(version);
+      if (installed === undefined || current === undefined) {
+        diagnostics.push({
+          code: 'practice.notes-guide-stale',
+          severity: 'warning',
+          message: `notes guide version ${marker.version} cannot be compared; preserved`,
+          file: path,
+          hint: 'Review .agents/notes manually; DAB never overwrites modified guides.',
+        });
+        continue;
+      }
+      const comparison = compareVersions(installed, current);
+      if (comparison < 0) {
+        files[path] = target;
+        continue;
+      }
+      if (comparison === 0
+        && markerBodyHash === sha256(removeNoteGuideMarker(target))) {
+        continue;
+      }
+      diagnostics.push({
+        code: 'practice.notes-guide-stale',
+        severity: 'warning',
+        message: comparison > 0
+          ? `notes guide version ${marker.version} is newer than ${version}; preserved`
+          : 'generated notes guide differs from the current template; preserved',
+        file: path,
+        hint: 'Review .agents/notes manually; DAB never overwrites modified guides.',
+      });
       continue;
     }
     diagnostics.push({
       code: 'practice.notes-guide-stale',
       severity: 'warning',
-      message: 'generated notes guide has local modifications; preserved',
+      message: marker === undefined
+        ? 'generated notes guide marker is missing; preserved'
+        : 'generated notes guide marker is invalid or does not match the body; preserved',
       file: path,
       hint: 'Review .agents/notes manually; DAB never overwrites modified guides.',
     });

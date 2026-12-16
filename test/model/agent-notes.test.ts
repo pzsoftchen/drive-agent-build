@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import {
   parseNoteHeader,
   validateActiveNote,
@@ -100,6 +100,24 @@ describe('note links and supersession', () => {
     const diagnostics = await validateNoteLinks(root, notesRoot, 'implemented/architecture/2026-12-16-example.md', text);
     expect(diagnostics.map((item) => item.code)).toEqual(['note.link']);
     expect(diagnostics[0]?.message).toContain('missing.md');
+  });
+
+  it('rejects local links that escape the repository root', async () => {
+    const root = await tempDir();
+    const outside = await tempDir();
+    const notesRoot = join(root, '.agents/notes');
+    await write(root, '.agents/notes/implemented/architecture/2026-12-16-example.md', note());
+    await writeFile(join(outside, 'secret.md'), 'x\n');
+    const link = relative(join(notesRoot, 'implemented/architecture'), join(outside, 'secret.md'));
+    const text = `${note()}\n[outside](${link})\n`;
+    const diagnostics = await validateNoteLinks(
+      root,
+      notesRoot,
+      'implemented/architecture/2026-12-16-example.md',
+      text,
+    );
+    expect(diagnostics.map((item) => item.code)).toEqual(['note.link']);
+    expect(diagnostics[0]?.message).toContain('escapes');
   });
 
   it('requires reciprocal Supersedes and Superseded by metadata', async () => {

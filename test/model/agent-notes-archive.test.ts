@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import {
   ARCHIVE_MANIFEST_PATH,
@@ -78,6 +78,47 @@ describe('verifyArchivedNotes', () => {
     const root2 = await tempDir();
     await write(root2, '.agents/notes/archived/architecture/2026-12-16-old.md', archivedNote());
     expect((await verifyArchivedNotes(root2)).map((item) => item.code)).toContain('note.archive-manifest');
+  });
+
+  it('reports path conflicts instead of skipping archive verification', async () => {
+    const root = await tempDir();
+    await write(root, '.agents/notes/archived', 'not a directory\n');
+    expect(await verifyArchivedNotes(root)).toEqual([
+      expect.objectContaining({ code: 'note.archive-path', severity: 'error' }),
+    ]);
+
+    const root2 = await tempDir();
+    await write(root2, '.agents/notes', 'not a directory\n');
+    expect(await verifyArchivedNotes(root2)).toEqual([
+      expect.objectContaining({ code: 'note.archive-path', severity: 'error' }),
+    ]);
+  });
+
+  it('rejects escaping symlinks and non-regular archived entries', async () => {
+    const root = await tempDir();
+    const outside = await tempDir();
+    const rel = 'archived/architecture/2026-12-16-old.md';
+    await write(root, '.agents/notes/archived/manifest.json', serializeArchiveManifest({
+      version: 1,
+      files: { [rel]: '0'.repeat(64) },
+    }));
+    await mkdir(join(root, '.agents/notes/archived/architecture'), { recursive: true });
+    await writeFile(join(outside, 'outside.md'), archivedNote());
+    await symlink(join(outside, 'outside.md'), join(root, `.agents/notes/${rel}`));
+    expect((await verifyArchivedNotes(root)).map((item) => item.code)).toContain('note.archive-path');
+
+    const root2 = await tempDir();
+    const outside2 = await tempDir();
+    await mkdir(join(root2, '.agents/notes'), { recursive: true });
+    await symlink(outside2, join(root2, '.agents/notes/archived'), 'dir');
+    expect((await verifyArchivedNotes(root2)).map((item) => item.code)).toContain('note.archive-path');
+  });
+
+  it('requires every archived file except AGENTS.md and manifest.json to be listed', async () => {
+    const root = await tempDir();
+    await write(root, ARCHIVE_MANIFEST_PATH, serializeArchiveManifest({ version: 1, files: {} }));
+    await write(root, '.agents/notes/archived/architecture/README.md', 'ignored?\n');
+    expect((await verifyArchivedNotes(root)).map((item) => item.code)).toContain('note.archive-unlisted');
   });
 
   it('reports a warning for an empty archive without manifest and validates archive metadata', async () => {

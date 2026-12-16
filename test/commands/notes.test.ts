@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { archiveNote, verifyNotes, runNotesArchive, runNotesVerify } from '../../src/commands/notes.ts';
 import { lstatOrNull } from '../../src/core/fs-atomic.ts';
@@ -94,6 +94,66 @@ describe('notes archive command', () => {
     expect(exists.diagnostics.map((item) => item.code)).toContain('note.archive-exists');
   });
 
+  it('refuses to overwrite a registered companion target or manifest entry', async () => {
+    const root = await tempDir();
+    const source = 'implemented/feature/2026-12-16-example.md';
+    await write(root, `.agents/notes/${source}`, NOTE);
+    await write(root, '.agents/notes/implemented/feature/2026-12-16-example.zh.md', NOTE);
+    const zhTarget = 'archived/feature/2026-12-16-example.zh.md';
+    const existing = `# Agent Note: Old\n\nStatus: implemented\nArchived: 2026-12-16\n\n## Problem\n\nOld.\n\n## Decision\n\nOld.\n\n## Alternatives considered\n\nOld.\n\n## Consequences\n\nOld.\n`;
+    await write(root, `.agents/notes/${zhTarget}`, existing);
+    const manifest = { version: 1 as const, files: { [zhTarget]: hashNoteFile(existing) } };
+    await write(root, ARCHIVE_MANIFEST_PATH, serializeArchiveManifest(manifest));
+
+    const result = await archiveNote({
+      cwd: root,
+      path: `.agents/notes/${source}`,
+      date: '2026-12-17',
+    });
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics.map((item) => item.code)).toContain('note.archive-exists');
+    expect(await readFile(join(root, `.agents/notes/${zhTarget}`), 'utf8')).toBe(existing);
+    expect(await readFile(join(root, ARCHIVE_MANIFEST_PATH), 'utf8')).toBe(
+      serializeArchiveManifest(manifest),
+    );
+    expect(await lstatOrNull(join(root, `.agents/notes/${source}`))).not.toBeNull();
+  });
+
+  it('refuses archive through an escaping archived symlink', async () => {
+    const root = await tempDir();
+    const outside = await tempDir();
+    const source = 'implemented/feature/2026-12-16-example.md';
+    await write(root, `.agents/notes/${source}`, NOTE);
+    await mkdir(join(root, '.agents/notes'), { recursive: true });
+    await symlink(outside, join(root, '.agents/notes/archived'), 'dir');
+
+    const result = await archiveNote({
+      cwd: root,
+      path: `.agents/notes/${source}`,
+      date: '2026-12-17',
+    });
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics.map((item) => item.code)).toContain('note.archive-path');
+    expect(await readdir(outside)).toEqual([]);
+    expect(await lstatOrNull(join(root, `.agents/notes/${source}`))).not.toBeNull();
+  });
+
+  it('refuses to archive a note with broken active links', async () => {
+    const root = await tempDir();
+    const source = 'implemented/feature/2026-12-16-example.md';
+    await write(root, `.agents/notes/${source}`, NOTE.replace('Why.', '[missing](missing.md)'));
+    const result = await archiveNote({
+      cwd: root,
+      path: `.agents/notes/${source}`,
+      date: '2026-12-17',
+    });
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics.map((item) => item.code)).toContain('note.link');
+    expect(await lstatOrNull(join(root, `.agents/notes/${source}`))).not.toBeNull();
+    expect(await lstatOrNull(join(root, '.agents/notes/archived/feature/2026-12-16-example.md')))
+      .toBeNull();
+  });
+
   it('moves companion files and refuses when archived notes lack a manifest', async () => {
     const root = await tempDir();
     const source = 'implemented/feature/2026-12-16-example.md';
@@ -124,6 +184,46 @@ describe('dab notes verify', () => {
     const bad = await verifyNotes({ cwd: root });
     expect(bad.ok).toBe(false);
     expect(bad.diagnostics.map((item) => item.code)).toContain('note.class');
+  });
+
+  it('prints diagnostics in human output and returns JSON failure details', async () => {
+    const root = await tempDir();
+    await write(root, '.agents/notes/2026-12-16-flat.md', NOTE);
+    const out: string[] = [];
+    const err: string[] = [];
+    const verifyCode = await runNotesVerify(
+      { cwd: root },
+      { stdout: (value) => out.push(value), stderr: (value) => err.push(value) },
+    );
+    expect(verifyCode).toBe(3);
+    expect(out.join('')).toContain('note.class');
+    expect(out.join('')).toContain('2026-12-16-flat.md');
+
+    const source = 'implemented/feature/2026-12-16-example.md';
+    await write(root, `.agents/notes/${source}`, NOTE.replace('Why.', '[missing](missing.md)'));
+    const archiveOut: string[] = [];
+    const archiveErr: string[] = [];
+    const archiveCode = await runNotesArchive(
+      { cwd: root, path: `.agents/notes/${source}`, json: true },
+      { stdout: (value) => archiveOut.push(value), stderr: (value) => archiveErr.push(value) },
+    );
+    expect(archiveCode).toBe(3);
+    const payload = JSON.parse(archiveOut.join('')) as {
+      schemaVersion: number;
+      ok: boolean;
+      diagnostics: Array<{ code: string }>;
+    };
+    expect(payload.schemaVersion).toBe(1);
+    expect(payload.ok).toBe(false);
+    expect(payload.diagnostics.map((item) => item.code)).toContain('note.link');
+
+    const humanErr: string[] = [];
+    const humanCode = await runNotesArchive(
+      { cwd: root, path: `.agents/notes/${source}` },
+      { stdout: () => undefined, stderr: (value) => humanErr.push(value) },
+    );
+    expect(humanCode).toBe(3);
+    expect(humanErr.join('')).toContain('note.link');
   });
 
   it('runs JSON CLI output for verify and archive', async () => {

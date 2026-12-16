@@ -1,8 +1,10 @@
 import { readdir, rm } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
-import { dedupeDiagnostics, hasErrors, sortDiagnostics, type Diagnostic } from '../core/diagnostics.ts';
+import { dedupeDiagnostics, formatDiagnostics, hasErrors, sortDiagnostics, type Diagnostic } from '../core/diagnostics.ts';
+import { DabError } from '../core/errors.ts';
 import { ExitCode } from '../core/exit-codes.ts';
 import { lstatOrNull, readTextFile, writeFileAtomic } from '../core/fs-atomic.ts';
+import { authoredDirectoryState, authoredFileProblem } from '../core/practice-paths.ts';
 import { contractJson } from '../core/json.ts';
 import { toPosix } from '../core/paths.ts';
 import { verifyPairingFile } from '../docs/pairing.ts';
@@ -10,9 +12,12 @@ import { verifyProjectNotes } from '../detect/notes.ts';
 import {
   NOTE_CLASSES,
   NOTE_FILENAME,
+  parseNoteHeader,
   parseNoteLinks,
   validateActiveNote,
   validateArchivedNote,
+  validateNoteLinks,
+  validateSupersession,
 } from '../model/agent-notes.ts';
 import {
   ARCHIVE_MANIFEST_PATH,
@@ -290,6 +295,20 @@ function failure(
   };
 }
 
+function archivePathFailure(
+  file: string,
+  message: string,
+  base: Partial<NotesArchiveResult>,
+): NotesArchiveResult {
+  return failure('archive', [{
+    code: 'note.archive-path',
+    severity: 'error',
+    message,
+    file,
+    hint: 'Resolve the path conflict manually; DAB never writes through it.',
+  }], base) as NotesArchiveResult;
+}
+
 export async function verifyNotes(options: NotesVerifyOptions): Promise<NotesVerifyResult> {
   const root = resolve(options.cwd);
   const diagnostics = sortDiagnostics(dedupeDiagnostics(await verifyProjectNotes(root)));
@@ -348,6 +367,29 @@ export async function archiveNote(options: NotesArchiveOptions): Promise<NotesAr
       file: sourceFull,
     }], base) as NotesArchiveResult;
   }
+  const notesState = await authoredDirectoryState(root, '.agents/notes');
+  if (notesState.kind === 'conflict') {
+    return archivePathFailure('.agents/notes', notesState.message, base);
+  }
+  const implementedState = await authoredDirectoryState(
+    root,
+    `.agents/notes/implemented/${className}`,
+  );
+  if (implementedState.kind === 'conflict') {
+    return archivePathFailure(
+      `.agents/notes/implemented/${className}`,
+      implementedState.message,
+      base,
+    );
+  }
+  const archivedState = await authoredDirectoryState(root, '.agents/notes/archived');
+  if (archivedState.kind === 'conflict') {
+    return archivePathFailure('.agents/notes/archived', archivedState.message, base);
+  }
+  const sourceProblem = await authoredFileProblem(root, sourceFull);
+  if (sourceProblem !== undefined) {
+    return archivePathFailure(sourceFull, sourceProblem, base);
+  }
   const sourceState = await lstatOrNull(join(notesRoot, sourceRel));
   if (sourceState === null || !sourceState.isFile()) {
     return failure('archive', [{
@@ -357,10 +399,31 @@ export async function archiveNote(options: NotesArchiveOptions): Promise<NotesAr
       file: sourceFull,
     }], base) as NotesArchiveResult;
   }
-  const sourceText = await readTextFile(join(notesRoot, sourceRel));
+  let sourceText: string;
+  try {
+    sourceText = await readTextFile(join(notesRoot, sourceRel));
+  } catch (error) {
+    return archivePathFailure(
+      sourceFull,
+      `archive source cannot be read: ${error instanceof Error ? error.message : String(error)}`,
+      base,
+    );
+  }
   const activeDiagnostics = validateActiveNote({ relativePath: sourceRel, text: sourceText });
   if (activeDiagnostics.some((item) => item.severity === 'error')) {
     return failure('archive', activeDiagnostics, base) as NotesArchiveResult;
+  }
+  const parsedHeader = parseNoteHeader(sourceText, sourceFull);
+  const sourceLinkDiagnostics = await validateNoteLinks(root, notesRoot, sourceRel, sourceText);
+  const sourceSupersessionDiagnostics = parsedHeader.header === undefined
+    ? []
+    : await validateSupersession(root, notesRoot, sourceRel, parsedHeader.header);
+  const sourceValidationDiagnostics = [
+    ...sourceLinkDiagnostics,
+    ...sourceSupersessionDiagnostics,
+  ];
+  if (sourceValidationDiagnostics.some((item) => item.severity === 'error')) {
+    return failure('archive', sourceValidationDiagnostics, base) as NotesArchiveResult;
   }
   if ((await lstatOrNull(join(notesRoot, targetRel))) !== null) {
     return failure('archive', [{
@@ -383,28 +446,73 @@ export async function archiveNote(options: NotesArchiveOptions): Promise<NotesAr
   }
   const manifest = manifestRead.manifest ?? emptyArchiveManifest();
 
-  const sourceFiles: Array<{ source: string; target: string; content: string }> = [
-    { source: sourceRel, target: targetRel, content: archivedContent(sourceText, archiveDate) },
-  ];
+  const sourceFiles: Array<{
+    source: string;
+    target: string;
+    content: string;
+    original: string;
+  }> = [{
+    source: sourceRel,
+    target: targetRel,
+    content: archivedContent(sourceText, archiveDate),
+    original: sourceText,
+  }];
   const sourceStem = sourceRel.slice(0, -'.md'.length);
   const targetStem = targetRel.slice(0, -'.md'.length);
   const zhSource = `${sourceStem}.zh.md`;
   const zhTarget = `${targetStem}.zh.md`;
-  if ((await lstatOrNull(join(notesRoot, zhSource))) !== null) {
-    const zhText = await readTextFile(join(notesRoot, zhSource));
+  const zhState = await lstatOrNull(join(notesRoot, zhSource));
+  if (zhState !== null) {
+    if (!zhState.isFile()) {
+      return archivePathFailure(
+        `.agents/notes/${zhSource}`,
+        `archive companion is not a regular file: ${zhSource}`,
+        base,
+      );
+    }
+    let zhText: string;
+    try {
+      zhText = await readTextFile(join(notesRoot, zhSource));
+    } catch (error) {
+      return archivePathFailure(
+        `.agents/notes/${zhSource}`,
+        `archive companion cannot be read: ${error instanceof Error ? error.message : String(error)}`,
+        base,
+      );
+    }
     sourceFiles.push({
       source: zhSource,
       target: zhTarget,
       content: archivedContent(zhText, archiveDate),
+      original: zhText,
     });
   }
   const i18nSource = `${sourceStem}.i18n.yaml`;
   const i18nTarget = `${targetStem}.i18n.yaml`;
-  if ((await lstatOrNull(join(notesRoot, i18nSource))) !== null) {
+  const i18nState = await lstatOrNull(join(notesRoot, i18nSource));
+  if (i18nState !== null) {
+    if (!i18nState.isFile()) {
+      return archivePathFailure(
+        `.agents/notes/${i18nSource}`,
+        `archive companion is not a regular file: ${i18nSource}`,
+        base,
+      );
+    }
+    let i18nText: string;
+    try {
+      i18nText = await readTextFile(join(notesRoot, i18nSource));
+    } catch (error) {
+      return archivePathFailure(
+        `.agents/notes/${i18nSource}`,
+        `archive companion cannot be read: ${error instanceof Error ? error.message : String(error)}`,
+        base,
+      );
+    }
     sourceFiles.push({
       source: i18nSource,
       target: i18nTarget,
-      content: await readTextFile(join(notesRoot, i18nSource)),
+      content: i18nText,
+      original: i18nText,
     });
   }
   for (const file of sourceFiles) {
@@ -417,10 +525,38 @@ export async function archiveNote(options: NotesArchiveOptions): Promise<NotesAr
         return failure('archive', archivedDiagnostics, base) as NotesArchiveResult;
       }
     }
+    if (file.target !== targetRel && (await lstatOrNull(join(notesRoot, file.target))) !== null) {
+      return failure('archive', [{
+        code: 'note.archive-exists',
+        severity: 'error',
+        message: 'archive target already exists',
+        file: `.agents/notes/${file.target}`,
+        hint: 'Choose a new note filename or repair the existing archive explicitly.',
+      }], base) as NotesArchiveResult;
+    }
+    if (manifest.files[file.target] !== undefined) {
+      return failure('archive', [{
+        code: 'note.archive-exists',
+        severity: 'error',
+        message: 'archive target is already registered in archived/manifest.json',
+        file: `.agents/notes/${file.target}`,
+        hint: 'Choose a new note filename or repair the existing archive explicitly.',
+      }], base) as NotesArchiveResult;
+    }
   }
 
-  const inbound = await activeInboundChanges(root, notesRoot, sourceRel, targetRel);
-  const external = await externalInboundDiagnostics(root, join(notesRoot, sourceRel));
+  let inbound: Awaited<ReturnType<typeof activeInboundChanges>>;
+  let external: Diagnostic[];
+  try {
+    inbound = await activeInboundChanges(root, notesRoot, sourceRel, targetRel);
+    external = await externalInboundDiagnostics(root, join(notesRoot, sourceRel));
+  } catch (error) {
+    return archivePathFailure(
+      '.agents/notes',
+      `archive inbound scan failed: ${error instanceof Error ? error.message : String(error)}`,
+      base,
+    );
+  }
   if (inbound.unsafe.length > 0 || external.length > 0) {
     return failure('archive', [...inbound.unsafe, ...external], base) as NotesArchiveResult;
   }
@@ -456,6 +592,7 @@ export async function archiveNote(options: NotesArchiveOptions): Promise<NotesAr
   }
 
   const written: string[] = [];
+  const removedSources: typeof sourceFiles = [];
   try {
     for (const file of sourceFiles) {
       await writeFileAtomic(join(notesRoot, file.target), file.content);
@@ -469,6 +606,7 @@ export async function archiveNote(options: NotesArchiveOptions): Promise<NotesAr
     }
     for (const file of sourceFiles) {
       await rm(join(notesRoot, file.source), { force: true });
+      removedSources.push(file);
     }
   } catch (error) {
     for (const file of Object.keys(inbound.changes)) {
@@ -479,6 +617,9 @@ export async function archiveNote(options: NotesArchiveOptions): Promise<NotesAr
     }
     for (const file of written) {
       await rm(file, { force: true }).catch(() => undefined);
+    }
+    for (const file of removedSources) {
+      await writeFileAtomic(join(notesRoot, file.source), file.original).catch(() => undefined);
     }
     if (manifestExisted && originalManifest !== undefined) {
       await writeFileAtomic(manifestPath, originalManifest).catch(() => undefined);
@@ -514,16 +655,51 @@ export async function archiveNote(options: NotesArchiveOptions): Promise<NotesAr
   };
 }
 
-export async function runNotesVerify(options: NotesVerifyOptions, io: NotesIO): Promise<number> {
-  const result = await verifyNotes(options);
-  if (options.json === true) {
-    io.stdout(contractJson(result));
-  } else if (result.ok) {
-    io.stdout(`notes verify: ${result.diagnostics.length} diagnostics\n`);
-  } else {
-    io.stdout(`notes verify: ${result.diagnostics.filter((item) => item.severity === 'error').length} errors\n`);
+function notesErrorResult(
+  error: unknown,
+  prefix: string,
+  json: boolean,
+  io: NotesIO,
+): number {
+  if (error instanceof DabError) {
+    if (json) {
+      io.stdout(contractJson({ ok: false, error: error.toJSON() }));
+    } else {
+      io.stderr(`dab: ${error.message}\n`);
+      if (error.hint !== undefined) {
+        io.stderr(`${error.hint}\n`);
+      }
+    }
+    return error.exitCode;
   }
-  return result.exitCode;
+  const message = error instanceof Error ? error.message : String(error);
+  if (json) {
+    io.stdout(contractJson({
+      ok: false,
+      error: { code: 'internal.error', message, exitCode: ExitCode.Internal },
+    }));
+  } else {
+    io.stderr(`${prefix}: ${message}\n`);
+  }
+  return ExitCode.Internal;
+}
+
+export async function runNotesVerify(options: NotesVerifyOptions, io: NotesIO): Promise<number> {
+  try {
+    const result = await verifyNotes(options);
+    if (options.json === true) {
+      io.stdout(contractJson(result));
+    } else {
+      const summary = result.ok
+        ? `notes verify: ${result.diagnostics.length} diagnostics`
+        : `notes verify: ${result.diagnostics.filter((item) => item.severity === 'error').length} errors`;
+      const formatted = formatDiagnostics(result.diagnostics);
+      io.stdout(`${summary}\n${formatted}`);
+    }
+    return result.exitCode;
+  } catch (error) {
+    return notesErrorResult(error, 'dab notes verify', options.json === true, io);
+  }
 }
 
 export async function runNotesArchive(options: NotesArchiveOptions, io: NotesIO): Promise<number> {
@@ -537,11 +713,11 @@ export async function runNotesArchive(options: NotesArchiveOptions, io: NotesIO)
         io.stdout(`updated links in: ${result.linksUpdated.join(', ')}\n`);
       }
     } else {
-      io.stderr(`dab notes archive: failed\n`);
+      const formatted = formatDiagnostics(result.diagnostics);
+      io.stderr(`dab notes archive: failed\n${formatted}`);
     }
     return result.exitCode;
   } catch (error) {
-    io.stderr(`dab notes archive: ${error instanceof Error ? error.message : String(error)}\n`);
-    return ExitCode.Internal;
+    return notesErrorResult(error, 'dab notes archive', options.json === true, io);
   }
 }

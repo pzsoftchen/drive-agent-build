@@ -4,9 +4,10 @@ import { z } from 'zod';
 import { compareStrings } from '../core/compare.ts';
 import type { Diagnostic } from '../core/diagnostics.ts';
 import { lstatOrNull, readTextFile } from '../core/fs-atomic.ts';
+import { authoredDirectoryState } from '../core/practice-paths.ts';
 import { sha256 } from '../core/hash.ts';
 import { toPosix } from '../core/paths.ts';
-import { NOTE_CLASSES, NOTE_LIFECYCLES } from './agent-notes.ts';
+import { NOTE_CLASSES, NOTE_FILENAME, NOTE_LIFECYCLES } from './agent-notes.ts';
 import { validateArchivedNote } from './agent-notes.ts';
 
 export const ARCHIVE_MANIFEST_PATH = '.agents/notes/archived/manifest.json';
@@ -46,11 +47,37 @@ export function serializeArchiveManifest(manifest: ArchiveManifest): string {
 }
 
 export function isArchivedNoteArtifact(relativePath: string): boolean {
-  const base = relativePath.split('/').at(-1) ?? '';
-  return base !== 'AGENTS.md'
-    && base !== 'README.md'
-    && base !== 'manifest.json'
-    && !base.endsWith('.gitkeep');
+  return relativePath !== 'archived/AGENTS.md'
+    && relativePath !== 'archived/manifest.json';
+}
+
+function archivePathDiagnostic(file: string, message: string): Diagnostic {
+  return {
+    code: 'note.archive-path',
+    severity: 'error',
+    message,
+    file,
+    hint: 'Resolve the path conflict manually; DAB never writes through it.',
+  };
+}
+
+function isManifestCompanionKey(key: string): boolean {
+  const parts = key.split('/');
+  if (
+    parts.length !== 3
+    || parts[0] !== 'archived'
+    || !(NOTE_CLASSES as readonly string[]).includes(parts[1] ?? '')
+  ) {
+    return false;
+  }
+  const name = parts[2] ?? '';
+  if (name.endsWith('.zh.md')) {
+    return NOTE_FILENAME.test(`${name.slice(0, -'.zh.md'.length)}.md`);
+  }
+  if (name.endsWith('.i18n.yaml')) {
+    return NOTE_FILENAME.test(`${name.slice(0, -'.i18n.yaml'.length)}.md`);
+  }
+  return NOTE_FILENAME.test(name);
 }
 
 export async function readArchiveManifest(root: string): Promise<ArchiveManifestRead> {
@@ -58,8 +85,14 @@ export async function readArchiveManifest(root: string): Promise<ArchiveManifest
   let state;
   try {
     state = await lstatOrNull(absolute);
-  } catch {
-    return { exists: false, diagnostics: [] };
+  } catch (error) {
+    return {
+      exists: true,
+      diagnostics: [archivePathDiagnostic(
+        ARCHIVE_MANIFEST_PATH,
+        `archived Agent Note manifest cannot be accessed: ${error instanceof Error ? error.message : String(error)}`,
+      )],
+    };
   }
   if (state === null) {
     return { exists: false, diagnostics: [] };
@@ -103,13 +136,7 @@ export async function readArchiveManifest(root: string): Promise<ArchiveManifest
     };
   }
   for (const key of Object.keys(parsed.data.files)) {
-    const parts = key.split('/');
-    if (
-      parts.length !== 3
-      || parts[0] !== 'archived'
-      || !(NOTE_CLASSES as readonly string[]).includes(parts[1] ?? '')
-      || !(parts[2]?.endsWith('.md') || parts[2]?.endsWith('.i18n.yaml'))
-    ) {
+    if (!isManifestCompanionKey(key)) {
       return {
         exists: true,
         diagnostics: [{
@@ -144,7 +171,7 @@ async function walkArchivedFiles(
     const child = relativeDir.length === 0 ? entry.name : `${relativeDir}/${entry.name}`;
     if (entry.isDirectory()) {
       files.push(...await walkArchivedFiles(join(directory, entry.name), notesRoot, child));
-    } else if (entry.isFile()) {
+    } else {
       files.push(toPosix(relative(notesRoot, join(directory, entry.name))));
     }
   }
@@ -159,18 +186,28 @@ export async function listArchivedFiles(root: string): Promise<string[]> {
 export async function verifyArchivedNotes(root: string): Promise<Diagnostic[]> {
   const notesRoot = join(root, '.agents/notes');
   const archivedRoot = join(notesRoot, 'archived');
-  try {
-    if ((await lstatOrNull(archivedRoot)) === null) {
-      return [];
-    }
-  } catch {
+  const notesState = await authoredDirectoryState(root, '.agents/notes');
+  if (notesState.kind === 'missing') {
     return [];
+  }
+  if (notesState.kind === 'conflict') {
+    return [archivePathDiagnostic('.agents/notes', notesState.message)];
+  }
+  const archivedState = await authoredDirectoryState(root, '.agents/notes/archived');
+  if (archivedState.kind === 'missing') {
+    return [];
+  }
+  if (archivedState.kind === 'conflict') {
+    return [archivePathDiagnostic('.agents/notes/archived', archivedState.message)];
   }
   let allFiles: string[];
   try {
     allFiles = await walkArchivedFiles(archivedRoot, notesRoot);
-  } catch {
-    return [];
+  } catch (error) {
+    return [archivePathDiagnostic(
+      '.agents/notes/archived',
+      `archived Agent Notes cannot be walked: ${error instanceof Error ? error.message : String(error)}`,
+    )];
   }
   const artifacts = allFiles.filter(isArchivedNoteArtifact);
   const manifestRead = await readArchiveManifest(root);
@@ -208,6 +245,15 @@ export async function verifyArchivedNotes(root: string): Promise<Diagnostic[]> {
     if (!isArchivedNoteArtifact(file)) {
       continue;
     }
+    const absolute = join(notesRoot, file);
+    const state = await lstatOrNull(absolute);
+    if (state === null || !state.isFile()) {
+      diagnostics.push(archivePathDiagnostic(
+        `.agents/notes/${file}`,
+        `archived path is not a regular file: ${file}`,
+      ));
+      continue;
+    }
     const parts = file.split('/');
     if (parts.length !== 3 || parts[0] !== 'archived') {
       diagnostics.push({
@@ -235,7 +281,16 @@ export async function verifyArchivedNotes(root: string): Promise<Diagnostic[]> {
       });
       continue;
     }
-    const content = await readFile(join(notesRoot, file));
+    let content: Buffer;
+    try {
+      content = await readFile(absolute);
+    } catch (error) {
+      diagnostics.push(archivePathDiagnostic(
+        `.agents/notes/${file}`,
+        `archived file cannot be read: ${error instanceof Error ? error.message : String(error)}`,
+      ));
+      continue;
+    }
     const actual = hashNoteFile(content);
     if (actual !== manifest.files[file]) {
       diagnostics.push({
@@ -247,10 +302,20 @@ export async function verifyArchivedNotes(root: string): Promise<Diagnostic[]> {
       });
     }
     if (file.endsWith('.md') && !file.endsWith('.zh.md')) {
+      let text: string;
+      try {
+        text = await readTextFile(absolute);
+      } catch (error) {
+        diagnostics.push(archivePathDiagnostic(
+          `.agents/notes/${file}`,
+          `archived note cannot be read: ${error instanceof Error ? error.message : String(error)}`,
+        ));
+        continue;
+      }
       const relativeToArchived = file.slice('archived/'.length);
       diagnostics.push(...validateArchivedNote({
         relativePath: `archived/${relativeToArchived}`,
-        text: await readTextFile(join(notesRoot, file)),
+        text,
       }));
     }
   }
@@ -264,11 +329,15 @@ export async function verifyArchivedNotes(root: string): Promise<Diagnostic[]> {
         message: `archived file listed in manifest is missing: ${file}`,
         file: `.agents/notes/${file}`,
       });
+    } else if (!state.isFile() && !allFiles.includes(file)) {
+      diagnostics.push(archivePathDiagnostic(
+        `.agents/notes/${file}`,
+        `archived path is not a regular file: ${file}`,
+      ));
     }
   }
   return diagnostics;
 }
-
 export function archivedLifecycleHint(): string {
   return `Use archived/{class}/...; active lifecycles are ${NOTE_LIFECYCLES.join(', ')}.`;
 }

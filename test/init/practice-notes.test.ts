@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
   NOTES_ARCHIVED_AGENTS,
   planNoteGuideUpdates,
+  removeNoteGuideMarker,
   renderNoteGuide,
   NOTES_AGENTS,
   NOTES_GUIDE_FILES,
@@ -160,6 +161,27 @@ describe('notesPack', () => {
     expect(modified.diagnostics).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: 'practice.notes-guide-stale', file: NOTES_README }),
     ]));
+  });
+
+  it('reports stale warnings for unmarked, invalid-marker and newer guides', async () => {
+    await mkdir(join(root, '.agents/notes'), { recursive: true });
+    const current = renderNoteGuide(NOTES_README, 'en', '0.2.3');
+    const cases = [
+      removeNoteGuideMarker(current),
+      current.replace(/sha256=[0-9a-f]{64}/, `sha256=${'0'.repeat(64)}`),
+      renderNoteGuide(NOTES_README, 'en', '0.2.4'),
+    ];
+    for (const text of cases) {
+      await writeFile(join(root, NOTES_README), text);
+      const plan = await planNoteGuideUpdates(root, 'en', '0.2.3');
+      expect(plan.files).toEqual({});
+      expect(plan.diagnostics).toEqual(expect.arrayContaining([
+        expect.objectContaining({ code: 'practice.notes-guide-stale', file: NOTES_README }),
+      ]));
+    }
+
+    await writeFile(join(root, NOTES_README), current);
+    expect(await planNoteGuideUpdates(root, 'en', '0.2.3')).toEqual({ files: {}, diagnostics: [] });
   });
 
   it('skips global scope and leaves the core notes directory alone', async () => {

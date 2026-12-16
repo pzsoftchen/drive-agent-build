@@ -271,7 +271,9 @@ function buildPractices(
     mode: plan.mode === 'converge' ? 'converge' : 'adoption',
     language: plan.docsLanguage,
     created: practiceCreated.filter((path) => !isAuthoringSkillPath(path)),
-    skipped: practiceSkipped.filter((path) => !isAuthoringSkillPath(path)),
+    skipped: practiceSkipped.filter(
+      (path) => !isAuthoringSkillPath(path) && !practiceCreated.includes(path),
+    ),
     policySkipped: plan.policySkipped.filter(isDocsPracticePath),
     directories: plan.directories.filter(isPracticeDirectory),
     skills: {
