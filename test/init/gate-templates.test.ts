@@ -3,12 +3,30 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { GateConfigSchema, type GateConfig } from '../../src/model/gates.ts';
+import { classifyChangePaths, resolveGateChangeConfig } from '../../src/core/change-gate.ts';
 import { renderGateStarter, selectGateStack } from '../../src/init/gate-templates.ts';
 import { planGateArtifacts } from '../../src/init/gate-artifacts.ts';
 import { scanProject, type ScanResult } from '../../src/init/scanner.ts';
 import { makeTempDir } from '../helpers/tmp.ts';
 
 const dirs: string[] = [];
+
+const STARTER_CODE_PATHS = [
+  'src/**',
+  'app/**',
+  'lib/**',
+  'packages/**',
+  'cmd/**',
+  'server/**',
+  '**/package.json',
+  '**/manifest.json',
+  '.agents/**',
+  '.github/**',
+  '.gitignore',
+  'dab.yaml',
+  'scripts/dab-check.mjs',
+  'scripts/dab-gates.json',
+];
 
 async function scanFixture(
   files: Record<string, string> = {},
@@ -270,17 +288,26 @@ describe('renderGateStarter', () => {
       checks: ['tests', 'docs'],
       base: 'origin/main',
       paths: {
-        code: [
-          '.agents/**',
-          '.github/**',
-          '.gitignore',
-          'dab.yaml',
-          'scripts/dab-check.mjs',
-          'scripts/dab-gates.json',
-        ],
+        code: STARTER_CODE_PATHS,
       },
     });
     expect(config.gates.change?.ignore).toBeUndefined();
+  });
+
+  it('classifies starter source and manifest paths as code', async () => {
+    const config = parseStarter(renderGateStarter(await nodeFixture()));
+    const change = config.gates.change;
+    if (change === undefined) {
+      throw new Error('starter has no change config');
+    }
+    const resolved = resolveGateChangeConfig(change);
+
+    const changes = classifyChangePaths(
+      ['src/content.js', 'package.json', 'manifest.json'],
+      resolved,
+    );
+
+    expect(changes.code).toEqual(['src/content.js', 'package.json', 'manifest.json']);
   });
 
   it('includes the advisory change starter for an empty project', async () => {
@@ -291,14 +318,7 @@ describe('renderGateStarter', () => {
       checks: ['tests', 'docs'],
       base: 'origin/main',
       paths: {
-        code: [
-          '.agents/**',
-          '.github/**',
-          '.gitignore',
-          'dab.yaml',
-          'scripts/dab-check.mjs',
-          'scripts/dab-gates.json',
-        ],
+        code: STARTER_CODE_PATHS,
       },
     });
   });
@@ -311,14 +331,7 @@ describe('renderGateStarter', () => {
       checks: ['tests', 'docs'],
       base: 'main',
       paths: {
-        code: [
-          '.agents/**',
-          '.github/**',
-          '.gitignore',
-          'dab.yaml',
-          'scripts/dab-check.mjs',
-          'scripts/dab-gates.json',
-        ],
+        code: STARTER_CODE_PATHS,
       },
     });
   });
