@@ -133,6 +133,7 @@ interface RunResult {
 function runRunner(
   args: string[] = [],
   env: Record<string, string> = {},
+  preload?: string,
 ): Promise<RunResult> {
   return new Promise((resolve) => {
     const childEnv: NodeJS.ProcessEnv = { ...process.env, DAB_LOG: dabLog };
@@ -141,7 +142,11 @@ function runRunner(
     Object.assign(childEnv, env);
     const child = spawn(
       process.execPath,
-      [join(root, GATE_RUNNER_PATH), ...args],
+      [
+        ...(preload === undefined ? [] : ['--require', preload]),
+        join(root, GATE_RUNNER_PATH),
+        ...args,
+      ],
       {
         cwd: root,
         env: childEnv,
@@ -233,6 +238,23 @@ function jsonChange(stdout: string): Record<string, unknown> {
 }
 
 describe('generated gate runner', () => {
+  it('reports CONFIG before running gates on an unsupported Node.js version', async () => {
+    await install(config({ test: { command: logCommand('test'), mode: 'required' } }));
+    const preload = join(root, 'old-node.cjs');
+    await writeFile(
+      preload,
+      "Object.defineProperty(process.versions, 'node', { value: '20.0.0' });\n",
+    );
+
+    const dab = await fakeDab(0);
+    const result = await runRunner([], { DAB_BIN: dab }, preload);
+
+    expect(result.code).toBe(2);
+    expect(result.stdout).toContain('GATE config.node CONFIG');
+    expect(result.stdout).toContain('20.17.0');
+    expect(await logLines()).toEqual([]);
+  });
+
   it('runs the source gate first and all code gates despite one failure', async () => {
     await install(config({
       test: { command: logCommand('test'), mode: 'required' },
