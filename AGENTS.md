@@ -101,3 +101,4 @@ DAB turns `AGENTS.md` and `.agents/` into governed Claude Code configuration.
 - [Agent Note 0025](.agents/notes/implemented/architecture/2026-12-16-agent-notes-pack.md)
 - [Agent Note 0026](.agents/notes/implemented/architecture/2026-12-16-agent-notes-lifecycle.md)
 - [Agent Note 0027](.agents/notes/implemented/bug-fix/2026-12-16-note-guides-change-gate-precedence.md)
+- [Agent Note 0028](.agents/notes/implemented/bug-fix/2026-12-28-starter-paths-and-runner-preflight.md)

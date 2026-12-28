@@ -1,0 +1,39 @@
+version: 1
+source: .agents/notes/implemented/bug-fix/2026-12-28-starter-paths-and-runner-preflight.md
+translation: .agents/notes/implemented/bug-fix/2026-12-28-starter-paths-and-runner-preflight.zh.md
+frontmatter:
+  source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sections:
+  - index: 0
+    level: 0
+    source: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    translation: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - index: 1
+    level: 1
+    source: 5ed1e321019e668f3210d31d29f0aae40925910073ec78bc0a2a9cf27a5cfba4
+    translation: 517129ff9edee0ff84597ed517deb384c4efc0b321157428d0ad4ea86a0f9e4a
+  - index: 2
+    level: 2
+    source: 31274289d27581ee0dd85aa819f9ff04dfc460922fb0617a1ea47e1d3d7c72ea
+    translation: 0d610442f7e3fa7f2ae5c73943dd365be9669e41618dba6760d906165b4e764a
+  - index: 3
+    level: 2
+    source: 07ec2d30770fca29644779f5a1274abbff5b841c6625393dedfe8c4b0ba10eac
+    translation: f6aa47f9c39269e6eee896cedcff074bbe9df6218d2e9f68b86e3a17ecdb23c3
+  - index: 4
+    level: 2
+    source: df15611d7e949007ed55881bfed8edf922eef6d0941470a500f0aad15b4b39fa
+    translation: 5c43d4c0227690a4536ff69fee83f738a8c077118c6c4bf396b1e6d7e5468619
+  - index: 5
+    level: 2
+    source: eeb97d7bc6a23ed74c40ee581675a0f98c4cf6e7418d6a4e31656d0037798ac9
+    translation: 0d391fbd348bc6f7021a1a8f3009b7629a948c41a4ce82702e17b30cf888e363
+  - index: 6
+    level: 2
+    source: 6ab3605f887a83e356f0793f9c8c80b90ca8f829ba131d18d764f7247796395a
+    translation: 5a5a21f08804149612668f25a73ae3e1ecd621a89ff80fbb411775407f72fea5
+  - index: 7
+    level: 2
+    source: 55d9c3e75eabeda8e7e67ef65821892f7a4a9a2c5059c86541fb2c37d7c466be
+    translation: 73fdcb990ece4d4ec15b9a3ec7c6c426d9e09bbb055712312ae2f04863fe06dd

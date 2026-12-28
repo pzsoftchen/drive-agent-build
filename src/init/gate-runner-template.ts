@@ -23,7 +23,10 @@ const CHANGE_PATH_GROUPS = ['code', 'tests', 'docs', 'notes'];
 const BACKSLASH = String.fromCharCode(92);
 const DAB_PACKAGE = '@saydone/dab';
 const MIN_NODE_VERSION = '20.17.0';
+const ALT_NODE_VERSION = '22.5.0';
 const MIN_NODE_PARTS = [20, 17, 0];
+const NODE_REQUIREMENT = 'Node.js >= ' + MIN_NODE_VERSION + ' or >= ' + ALT_NODE_VERSION
+  + ' with path.matchesGlob';
 const SNAPSHOT_FILE = fileURLToPath(new URL('./dab-gates.json', import.meta.url));
 const PROJECT_ROOT = dirname(dirname(SNAPSHOT_FILE));
 const MAX_OUTPUT = 4000;
@@ -78,18 +81,19 @@ function nodeVersionProblem() {
     return Number.parseInt(part, 10);
   });
   if (parts.length < 3 || parts.some(function (part) { return !Number.isFinite(part); })) {
-    return 'cannot determine Node.js version; generated gate runner requires Node.js >= ' + MIN_NODE_VERSION;
+    return 'cannot determine Node.js version; generated gate runner requires ' + NODE_REQUIREMENT;
   }
   for (let index = 0; index < MIN_NODE_PARTS.length; index += 1) {
     if (parts[index] > MIN_NODE_PARTS[index]) {
       break;
     }
     if (parts[index] < MIN_NODE_PARTS[index]) {
-      return 'generated gate runner requires Node.js >= ' + MIN_NODE_VERSION + ' (found ' + version + ')';
+      return 'generated gate runner requires ' + NODE_REQUIREMENT + ' (found ' + version + ')';
     }
   }
   if (typeof posix.matchesGlob !== 'function') {
-    return 'generated gate runner requires Node.js >= ' + MIN_NODE_VERSION + ' (path.matchesGlob unavailable)';
+    return 'generated gate runner requires ' + NODE_REQUIREMENT
+      + ' (path.matchesGlob unavailable on ' + version + ')';
   }
   return undefined;
 }

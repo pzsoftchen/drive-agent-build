@@ -19,7 +19,7 @@
 
 ## 前置条件
 
-- 生成的 runner 需要 Node.js `>=20.17`（`path.matchesGlob`）；DAB CLI 本身需要 Node.js `>=24.9`。运行时版本过低或缺少该 API 时，runner 会在执行 gate 前报告 `config.node CONFIG`。
+- 生成的 runner 需要 Node.js `>=20.17`（或 `>=22.5`）并带 `path.matchesGlob`；Node 21.x 和 22.0–22.4 缺少该 API，Node 20.17–20.x 和 22.5–24.7 将该 API 标记为实验性（change gate 运行时会打印 `ExperimentalWarning`），24.8 起稳定。DAB CLI 本身需要 Node.js `>=24.9`；在较旧的宿主上，必需的 `source` gate 仍需要可在受支持 Node 运行时上执行的 DAB 二进制，例如通过 `DAB_BIN` 提供。运行时版本过低或缺少该 API 时，runner 会在执行 gate 前报告 `config.node CONFIG`。
 - 固定 `source` gate 需要 DAB 二进制。runner 依次解析 `DAB_BIN`、`node_modules/.bin/dab`，最后是固定版本的 `npx --yes @saydone/dab@<snapshot.dabVersion>`；不使用裸 `dab`（位于 `PATH`）。固定版本 npx fallback 可以安装该精确版本；离线环境必须提供 `DAB_BIN` 或项目本地依赖。选中的 binary 执行 `dab detect --strict`，按 manifest 的 `generated.dabVersion` 检查；snapshot 落后本身不会覆盖 manifest。若没有 `DAB_BIN` 或本地依赖且 snapshot 落后，npx fallback 可能运行旧 DAB 并失败，直到 `dab normalize` 更新 snapshot。
 - Xcode、Android SDK、Maven、Gradle 或 Swift 等项目工具必须已安装。缺少工具会让对应命令失败，绝不静默跳过。
 
@@ -94,14 +94,14 @@ node scripts/dab-check.mjs --strict
 node scripts/dab-check.mjs --json
 ```
 
-- runner 先执行 `source`，再执行每个已配置的 code 和 docs 命令，最后执行可选的 `change` gate。失败后不会短路。
+- Node 预检通过后，runner 先执行 `source`，再执行每个已配置的 code 和 docs 命令，最后执行可选的 `change` gate。失败后不会短路。预检失败时只报告 `config.node CONFIG` 并退出 `2`，不会执行任何 gate。
 - 人类输出为每个 gate 打印一行 `GATE <id> <STATUS>`，最后打印 `GATE RESULT PASS|PASS (warnings)|FAIL|SKIP exit <code>`。
 - `--json` 输出 `{ schemaVersion, status, gates, ok }`。每个 gate 包含 `id`、`status`、`required`、`mode`、`enforced`、`command`、`exitCode`、`durationMs` 和 `warnings`；命令输出只在人类模式下流式显示，不包含在 JSON 中。`status` 是 `pass`、`pass-with-warnings`、`fail` 或 `skip`；`enforced` 对 required gate 或 `--strict` 下的 check/advisory gate 为 true。
 - `0`：所有 required gate 通过；check 和 advisory gate 可以有 warning。
 - `1`：至少一个 required gate 失败，或 `--strict` 提升了 warning。
-- `2`：快照无效或缺失、命令未解析、缺少 DAB 二进制或其他 runner 错误。
+- `2`：不受支持的 Node.js 运行时、快照无效或缺失、命令未解析、缺少 DAB 二进制或其他 runner 错误。
 
-每个 gate 状态是 `PASS`、`FAIL`、`WARN`、`TIMEOUT`、`SKIP`、`CONFIG` 或 `ERROR` 之一。`CONFIG` 覆盖 `command: null` 条目和无效或缺失快照；缺少 DAB 二进制是 `ERROR`。两者都以 `2` 退出，且 `CONFIG` 无论条目 mode 如何都退出 `2`。使用 `mode: off` 显式豁免命令。
+每个 gate 状态是 `PASS`、`FAIL`、`WARN`、`TIMEOUT`、`SKIP`、`CONFIG` 或 `ERROR` 之一。`CONFIG` 覆盖 `config.node` 预检失败、`command: null` 条目和无效或缺失快照；缺少 DAB 二进制是 `ERROR`。两者都以 `2` 退出，且 `CONFIG` 无论条目 mode 如何都退出 `2`。使用 `mode: off` 显式豁免命令。
 
 ## 同变更门禁
 
@@ -120,7 +120,8 @@ node scripts/dab-check.mjs --json
 - 对 authored 配置，`base` 默认 `origin/main`；生成的 starter 始终写入显式解析后的 base 或 `mode: off`。`DAB_CHANGE_BASE` 可在本地或 CI 实验中覆盖。无法解析的 base 是 `CONFIG` 和退出码 `2`，绝不是通过。
 - `paths` 按字段覆盖一个或多个默认分组。`ignore` 完全替换默认 ignore 列表；替换列表必须非空，因此 `ignore: []` 会被拒绝。ignore 在分类前应用。
 - 被 `change.ignore` 隐藏的治理路径会报告为 `change.governance-ignored`。`required` 下是 error；`check`/`advisory` 下是 warning，`--strict` 会失败。把这些路径从 `change.ignore` 移除，并在 `change.paths` 中分类。
-- 只被分类到 `change.paths.notes` 的治理配置路径会报告为 `change.governance-unchecked`。`required` 下是 error；`check`/`advisory` 下是 warning，`--strict` 会失败。生成的 starter 把治理路径、默认 code glob（`src/**`、`app/**`、`lib/**`、`packages/**`、`cmd/**`、`server/**`）以及 `**/package.json` / `**/manifest.json` 放入 `change.paths.code`；默认 ignore 不隐藏 `dab.yaml` 或 gate scripts。`.agents/notes/**` 仍然是决策内容。
+- 只被分类到 `change.paths.notes` 的治理配置路径会报告为 `change.governance-unchecked`。`required` 下是 error；`check`/`advisory` 下是 warning，`--strict` 会失败。生成的 starter 把治理配置路径（`.agents/**`、`.github/**`、`.gitignore`、`dab.yaml`、`scripts/dab-check.mjs`、`scripts/dab-gates.json`）、默认 code glob（`src/**`、`app/**`、`lib/**`、`packages/**`、`cmd/**`、`server/**`）以及 `**/package.json` / `**/manifest.json` 放入 `change.paths.code`；`AGENTS.md`、`docs/AGENTS.md` 和 `docs/architecture.md` 归类为 docs，`.agents/notes/**` 仍然是决策内容。默认 ignore 不隐藏 `dab.yaml` 或 gate scripts。
+- 现有项目保留其 authored `change.paths`；`dab normalize` 不会改写 `.agents/gates.yaml`。在 starter 包含默认 code glob 和清单文件之前生成的配置仍会把源码文件归类为 `other`；把默认 code glob 以及 `**/package.json` / `**/manifest.json` 加入 `change.paths.code` 即可采用新 starter 行为。
 - 默认 `code` 分组是 `src/**`、`app/**`、`lib/**`、`packages/**`、`cmd/**` 和 `server/**`。布局在 `backend/`、`apps/` 或其他目录下的项目必须加入 `paths.code`；否则其源码变更会被归类为 `other`。未分类路径会让 `required` change gate 失败，在 `check`/`advisory` 下产生 warning，并提示加入 `paths` 或 `ignore`。
 - 默认 tests、docs 和 ignore glob 都是任意深度，因此匹配这些模式的变更不会进入 `code`，也不会因缺少 tests 或 docs 让 `required` gate 假 FAIL。测试匹配 `**/test/**`、`**/tests/**`、`**/__tests__/**`、`**/androidTest/**`、`**/*.test.*` 和 `**/*.spec.*`；docs 匹配 `**/docs/**`、`**/README*`、`**/CHANGELOG*`、`**/AGENTS.md` 和 `**/CONTRIBUTING*`；ignore 覆盖 `**/dist/**`、`**/build/**` 和 `**/node_modules/**`。诸如 `packages/foo/test/setup.ts`、`packages/foo/docs/guide.md`、`packages/foo/dist/out.js`、`app/src/androidTest/...` 和 `src/docs/...` 的路径会由这些分组分类，而不是宽泛的 code glob；根路径如 `test/app.test.ts` 和 `docs/guide.md` 仍然匹配。位于 `build/`、`dist/` 或 `node_modules/` 下的真实源码默认会被 ignore；如果那是源码，请添加更窄的 `ignore` 或显式 `paths.code`。`.claude/**`、构建输出、`node_modules/**` 和 lockfile 保持根锚定 ignore；生成的 gate runner 和快照以及 DAB 受管 skills 故意不默认 ignore，以便治理变更被分类和 review。
 - 分类顺序为 ignore、tests、notes、docs、code、other。测试路径优先于 notes、docs 和 code，因此 `src/foo.test.ts` 是 test；notes 优先于通用 docs glob，因此 `.agents/notes/README.md` 和 `.agents/notes/AGENTS.md` 保持 notes，不是 source。
@@ -128,7 +129,7 @@ node scripts/dab-check.mjs --json
 - code 变化时，每个配置的检查在该分组有路径时通过，gate 报告一条 `WARN`（`required` 下变为 `FAIL`），列出缺失的分组。
 - diff 是 `merge-base(base, HEAD)` 以来的已提交路径、已暂存路径、未暂存路径和 `git ls-files --others --exclude-standard` 的未跟踪路径的并集，去重并排序。rename 和 copy 使用新路径；删除不计入。本地运行纳入未跟踪变更；CI 只看到相对 base 的已提交分支变更。
 - Git 路径使用 NUL 分隔（`-z`）读取，因此引号、反斜杠、控制字符和换行都会保留。POSIX 上的反斜杠是字面字符；Windows 反斜杠归一化为 `/`。人类输出在打印前会转义换行和控制字符。
-- 已知限制：通配 glob 不匹配 dotfile 或以点开头的隐藏路径段，因此 `.github/` 等目录下的 test、docs 或生成文件需要显式 `paths` 或 `ignore` 条目。`.github/**`、`**/package.json` 和 `.agents/gates.yaml` 不会默认 ignore；除非项目显式分类，否则进入 `other`。未分类路径会失败或 warning，而不是静默通过。
+- 已知限制：匹配通过 dot-aware 包装使用 Node 的 `path.matchesGlob`，因此隐藏路径段会像普通路径段一样匹配，`.agents/**`、`**/package.json` 和 `**/manifest.json` 等 pattern 也会匹配 `.github/` 或 `.cache/` 等隐藏目录下的文件。如果不需要匹配隐藏目录，请添加显式 `paths` 或 `ignore` 条目。`.github/**`、`**/package.json` 和 `.agents/gates.yaml` 不会默认 ignore；生成的 starter 会把它们分类到 `change.paths.code`，使用自定义 paths 的项目必须自行分类，否则会进入 `other`。未分类路径会失败或 warning，而不是静默通过。
 - DAB dogfood 通过把 `.github/**`、`"**/package.json"` 和 `.agents/gates.yaml` 放进 `change.paths.code` 来显式分类治理路径；项目可以按需选择不同的 `paths` 或 `ignore`。
 - 加固后的行为位于生成的 `scripts/dab-check.mjs`；运行 `dab normalize` 更新未修改的较旧 runner。被修改、较新和无版本的 runner 保留旧行为，`dab detect` 会报告这些状态。
 - 项目仍可把 `change.mode: off` 或移除 CI runner 步骤。Branch protection、required workflows 和外部审计不属于 DAB，也不由 `paths.code` 保证。

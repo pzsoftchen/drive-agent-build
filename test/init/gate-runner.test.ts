@@ -252,7 +252,46 @@ describe('generated gate runner', () => {
     expect(result.code).toBe(2);
     expect(result.stdout).toContain('GATE config.node CONFIG');
     expect(result.stdout).toContain('20.17.0');
+    expect(result.stdout).toContain('20.0.0');
     expect(await logLines()).toEqual([]);
+  });
+
+  it('reports CONFIG when path.matchesGlob is unavailable on a newer Node.js version', async () => {
+    await install(config({ test: { command: logCommand('test'), mode: 'required' } }));
+    const preload = join(root, 'no-matches-glob.cjs');
+    await writeFile(
+      preload,
+      [
+        "Object.defineProperty(process.versions, 'node', { value: '22.4.0' });",
+        "Object.defineProperty(require('node:path').posix, 'matchesGlob', { value: undefined });",
+        '',
+      ].join('\n'),
+    );
+
+    const dab = await fakeDab(0);
+    const result = await runRunner([], { DAB_BIN: dab }, preload);
+
+    expect(result.code).toBe(2);
+    expect(result.stdout).toContain('GATE config.node CONFIG');
+    expect(result.stdout).toContain('22.5.0');
+    expect(result.stdout).toContain('path.matchesGlob unavailable on 22.4.0');
+    expect(await logLines()).toEqual([]);
+  });
+
+  it('accepts the minimum Node.js version when path.matchesGlob exists', async () => {
+    await install(config({ test: { command: logCommand('test'), mode: 'required' } }));
+    const preload = join(root, 'min-node.cjs');
+    await writeFile(
+      preload,
+      "Object.defineProperty(process.versions, 'node', { value: '20.17.0' });\n",
+    );
+
+    const dab = await fakeDab(0);
+    const result = await runRunner([], { DAB_BIN: dab }, preload);
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).not.toContain('GATE config.node');
+    expect(await logLines()).toEqual(['source detect --strict', 'test']);
   });
 
   it('runs the source gate first and all code gates despite one failure', async () => {

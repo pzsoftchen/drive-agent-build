@@ -1,4 +1,4 @@
-// dab-gate-runner: 0.2.4 sha256=b768ed5f055958196ff3aa20c6a971e6c58af4797db8bfe05e5c4877f861d184
+// dab-gate-runner: 0.2.4 sha256=381109c811169d7b814a20d4a2cedb8f6532048e8fce2a4668777028f729e44f
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -12,7 +12,10 @@ const CHANGE_PATH_GROUPS = ['code', 'tests', 'docs', 'notes'];
 const BACKSLASH = String.fromCharCode(92);
 const DAB_PACKAGE = '@saydone/dab';
 const MIN_NODE_VERSION = '20.17.0';
+const ALT_NODE_VERSION = '22.5.0';
 const MIN_NODE_PARTS = [20, 17, 0];
+const NODE_REQUIREMENT = 'Node.js >= ' + MIN_NODE_VERSION + ' or >= ' + ALT_NODE_VERSION
+  + ' with path.matchesGlob';
 const SNAPSHOT_FILE = fileURLToPath(new URL('./dab-gates.json', import.meta.url));
 const PROJECT_ROOT = dirname(dirname(SNAPSHOT_FILE));
 const MAX_OUTPUT = 4000;
@@ -67,18 +70,19 @@ function nodeVersionProblem() {
     return Number.parseInt(part, 10);
   });
   if (parts.length < 3 || parts.some(function (part) { return !Number.isFinite(part); })) {
-    return 'cannot determine Node.js version; generated gate runner requires Node.js >= ' + MIN_NODE_VERSION;
+    return 'cannot determine Node.js version; generated gate runner requires ' + NODE_REQUIREMENT;
   }
   for (let index = 0; index < MIN_NODE_PARTS.length; index += 1) {
     if (parts[index] > MIN_NODE_PARTS[index]) {
       break;
     }
     if (parts[index] < MIN_NODE_PARTS[index]) {
-      return 'generated gate runner requires Node.js >= ' + MIN_NODE_VERSION + ' (found ' + version + ')';
+      return 'generated gate runner requires ' + NODE_REQUIREMENT + ' (found ' + version + ')';
     }
   }
   if (typeof posix.matchesGlob !== 'function') {
-    return 'generated gate runner requires Node.js >= ' + MIN_NODE_VERSION + ' (path.matchesGlob unavailable)';
+    return 'generated gate runner requires ' + NODE_REQUIREMENT
+      + ' (path.matchesGlob unavailable on ' + version + ')';
   }
   return undefined;
 }
