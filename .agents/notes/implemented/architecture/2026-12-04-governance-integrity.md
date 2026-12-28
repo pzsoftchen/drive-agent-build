@@ -10,7 +10,7 @@ Pilot projects could move governance files such as `.agents/gates.yaml`, `.githu
 
 ## Decision
 
-- The generated gate starter puts governance configuration paths in `change.paths.code`: `.agents/**`, `.github/**`, `.gitignore`, `dab.yaml`, `scripts/dab-check.mjs` and `scripts/dab-gates.json`.
+- The generated gate starter puts governance configuration paths in `change.paths.code`: `.agents/**`, `.github/**`, `.gitignore`, `dab.yaml`, `scripts/dab-check.mjs` and `scripts/dab-gates.json`. Since [starter change paths and runner Node preflight](../bug-fix/2026-12-28-starter-paths-and-runner-preflight.md), the starter list also includes the default code globs and `**/package.json` / `**/manifest.json`.
 - `.agents/notes/**` remains decision content and stays in `notes`.
 - Governance configuration that matches only `change.paths.notes` reports `change.governance-unchecked`. `required` is an error; `check`/`advisory` is a warning; `--strict` fails.
 - `DEFAULT_CHANGE_IGNORE` no longer hides `dab.yaml`, gate scripts or managed authoring-skill gate paths. Generated `.claude/**`, build outputs, dependencies and lockfiles remain ignored.

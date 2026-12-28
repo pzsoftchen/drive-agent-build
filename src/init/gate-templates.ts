@@ -1,4 +1,5 @@
 import { stringify } from 'yaml';
+import { DEFAULT_CHANGE_PATHS } from '../core/change-gate.ts';
 import type { ScanCommandSet, ScanResult, ScanStackId } from './scanner.ts';
 import type {
   GateCommandConfig,
@@ -13,6 +14,18 @@ const GATE_TEMPLATE_COMMANDS: ReadonlyArray<readonly [GateCommandName, GateMode]
   ['lint', 'advisory'],
   ['build', 'advisory'],
 ];
+
+const STARTER_CHANGE_CODE_PATHS = [
+  ...DEFAULT_CHANGE_PATHS.code,
+  '**/package.json',
+  '**/manifest.json',
+  '.agents/**',
+  '.github/**',
+  '.gitignore',
+  'dab.yaml',
+  'scripts/dab-check.mjs',
+  'scripts/dab-gates.json',
+] as const;
 
 /**
  * New-stack precedence for gate commands. The scanner keeps legacy
@@ -108,14 +121,7 @@ export function renderGateStarter(
             checks: ['tests', 'docs'],
             base: changeBase,
             paths: {
-              code: [
-                '.agents/**',
-                '.github/**',
-                '.gitignore',
-                'dab.yaml',
-                'scripts/dab-check.mjs',
-                'scripts/dab-gates.json',
-              ],
+              code: [...STARTER_CHANGE_CODE_PATHS],
             },
           },
     },

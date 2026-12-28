@@ -22,6 +22,11 @@ const CHANGE_CHECKS = ['tests', 'docs', 'notes'];
 const CHANGE_PATH_GROUPS = ['code', 'tests', 'docs', 'notes'];
 const BACKSLASH = String.fromCharCode(92);
 const DAB_PACKAGE = '@saydone/dab';
+const MIN_NODE_VERSION = '20.17.0';
+const ALT_NODE_VERSION = '22.5.0';
+const MIN_NODE_PARTS = [20, 17, 0];
+const NODE_REQUIREMENT = 'Node.js >= ' + MIN_NODE_VERSION + ' or >= ' + ALT_NODE_VERSION
+  + ' with path.matchesGlob';
 const SNAPSHOT_FILE = fileURLToPath(new URL('./dab-gates.json', import.meta.url));
 const PROJECT_ROOT = dirname(dirname(SNAPSHOT_FILE));
 const MAX_OUTPUT = 4000;
@@ -68,6 +73,29 @@ function isHex64(value) {
 
 function isDabVersion(value) {
   return typeof value === 'string' && /^\\d+(?:\\.\\d+)+$/.test(value);
+}
+
+function nodeVersionProblem() {
+  const version = String(process.versions.node || '');
+  const parts = version.split('.').map(function (part) {
+    return Number.parseInt(part, 10);
+  });
+  if (parts.length < 3 || parts.some(function (part) { return !Number.isFinite(part); })) {
+    return 'cannot determine Node.js version; generated gate runner requires ' + NODE_REQUIREMENT;
+  }
+  for (let index = 0; index < MIN_NODE_PARTS.length; index += 1) {
+    if (parts[index] > MIN_NODE_PARTS[index]) {
+      break;
+    }
+    if (parts[index] < MIN_NODE_PARTS[index]) {
+      return 'generated gate runner requires ' + NODE_REQUIREMENT + ' (found ' + version + ')';
+    }
+  }
+  if (typeof posix.matchesGlob !== 'function') {
+    return 'generated gate runner requires ' + NODE_REQUIREMENT
+      + ' (path.matchesGlob unavailable on ' + version + ')';
+  }
+  return undefined;
 }
 
 function canonicalGates(gates) {
@@ -994,22 +1022,34 @@ async function main() {
   }
 
   const results = [];
-  const loaded = loadSnapshot();
-
-  results.push(await runSourceGate(
-    loaded.error === undefined ? loaded.dabVersion : undefined,
-  ));
-  if (loaded.error !== undefined) {
+  const nodeProblem = nodeVersionProblem();
+  if (nodeProblem !== undefined) {
     results.push(result({
       gate: 'config',
-      name: 'snapshot',
+      name: 'node',
       mode: 'required',
       status: 'CONFIG',
       durationMs: 0,
-      message: loaded.error + '; run dab normalize',
+      message: nodeProblem,
     }));
   } else {
-    await runConfiguredGates(loaded.gates, results);
+    const loaded = loadSnapshot();
+
+    results.push(await runSourceGate(
+      loaded.error === undefined ? loaded.dabVersion : undefined,
+    ));
+    if (loaded.error !== undefined) {
+      results.push(result({
+        gate: 'config',
+        name: 'snapshot',
+        mode: 'required',
+        status: 'CONFIG',
+        durationMs: 0,
+        message: loaded.error + '; run dab normalize',
+      }));
+    } else {
+      await runConfiguredGates(loaded.gates, results);
+    }
   }
 
   const exitCode = resolveExitCode(results, strict);

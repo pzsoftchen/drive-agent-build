@@ -10,7 +10,7 @@ pilot 项目可以把 `.agents/gates.yaml`、`.github/**` 和 `.gitignore` 等�
 
 ## Decision
 
-- 生成的 gate starter 把治理配置路径放入 `change.paths.code`：`.agents/**`、`.github/**`、`.gitignore`、`dab.yaml`、`scripts/dab-check.mjs` 和 `scripts/dab-gates.json`。
+- 生成的 gate starter 把治理配置路径放入 `change.paths.code`：`.agents/**`、`.github/**`、`.gitignore`、`dab.yaml`、`scripts/dab-check.mjs` 和 `scripts/dab-gates.json`。自 [Starter change paths 与 runner Node 预检](../bug-fix/2026-12-28-starter-paths-and-runner-preflight.zh.md) 起，starter 列表还包含默认 code glob 以及 `**/package.json` / `**/manifest.json`。
 - `.agents/notes/**` 仍是决策内容，保持在 `notes`。
 - 只命中 `change.paths.notes` 的治理配置报告 `change.governance-unchecked`。`required` 是 error；`check`/`advisory` 是 warning；`--strict` 失败。
 - `DEFAULT_CHANGE_IGNORE` 不再隐藏 `dab.yaml`、gate scripts 或受管 authoring-skill gate 路径。生成 `.claude/**`、build 输出、依赖和 lockfile 仍可 ignore。
